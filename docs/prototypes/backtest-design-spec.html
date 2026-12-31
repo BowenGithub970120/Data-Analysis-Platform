@@ -1,0 +1,1105 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>策略回测 · 设计交付说明与分析覆盖看板</title>
+    <style>
+      /* 与 V2 同用全局四层令牌命名；独立评审稿在此定义同名 fallback，落地由全局样式注入 */
+      :root {
+        --el-color-primary: #5d87ff;
+        --el-color-primary-text: #4969c7;
+        --el-color-primary-rgb: 93, 135, 255;
+        --text-main: #323251;
+        --text-sub: #4f5570;
+        --text-muted: #636d88;
+        --surface: #fff;
+        --surface-2: #f7f8fc;
+        --sunken: #eef1f8;
+        --bg: #f2f4fa;
+        --border: #dfe3ee;
+        --border-strong: #c7cde0;
+        --ok: #0f7b52;
+        --ok-soft: #e6f5ed;
+        --warn: #9a6200;
+        --warn-soft: #fdf1dc;
+        --err: #b3261e;
+        --err-soft: #fdeceb;
+        --info: #3a5f9e;
+        --info-soft: #eaf0fc;
+        --radius-sm: 6px;
+        --radius-md: 8px;
+        --radius-lg: 12px;
+        --qa-space-1: 4px;
+        --qa-space-2: 8px;
+        --qa-space-3: 12px;
+        --qa-space-4: 16px;
+        --qa-space-5: 20px;
+        --qa-space-6: 24px;
+        --qa-space-7: 28px;
+        --qa-space-8: 32px;
+        --qa-font-xs: 12px;
+        --qa-font-sm: 13px;
+        --qa-font-md: 14px;
+        --qa-font-lg: 16px;
+        --qa-font-xl: 20px;
+        --qa-font-display: 28px;
+      }
+      html.dark {
+        --el-color-primary: #8ea9ff;
+        --el-color-primary-text: #a9bcff;
+        --el-color-primary-rgb: 142, 169, 255;
+        --text-main: #e3e3e8;
+        --text-sub: #c2c6d2;
+        --text-muted: #a3aab8;
+        --surface: #20222c;
+        --surface-2: #272a36;
+        --sunken: #171922;
+        --bg: #14161e;
+        --border: #343949;
+        --border-strong: #4a5065;
+        --ok: #6fd3a2;
+        --ok-soft: #17362a;
+        --warn: #e5b45c;
+        --warn-soft: #3a2d16;
+        --err: #ff9c94;
+        --err-soft: #3d1e1c;
+        --info: #9db8f0;
+        --info-soft: #1c2740;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text-main);
+        font-family:
+          system-ui,
+          -apple-system,
+          'Segoe UI',
+          sans-serif;
+        font-size: var(--qa-font-md);
+        line-height: 1.6;
+      }
+      .wrap {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: var(--qa-space-6) var(--qa-space-5) var(--qa-space-8);
+      }
+      .top {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--qa-space-3);
+        align-items: flex-end;
+        justify-content: space-between;
+      }
+      h1 {
+        font-size: var(--qa-font-display);
+        font-weight: 500;
+        margin: 0 0 var(--qa-space-1);
+      }
+      .sub {
+        color: var(--text-sub);
+        font-size: var(--qa-font-sm);
+        margin: 0;
+      }
+      .tools {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--qa-space-2);
+        align-items: center;
+      }
+      input[type='search'],
+      button,
+      select {
+        font: inherit;
+        color: var(--text-main);
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+        padding: var(--qa-space-2) var(--qa-space-3);
+        min-height: 36px;
+      }
+      input[type='search'] {
+        min-width: 220px;
+      }
+      button {
+        cursor: pointer;
+      }
+      button:focus-visible,
+      input:focus-visible,
+      a:focus-visible,
+      summary:focus-visible {
+        outline: 2px solid var(--el-color-primary);
+        outline-offset: 2px;
+      }
+      button.on {
+        background: var(--el-color-primary);
+        color: #fff;
+        border-color: var(--el-color-primary);
+      }
+      .meter {
+        margin: var(--qa-space-5) 0 var(--qa-space-4);
+        padding: var(--qa-space-4);
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+      }
+      .meter-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--qa-space-6);
+        align-items: baseline;
+      }
+      .metric {
+        font-size: var(--qa-font-display);
+        font-weight: 500;
+      }
+      .metric-label {
+        font-size: var(--qa-font-sm);
+        color: var(--text-sub);
+      }
+      .bar {
+        height: 12px;
+        border-radius: var(--radius-sm);
+        background: var(--sunken);
+        margin-top: var(--qa-space-3);
+        overflow: hidden;
+      }
+      .bar > i {
+        display: block;
+        height: 100%;
+        background: var(--el-color-primary);
+      }
+      .nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--qa-space-2);
+        margin: var(--qa-space-5) 0;
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        background: var(--bg);
+        padding: var(--qa-space-2) 0;
+        border-bottom: 1px solid var(--border);
+      }
+      .nav a {
+        text-decoration: none;
+        color: var(--text-sub);
+        font-size: var(--qa-font-sm);
+        padding: var(--qa-space-1) var(--qa-space-3);
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        background: var(--surface);
+      }
+      .nav a:hover {
+        color: var(--el-color-primary-text);
+        border-color: var(--el-color-primary);
+      }
+      section {
+        margin-bottom: var(--qa-space-7);
+        scroll-margin-top: 64px;
+      }
+      h2 {
+        font-size: var(--qa-font-xl);
+        font-weight: 500;
+        margin: 0 0 var(--qa-space-1);
+      }
+      .sec-note {
+        color: var(--text-sub);
+        font-size: var(--qa-font-sm);
+        margin: 0 0 var(--qa-space-4);
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+        gap: var(--qa-space-3);
+      }
+      .entry {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        padding: var(--qa-space-4);
+        min-width: 0;
+      }
+      .entry h3 {
+        font-size: var(--qa-font-md);
+        font-weight: 500;
+        margin: 0 0 var(--qa-space-2);
+      }
+      .entry p {
+        margin: 0 0 var(--qa-space-2);
+        font-size: var(--qa-font-sm);
+        color: var(--text-sub);
+      }
+      .entry p:last-child {
+        margin-bottom: 0;
+      }
+      .src {
+        display: inline-block;
+        font-size: var(--qa-font-xs);
+        color: var(--text-muted);
+        background: var(--sunken);
+        border-radius: var(--radius-sm);
+        padding: 0 var(--qa-space-2);
+        margin: 0 var(--qa-space-1) var(--qa-space-1) 0;
+      }
+      .tag {
+        display: inline-block;
+        font-size: var(--qa-font-xs);
+        padding: 0 var(--qa-space-2);
+        border-radius: var(--radius-sm);
+        margin-right: var(--qa-space-2);
+      }
+      .t-ok {
+        color: var(--ok);
+        background: var(--ok-soft);
+      }
+      .t-warn {
+        color: var(--warn);
+        background: var(--warn-soft);
+      }
+      .t-err {
+        color: var(--err);
+        background: var(--err-soft);
+      }
+      .t-info {
+        color: var(--info);
+        background: var(--info-soft);
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: var(--qa-font-sm);
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+      }
+      th,
+      td {
+        text-align: left;
+        padding: var(--qa-space-2) var(--qa-space-3);
+        border-bottom: 1px solid var(--border);
+        vertical-align: top;
+      }
+      th {
+        color: var(--text-sub);
+        font-weight: 500;
+        background: var(--surface-2);
+      }
+      tr:last-child td {
+        border-bottom: none;
+      }
+      .tbl-wrap {
+        overflow-x: auto;
+        border-radius: var(--radius-lg);
+      }
+      .kv {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--qa-space-2);
+        margin-top: var(--qa-space-2);
+      }
+      .kv span {
+        font-size: var(--qa-font-xs);
+        color: var(--text-muted);
+        background: var(--sunken);
+        border-radius: var(--radius-sm);
+        padding: 0 var(--qa-space-2);
+      }
+      .hidden {
+        display: none !important;
+      }
+      .count {
+        font-size: var(--qa-font-sm);
+        color: var(--text-sub);
+        margin-left: var(--qa-space-2);
+      }
+      footer {
+        border-top: 1px solid var(--border);
+        padding-top: var(--qa-space-4);
+        color: var(--text-sub);
+        font-size: var(--qa-font-sm);
+      }
+      code {
+        font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+        font-size: var(--qa-font-xs);
+      }
+      @media (max-width: 700px) {
+        .wrap {
+          padding: var(--qa-space-4) var(--qa-space-3) var(--qa-space-6);
+        }
+        .nav {
+          position: static;
+        }
+        .grid {
+          grid-template-columns: 1fr;
+        }
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .entry {
+          transition: border-color 150ms ease;
+        }
+        .entry:hover {
+          border-color: var(--border-strong);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="top">
+        <div>
+          <h1>策略回测 · 设计交付说明与分析覆盖看板</h1>
+          <p class="sub"
+            >配套产品稿 backtest-command-center-v2.html · 2026-12-31 ·
+            承担此前对话中未落在页面上的分析结论</p
+          >
+        </div>
+        <div class="tools">
+          <input
+            type="search"
+            id="q"
+            placeholder="搜索结论 / 文件 / 编号"
+            aria-label="搜索分析结论"
+          />
+          <button id="theme" type="button" aria-pressed="false">暗色</button>
+          <button id="expand" type="button">展开分组</button>
+          <a href="backtest-command-center-v2.html"><button type="button">打开产品稿 ↗</button></a>
+        </div>
+      </div>
+
+      <div
+        class="meter"
+        role="img"
+        aria-label="74 项分析结论中 21 项在产品稿可见，53 项此前未显示，本页已收录"
+      >
+        <div class="meter-row">
+          <div><div class="metric">74</div><div class="metric-label">分析结论特征项</div></div>
+          <div
+            ><div class="metric" style="color: var(--ok)">21</div
+            ><div class="metric-label">产品稿可见</div></div
+          >
+          <div
+            ><div class="metric" style="color: var(--err)">53</div
+            ><div class="metric-label">此前未显示 → 本页收录</div></div
+          >
+          <div><div class="metric">275</div><div class="metric-label">全交互态可见文本</div></div>
+        </div>
+        <div class="bar"><i style="width: 28%"></i></div>
+        <p class="sub" style="margin-top: var(--qa-space-2)">
+          实测口径：真实 Chromium 抓取可见文本节点，走完评审视图、3 个下拉、5 个抽屉页签、4
+          个视图、7 个状态；0 运行时错误。
+        </p>
+      </div>
+
+      <nav class="nav" aria-label="分类导航">
+        <a href="#s1">1 事实基线</a><a href="#s2">2 菜单与权限</a><a href="#s3">3 原方案矩阵</a>
+        <a href="#s4">4 评估与否决</a><a href="#s5">5 用户实测</a><a href="#s6">6 定位修正</a>
+        <a href="#s7">7 契约对齐</a><a href="#s8">8 证据与限制</a><a href="#s9">9 风格归一</a
+        ><a href="#s10">10 指标测绘与 V3</a>
+      </nav>
+
+      <p class="sub" id="hitCount">共 0 条结论 · 输入关键词可实时过滤</p>
+
+      <section id="s1">
+        <h2>1 事实基线与菜单 IA</h2>
+        <p class="sec-note">原方案三阶段交付时的事实核对基线，全部落在实际代码上。</p>
+        <div class="grid">
+          <div class="entry" data-entry
+            ><h3>菜单注册结构</h3
+            ><p
+              ><code>quant-analysis</code> 有 10 个可见菜单、4 组 IA、角色门禁；早期报告曾写「12
+              个注册页面」，已核实为 10 可见 + 12 注册口径差异。</p
+            ><span class="src">src/router/modules/quant-analysis.ts:63-233</span></div
+          >
+          <div class="entry" data-entry
+            ><h3>页面身份与数据源</h3
+            ><p
+              >8 页页头由 <code>page-config.ts</code> + <code>PageHeader.vue</code> 统一渲染，含
+              real/mock 可信徽标、描述、数据源徽标；命名 <code>Backtest Command Center</code> /
+              <code>dataSource: real</code>。</p
+            ><span class="src">src/views/quant-analysis/page-config.ts:105-240</span></div
+          >
+          <div class="entry" data-entry
+            ><h3>功能面规模</h3
+            ><p
+              >backtest-hub 目录 7251 行功能面：页头顶栏、22 项配置字段组、7 态决策首屏、4
+              视图与子内容、批量下钻、历史回放、9 项导出、6 个跨模块交接、3 组快捷键。后续盘点为 36
+              文件 / 10918 行。</p
+            ><span class="src">src/views/quant-analysis/backtest-hub/</span></div
+          >
+          <div class="entry" data-entry
+            ><h3>文案真相源</h3
+            ><p
+              >描述与数据源文案取自 <code>zh.json</code>；准入口径由
+              <code>useBacktestGate.ts</code> 定义：夏普 &gt; 1.0、最大回撤 &lt; 20%、交易胜率 &gt;
+              40%。</p
+            ><span class="src">src/locales/langs/zh.json:2-88</span
+            ><span class="src">useBacktestGate.ts:5-10</span></div
+          >
+          <div class="entry" data-entry
+            ><h3>决策首屏单一派生源</h3
+            ><p
+              ><code>useBacktestHero.ts</code>（204 行）派生 7 态的 code / headline / reason /
+              details / checks；<code>BacktestResultActions.vue:115</code> 的
+              <code>canAdvance = disabledReason() === ''</code> 是推进判定。</p
+            ><span class="src">useBacktestHero.ts:76-198</span></div
+          >
+          <div class="entry" data-entry
+            ><h3>路由与后端前缀</h3
+            ><p
+              >全站 <code>ROUTER_PREFIX="/api"</code>，无 <code>/api/v1</code>；后端路由 prefix 自带
+              /api。参数优化真实接口 <code>/api/backtrader/optimize</code> 与
+              <code>/optimize-stream</code>。</p
+            ><span class="src">backend/src/apps/__init__.py</span
+            ><span class="src">useBacktestOptimizer.ts</span></div
+          >
+        </div>
+      </section>
+
+      <section id="s2">
+        <h2>2 菜单与权限真相源（三处对账）</h2>
+        <p class="sec-note"
+          >只看 sys_role_menu 会得假结论；必须用 service_role 只读拉三表后按 roles.id → role_code
+          对账。</p
+        >
+        <div class="grid">
+          <div class="entry" data-entry
+            ><h3><span class="tag t-err">硬否决</span>菜单真相源</h3
+            ><p
+              >菜单定义与 <code>meta.roles</code> 在 Supabase <code>sys_menu</code>，rbac 走按角色
+              RPC；前端静态路由表不参与。删页面漏改 DB → 幽灵菜单；<code>is_hide</code>
+              不影响路由注册。</p
+            ><span class="src">sys_menu</span
+            ><span class="src">filterMissingViewComponents()</span></div
+          >
+          <div class="entry" data-entry
+            ><h3>三处一起对账</h3
+            ><p
+              >① <code>sys_menu</code>（定义 + meta.roles）②
+              <code>sys_role_menu</code>（菜单-角色）③
+              <code>sys_role_button_permissions</code>（按钮 key 真相源，705 行）。R_SUPER key
+              337/337、菜单 55/55 全覆盖；R_USER 31 key 是其子集。</p
+            ><span class="src">sys_role_button_permissions</span></div
+          >
+          <div class="entry" data-entry
+            ><h3>孤儿菜单后果</h3
+            ><p
+              >DB 有菜单但 <code>sys_role_menu</code> 对所有角色无关联 → RPC 按角色过滤不返回 →
+              侧栏缺 + 路由不注册 + 直接访问 404。</p
+            ><span class="src">sys_role_menu</span></div
+          >
+          <div class="entry" data-entry
+            ><h3><span class="tag t-warn">已登记分歧</span>角色常量</h3
+            ><p
+              >前端 <code>QUANT_TRADING_ROLES=['R_ADMIN']</code> 漏 R_SUPER；owner 决定「R_SUPER
+              全放开 / 其他不给」先不改保持现状。原型「R_SUPER / 普通角色」二分与三角色 + 705
+              行按钮权限不匹配。</p
+            ><span class="src">QUANT_TRADING_ROLES</span
+            ><span class="src">QUANT_TRADING_DENIED_MSG</span></div
+          >
+          <div class="entry" data-entry
+            ><h3>改表纪律</h3
+            ><p
+              >改表前只读拉全表快照 + 备份 <code>sys_role_menu</code>；service_role 调
+              <code>get_menus_for_current_user</code> 返回空（依赖 auth.uid()），必须用用户态
+              access_token 回查。</p
+            ><span class="src">ADR / 项目长期笔记</span></div
+          >
+        </div>
+      </section>
+
+      <section id="s3">
+        <h2>3 原方案三阶段与映射矩阵</h2>
+        <p class="sec-note">2026-12-30 22:59–23:4x「UI 设计全栈专家团」Phase 1/2/3 交付。</p>
+        <div class="grid">
+          <div class="entry" data-entry
+            ><h3>零功能丢失映射矩阵</h3
+            ><p
+              >A1~A9 / B1~B22 / C1~C20 / D1~D17 / E1~E11 / F1~F12 / G1~G9 共 90+
+              条，把现有功能逐条映射到 Cockpit 新坐标，标注保留／合并／改变形态。抽样核对
+              file:line：index.vue 模板行号全部准确，BacktestConfigInner.vue 实际在
+              src/components/quant-analysis/BacktestConfig/。</p
+            ><span class="src">Phase 2 交付</span
+            ><span class="src">final-design-extract.txt</span></div
+          >
+          <div class="entry" data-entry
+            ><h3>坐标字典（十坐标）</h3
+            ><p
+              >L 侧栏 220px、C 命令条 56px、D 决策带 112px、R 流程轨道 216px、W 画布 2fr:1fr、P 配置
+              Sheet 440px、E 检视抽屉 320px、S 状态条 32px、Dlg
+              模态；含滚动容器划分（禁整页滚动，仅画布内容体滚动）、z 层级与互斥矩阵。</p
+            ><span class="src">Phase 2 §0</span></div
+          >
+          <div class="entry" data-entry
+            ><h3>7 态五区联动矩阵</h3
+            ><p
+              >wait / cancelled / failed / batch / pass / warn / fail 每次切换联动 C/D/R/W/E
+              五区，而非只改决策带文字；含唯一主色按钮接力、D-K 4 格形态切换、W 非空白。另有非
+              R_SUPER 角色锁定态文案。</p
+            ><span class="src">Phase 2 §3.3</span></div
+          >
+          <div class="entry" data-entry
+            ><h3>Phase 3 评审控制台</h3
+            ><p
+              >单文件零依赖 HTML：7 态切换（文案逐字取 useBacktestHero.ts）、亮暗主题、角色切换、4
+              视图 + 3 诊断工具、9 项导出按态禁用、批量下钻、历史回放、Ctrl+1..4 / Ctrl+K /
+              Alt+R。</p
+            ><span class="src">backtest-redesign.html</span></div
+          >
+          <div class="entry" data-entry
+            ><h3>契约边界与 14 组合</h3
+            ><p
+              >新增「⑥ 契约边界」开关 <code>evalData</code>，复现
+              useBacktestHero.ts:195「缺少净值/收益序列」分支；7 态 × 序列有/无 = 14
+              组合，唯一实心恒为 1（0 异常）。BATCH 态运行按钮由描边改实心。</p
+            ><span class="src">useBacktestHero.ts:195</span></div
+          >
+          <div class="entry" data-entry
+            ><h3>4 处契约偏差勘误</h3
+            ><p
+              >warn/fail 的 reason 丢了阈值比较符、win 值格式对齐 formatPercent(x,1)、9 项导出 =
+              菜单 6 + 对比 CSV 1 + 历史 CSV/JSON 2（导出菜单标题补「原『更多』菜单共 10 项」）、6
+              个交接卡中仅 3
+              个是现状入口（绩效分析/实验工作台/数据中心为菜单链路新增）。「主色实心接力」是修正现状缺陷而非继承。</p
+            ><span class="src">23:3x 交叉核验</span></div
+          >
+          <div class="entry" data-entry
+            ><h3>批量演示数据自洽</h3
+            ><p
+              >BATCH[0].ret +52.14% → +34.43%，使均值精确 +12.47%；证据格改实算 -13.92% / 1.02 /
+              +49.8%；histSvg 分箱 [0,2,2,2,0,2,0,0]，与表格 / headline / 5-of-8 / 75% 全对齐。</p
+            ><span class="src">23:4x 最终更新</span></div
+          >
+        </div>
+      </section>
+
+      <section id="s4">
+        <h2>4 评估结论：三条硬否决与收敛项</h2>
+        <p class="sec-note">12-31 产品经理视角评审，结论「方向采纳，设计系统级不通过」。</p>
+        <div class="grid">
+          <div class="entry" data-entry
+            ><h3><span class="tag t-err">硬否决</span>令牌体系平行</h3
+            ><p
+              >原型自建 <code>--primary:#5d87ff</code> / <code>--primary-solid</code> /
+              <code>--r-sm:6px</code> / <code>--fs-*</code> / <code>--up/--down</code>；实测 80 行非
+              4px 刻度间距、16 行硬编码圆角，而 <code>quant_design_gate.mjs</code> 的 SCOPE 不含
+              docs/prototypes，全部零拦截。</p
+            ><span class="src">quant_design_gate.mjs</span></div
+          >
+          <div class="entry" data-entry
+            ><h3><span class="tag t-err">硬否决</span>页头单一源被吞并</h3
+            ><p
+              >C 命令条要合并 PageHeader + 顶栏 + 模板栏，但全局 8 页页头由 page-config.ts +
+              PageHeader.vue 统一渲染，门禁规则 5/6 专门守着；原型又自己实现 real/mock 徽标 →
+              双真相源。</p
+            ><span class="src">PageHeader.vue</span><span class="src">门禁规则 5/6</span></div
+          >
+          <div class="entry" data-entry
+            ><h3><span class="tag t-err">硬否决</span>菜单真相源写死</h3
+            ><p
+              >L 侧栏把 10 个菜单硬编码在 HTML 并标「③实盘执行 R_SUPER」；真实真相源是 sys_menu +
+              按角色 RPC，rbac 模式下侧栏不归页面管。照抄会产生幽灵菜单/权限倒挂。</p
+            ><span class="src">sys_menu</span></div
+          >
+          <div class="entry" data-entry
+            ><h3>状态语义边界</h3
+            ><p
+              >原型 7 态是 HeroStatus（结果决策态），项目另有 StrategyStatus 9 态任务状态机 +
+              lifecycle.ts；应改名「结果态 / 决策态」并写清边界，避免研发误读为替换任务机。</p
+            ><span class="src">StrategyStatus</span><span class="src">lifecycle.ts</span></div
+          >
+          <div class="entry" data-entry
+            ><h3>可访问性与交付物形态</h3
+            ><p
+              >11px 中文正文 + 浅灰次要文字接近或低于 4.5:1；建议正文 ≥14px、次要文字 --text-sub
+              (6.77:1) / --text-muted (4.79:1)、主色文字 --el-color-primary-text (4.87:1)、触控
+              44px。单文件 HTML 适合作评审，不足以作交接，需 design spec + 令牌映射表。</p
+            ><span class="src">WCAG AA</span></div
+          >
+          <div class="entry" data-entry
+            ><h3>全局主题机制</h3
+            ><p
+              >主色 = --el-color-primary（设置面板 7 预设色）；灰阶 --art-gray-* 在 html.dark
+              下反相；语义层 --state-* 是 AA 校正层；--radius-* 按 --custom-radius 等比派生；JS
+              读主题走 @/utils/ui/runtime-theme，禁止硬编码 #409EFF。</p
+            ><span class="src">setElementThemeColor</span
+            ><span class="src">runtime-theme</span></div
+          >
+        </div>
+      </section>
+
+      <section id="s5">
+        <h2>5 用户视角实测（7 档分辨率 + 键盘 + 焦点）</h2>
+        <p class="sec-note"
+          >真实 Chromium 走查，补齐当时「截图通道超时、未做真实渲染走查」的空缺；全程 0 个 pageerror
+          / console error。</p
+        >
+        <div class="tbl-wrap">
+          <table>
+            <thead
+              ><tr><th>级别</th><th>问题</th><th>实测证据</th></tr></thead
+            >
+            <tbody>
+              <tr
+                ><td><span class="tag t-err">P0</span></td
+                ><td>决策带内容溢出压住下方内容</td
+                ><td
+                  >.d-band 固定 112px，scrollHeight 129px（宽屏）/
+                  192px（≤1200），overflow:visible、z-index:15；1600 宽溢出 17px，1100 宽溢出
+                  80px，视图栏与图表标题互相压盖</td
+                ></tr
+              >
+              <tr
+                ><td><span class="tag t-err">P0</span></td
+                ><td>全局方向键无焦点上下文</td
+                ><td
+                  >keydown 未判 e.target；ArrowLeft
+                  把视图从「进阶分析」切到「风险与交易」，activeElement 掉到 BODY；运行期间每 70ms
+                  renderCommand() 用 innerHTML 重建命令条，聚焦按钮被销毁</td
+                ></tr
+              >
+              <tr
+                ><td><span class="tag t-err">P0</span></td
+                ><td>长任务无出口</td
+                ><td
+                  >进度只有 R 轨道一行文本「进行中 27%」；无取消按钮、无
+                  ETA、不能后台化；运行期间决策带仍显示 WAIT。现网已有 el-progress +
+                  optimizerProgress + SSE + 失败组合表，原型是 0.8s 假进度</td
+                ></tr
+              >
+              <tr
+                ><td><span class="tag t-warn">P1</span></td
+                ><td>模态形同虚设</td
+                ><td
+                  >role="dialog" aria-modal="true" 但打开时焦点仍在背景 hist-open，Tab 一次跑到背景
+                  export-menu（insideDlg=false）；Esc 可逐层关闭</td
+                ></tr
+              >
+              <tr
+                ><td><span class="tag t-warn">P1</span></td
+                ><td>禁用语义冲突</td
+                ><td
+                  >aria-disabled="true" 而非原生 disabled，读屏/自动化宣告为禁用（Playwright
+                  拒绝点击）；3 个阶梯按钮的 data-reason 只能靠 2.4s toast 获得</td
+                ></tr
+              >
+              <tr
+                ><td><span class="tag t-warn">P1</span></td
+                ><td>密度与可读性</td
+                ><td
+                  >207 个文本节点中 129 个 &lt;12px（104 个 11px、21 个 10px、4 个 9px）、19
+                  处对比度低于 AA（最低 2.99:1）、74 个按钮中 63 个触控目标 &lt;32px</td
+                ></tr
+              >
+              <tr
+                ><td><span class="tag t-info">P2</span></td
+                ><td>交付前处理</td
+                ><td
+                  >全篇「（演示）」+ 评审控制台可切 7 态 / 角色 /
+                  主题，若原样上线用户会以为能改真实状态；dlg-tpl 是 33 个 action 里唯一没有 case
+                  的死按钮</td
+                ></tr
+              >
+              <tr
+                ><td><span class="tag t-info">风险</span></td
+                ><td>快捷键冲突</td
+                ><td
+                  >Ctrl+1..4 是 Chrome 保留的标签页快捷键（headless 里 preventDefault
+                  生效，真实浏览器未能完全复现）；Ctrl+K 与浏览器/IDE 惯例冲突</td
+                ></tr
+              >
+            </tbody>
+          </table>
+        </div>
+        <div class="kv"
+          ><span>1600×1000</span><span>1366</span><span>1280</span><span>1200</span><span>1100</span
+          ><span>768</span><span>390×844</span><span>1366/1280 下 R 轨道底部被裁</span
+          ><span>≤1200 四阶段文字标签全部消失</span
+          ><span>390 宽 C 命令条 scrollWidth 743 vs 326</span></div
+        >
+      </section>
+
+      <section id="s6">
+        <h2>6 定位修正与闭环落地顺序</h2>
+        <p class="sec-note"
+          >用户给出「配置参数 → 回测分析 → 参数优化 → 回填参数 → 再回测」后，上一轮「准入裁决 +
+          交接枢纽」定位被撤回。</p
+        >
+        <div class="grid">
+          <div class="entry" data-entry
+            ><h3>现网 vs 原型对照</h3
+            ><p
+              >配置参数：index.vue:67 常驻全宽 BacktestConfig（目录 3379 行 / 9
+              文件，带保存为模板）→ 原型收敛为 440px 按需滑出 P
+              Sheet。参数优化：OptimizationPanel.vue 569 行 + useBacktestOptimizer.ts 677
+              行（网格行、组合预估、预览、50 组上限、SSE
+              进度、失败组合表、散点/敏感度/稳健性、最优参数摘要）→ 原型压平成 4
+              个静态字段卡片。回填参数：每行「回填」「最优重跑」，applyOptimizationResult 写回
+              backtestConfigSnapshot.params / selectedSymbols / strategyId 并更新策略生命周期 → 原型
+              58 个 data-action 中无任何回填。</p
+            ><span class="src">applyOptimizationResult</span
+            ><span class="src">useBacktestOptimizer.ts</span></div
+          >
+          <div class="entry" data-entry
+            ><h3>方向级修正清单</h3
+            ><p
+              >撤回「唯一准入裁决点 +
+              交接枢纽」；「零功能丢失」降级为「入口级完整、动作链丢失」；否决 P Sheet
+              按需滑出与「进阶分析压平为诊断工具条」；唯一实心需跟随闭环下一步（优化有结果 → 回填 →
+              再回测），不能只服务准入交接；决策带应显示当前参数来源（原始/模板/回填）与任务进度。</p
+            ><span class="src">12-31 定位修正</span></div
+          >
+          <div class="entry" data-entry
+            ><h3>M0 ~ M4 落地顺序</h3
+            ><p
+              >M0（先于一切）把闭环补进原型并验收：回填写回配置区、最优重跑、结果表/进度/失败、参数来源标识。M1'
+              配置区常驻 + 优化结果区常驻/分栏，决策带降级为可折叠状态条。M2' 主色接力按闭环重设计 +
+              修 P0 三项。M3 C 命令条 / PageHeader 单一源裁决（架构决策）。M4 令牌归一四层并把
+              docs/prototypes/ 纳入设计门禁 SCOPE。硬约束：配置区不得收进 C 命令条。</p
+            ><span class="src">12-31 落地顺序</span></div
+          >
+          <div class="entry" data-entry
+            ><h3>用户侧应保留</h3
+            ><p
+              >Ctrl+K 历史抽屉与 Esc 逐层关闭实测生效；唯一实心主色按钮的状态接力 + 常驻准入
+              chips；prefers-reduced-motion；导出 → 切视图 → 开抽屉 → 推进的路径联动全对；0
+              运行时错误。</p
+            ><span class="src">ux-probe*.json</span></div
+          >
+        </div>
+      </section>
+
+      <section id="s7">
+        <h2>7 本轮契约对齐（V2 改动台账）</h2>
+        <p class="sec-note"
+          >把 V2 为跑通演示而自造的示例常量，逐项换成前端真实契约；不改现有前端代码。</p
+        >
+        <div class="tbl-wrap">
+          <table>
+            <thead
+              ><tr><th>项</th><th>改前</th><th>改后 / 真源</th></tr></thead
+            >
+            <tbody>
+              <tr
+                ><td>配置字段</td
+                ><td>22 项自造示例字段（基础区间/资产与标的/成本与约束/风控与策略参数）</td
+                ><td
+                  >36 项真实字段 / 6
+                  组，组名即来源：BacktestBaseParamsSection、ExecutionLiquiditySection、BacktestConfigInner:80/120/167、BacktestDynamicFieldsSection</td
+                ></tr
+              >
+              <tr
+                ><td>导出菜单</td><td>7 项，把「导出优化结果」挪进命令条</td
+                ><td
+                  >9
+                  项真实入口并标来源：BacktestResultActions:49/52/55/58/59/60、CompareDialog:164、BacktestHistory:43/44；「导出优化结果」归位优化视图（OptimizationPanel.vue:446）</td
+                ></tr
+              >
+              <tr
+                ><td>令牌</td><td>--s1..s8 / --fs-* 别名，标注「落地时替换」</td
+                ><td
+                  >直接引用 --qa-space-1..8 / --qa-font-* 与 --el-color-primary* / --text-* /
+                  --state-* / --art-gray-* / --radius-*；独立稿同名同值 fallback，来源
+                  quant-common.scss:36-53、tailwind.css:41-122；第 9 节起卡片适配 --qa-panel /
+                  --qa-border</td
+                ></tr
+              >
+              <tr
+                ><td>验收清单</td><td>「配置区常驻，22 项字段零丢失」等 12 条（含假绿项）</td
+                ><td
+                  >12 条全部带 file:line 可对照，删掉字段零丢失表述，改为「36 项字段 / 6 组对照
+                  BacktestConfig/ 各 Section」</td
+                ></tr
+              >
+              <tr
+                ><td>7 态文案 / 阈值</td><td>—</td
+                ><td>已对齐 useBacktestHero.ts:76-153 与 useBacktestGate.ts，无需改动</td></tr
+              >
+              <tr
+                ><td>占位策略</td><td>—</td
+                ><td
+                  >页头按 PageHeader.vue 结构复刻（page-config.ts: backtest
+                  条目）；侧栏不入稿，菜单真相源仍为 sys_menu + 按角色
+                  RPC；评审视图默认折叠且标注「非产品功能」</td
+                ></tr
+              >
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="s8">
+        <h2>8 验收证据与已知限制</h2>
+        <div class="grid">
+          <div class="entry" data-entry
+            ><h3><span class="tag t-ok">全绿</span>V2 复验</h3
+            ><p
+              >0 pageerror / console error；7 态 × 序列有/无 14/14 唯一实心恒为 1；7 档分辨率状态条
+              clipX/clipY 全 False、零溢出元素、画布零横向裁切、无文档级横向滚动；闭环路径（改配置 →
+              切视图值保留 → 优化 → 回填 #1 → 再回测 → 手动改字段清标记）全通过；模态 6 次 Tab
+              全在框内且 Esc 归还焦点；under12px = 0。</p
+            ><span class="src">v2-verify.json</span><span class="src">verify_v2.mjs</span></div
+          >
+          <div class="entry" data-entry
+            ><h3>覆盖度实测</h3
+            ><p
+              >默认可见文本 119 条，展开评审视图 168 条（+50），走完全部交互态累计 275
+              条唯一文本；74 个分析结论特征关键词中 21 命中、53 未命中 → 本页收录。</p
+            ><span class="src">coverage-audit.json</span
+            ><span class="src">coverage-interactive.json</span></div
+          >
+          <div class="entry" data-entry
+            ><h3>已知限制</h3
+            ><p
+              >SVG 图表为确定性示意；E/P 互斥由 JS 实现；评审控制台浮层会遮住 C 命令条与 E
+              抽屉局部，属评审物料可接受、不能当像素级交付基准；原型「（演示）」标记与评审视图上线前须剥离；Ctrl+1..4
+              真实浏览器冲突未能完全复现。</p
+            ><span class="src">原方案已知限制</span></div
+          >
+          <div class="entry" data-entry
+            ><h3>待决事项</h3
+            ><p
+              >M3 是否允许「策略回测」成为全局 PageHeader
+              单一源的例外（架构决策，需用户拍板）；是否把 docs/prototypes/ 纳入 quant_design_gate
+              SCOPE；是否登记 Windows 计划任务周期运行 minimal_alert.py；本批文件尚未提交 git。</p
+            ><span class="src">docs/NEXT.md</span></div
+          >
+        </div>
+      </section>
+
+      <section id="s9">
+        <h2>9 风格归一（与其它子菜单对齐）</h2>
+        <p class="sec-note"
+          >评审反馈：V2「设计与其它子菜单风格不统一、现在有些乱」。本轮把 V2 从自造 App
+          壳收敛回量化页公共骨架，产品能力与闭环交互不变。</p
+        >
+        <div class="grid">
+          <div class="entry" data-entry
+            ><h3><span class="tag t-ok">已改</span>页面骨架</h3
+            ><p
+              >移除自造左侧导航壳、36px 页头条与底部状态栏；改为 .quant-page（padding 20 / gap 16 /
+              渐变底）+ PageHeader Hero（eyebrow / 标题 / 图标 / 描述 / 数据源徽标 / 历史按钮）+
+              glass-card 工具栏 + 状态条 + 配置卡 + 结果区（qa-tab-bar 4 视图 +
+              卡片堆叠）。侧栏不入稿（全局 shell 由 sys_menu 装配）。</p
+            ><span class="src">quant-common.scss .quant-page</span
+            ><span class="src">PageHeader.vue</span></div
+          >
+          <div class="entry" data-entry
+            ><h3><span class="tag t-ok">已改</span>卡片与令牌</h3
+            ><p
+              >卡片统一 glass-card 口径（--qa-panel + 1px --qa-border + radius-lg 12px + shadow-sm +
+              blur(16px)）；令牌全部与全局同名同值：--el-color-primary* / --text-main·sub·muted /
+              --state-success·error·warning·info / --art-gray-* / --radius-* / --qa-space-1..8 /
+              --qa-font-*；暗色按 tailwind.css 真值反相。</p
+            ><span class="src">tailwind.css:41-122</span
+            ><span class="src">backtest-hub _tokens.scss</span></div
+          >
+          <div class="entry" data-entry
+            ><h3><span class="tag t-ok">已改</span>标签 / 按钮 / 标签栏</h3
+            ><p
+              >999px 胶囊徽标换成 qa-status 式 6px 圆角软底徽标；视图切换改用 qa-tab-bar /
+              qa-tab（40px 高、8px 圆角、主色 10% 底）；主按钮 32px 高 8px
+              圆角实心主色；次按钮白底细边；历史按钮为 32px 图标按钮 + 计数角标。</p
+            ><span class="src">quant-mixins.scss qa-tab-bar</span
+            ><span class="src">PageHeader.vue .qa-status</span></div
+          >
+          <div class="entry" data-entry
+            ><h3><span class="tag t-ok">已改</span>涨跌色口径</h3
+            ><p
+              >修正 V2 涨跌配色反向：A 股口径涨红（--state-error）跌绿（--state-success），与
+              quant-common.scss .up/.down 一致；总收益率与正收益显示红色，最大回撤显示绿色。</p
+            ><span class="src">quant-common.scss .up/.down</span></div
+          >
+          <div class="entry" data-entry
+            ><h3><span class="tag t-ok">已改</span>去噪：界面只留产品信息</h3
+            ><p
+              >配置分组名去掉组件后缀（来源记入评审视图）；导出菜单去掉 file:line
+              与「不可用」后缀；卡片标题去掉「示例数据 / useBacktestGate 红线 / 一等作业区 /
+              不重建焦点容器」等；页脚只留「示例数据 · 评审稿
+              v2.3」与快捷键提示——「示例数据」集中到页脚一处。</p
+            ><span class="src">评审视图 → 坐标字典</span></div
+          >
+          <div class="entry" data-entry
+            ><h3><span class="tag t-ok">复验</span>验收结果</h3
+            ><p
+              >0 pageerror / console error；7 档分辨率零横向溢出、状态条无裁切无遮挡；14/14
+              组合唯一实心恒为
+              1（弹窗保存按钮降为次按钮）；闭环路径、键盘、模态焦点陷阱全通过；字号下限
+              12px、按钮全部 ≥32px；抽屉标签栏溢出修复。</p
+            ><span class="src">v2-verify.json</span
+            ><span class="src">s2-1600.png / s2-1100.png / s2-390.png / s2-1600-dark.png</span></div
+          >
+        </div>
+      </section>
+
+      <section id="s10">
+        <h2>10 V3：指标测绘 → 展示架构（回应「指标没用上、太丑」）</h2>
+        <p class="sec-note"
+          >评审反馈：V2「风格统一了，但太丑，很多分析指标没用上」。本轮先做后端指标测绘（指标来自哪一层、用哪个包、返回什么、何时可用），再定「单独展示
+          / 合并展示」，最后才重做视觉。产物：backtest-command-center-v3.html。</p
+        >
+        <div class="grid">
+          <div class="entry" data-entry
+            ><h3>指标来自四层</h3
+            ><p
+              >① 引擎层 backtrader 的六个 analyzer（SharpeRatio / DrawDown / Returns / TradeAnalyzer
+              / Value / GrossLeverage）+ PerformanceAnalyzer 自算 → 13 个标量 + equity_curve /
+              drawdown_curve / trades / indicators / kline，每次回测必有。<br />② 落库层
+              backtest_history → 7 核心 + alpha / beta / volatility / relative_return + 5 段
+              JSON。<br />③ 绩效层 /api/performance/*（empyrical + pandas + numpy）→ 21 个标量 + 7
+              类 tear sheet + 5 个高级分析。<br />④ 快照层 quant_metrics.db::MetricSnapshot → 16
+              标量，percentile_rank 没有 HTTP 出口（只写不读）。<br />旁支 alphalens（IC / ICIR /
+              分位收益 / 换手）只服务因子模块，不属回测链路。</p
+            ><span class="src">metrics_engine.py:27-49</span><span class="src">engine.py:29-47</span
+            ><span class="src">models/backtest.py:34-57</span
+            ><span class="src">metric_snapshot.py</span></div
+          >
+          <div class="entry" data-entry
+            ><h3><span class="tag t-err">口径冲突</span>同名不同义的指标</h3
+            ><p
+              >1. win_rate 双义：引擎是交易胜率（盈利笔数 /
+              总笔数，analyzers.py:272），绩效接口是日胜率（日收益 > 0
+              的占比，metrics_engine.py:201）。<br />2. 夏普三套实现：backtrader analyzer /
+              PerformanceAnalyzer._calculate_sharpe_ratio / empyrical
+              手算，年化与无风险利率处理不同。<br />3. 前端 useBacktestMetrics 自算偏度 / 峰度 /
+              下行波动 / Omega / Tail Ratio，RiskMetricsPanel 自算 VaR / CVaR /
+              跟踪误差，与后端同指标两套值；且 VaR 符号相反（后端取正数=损失，前端取原始负值）。</p
+            ><span class="src">useBacktestMetrics.ts:288</span
+            ><span class="src">useRiskMetrics.ts:126</span></div
+          >
+          <div class="entry" data-entry
+            ><h3><span class="tag t-warn">不可上桌面</span>空数据与假数据</h3
+            ><p
+              >positions 持仓饼图：compute_report 从不传 positions，永远空。<br />因子暴露：不传真实因子时用
+              np.random.seed(42) 造 market / momentum /
+              volatility（factor_exposure.py:143），画面上的 Beta 是随机数。<br />绩效归因：无基准时瀑布全
+              0。<br />V3
+              决策：这四项不下架也不假装——无基准的标「需基准」，合成因子不进主视图，持仓无数据源不做。</p
+            ><span class="src">performance_service.py:66</span
+            ><span class="src">factor_exposure.py:143</span></div
+          >
+          <div class="entry" data-entry
+            ><h3><span class="tag t-err">后端缺陷</span>归因瀑布重复扣成本</h3
+            ><p
+              >attribution_analysis.py:52-58：residual_alpha 已减去 turnover_drag，waterfall
+              又单列一条负的换手拖累，四条之和 = 总收益 − 2×拖累。V3 按正确分解画：总收益 = 市场
+              Beta 贡献 + Alpha 残差 − 交易成本（成本用实收佣金 / 初始资金）。后端需修。</p
+            ><span class="src">attribution_analysis.py:52</span></div
+          >
+          <div class="entry" data-entry
+            ><h3><span class="tag t-ok">展示架构</span>单独 4 个 + 合并 4 张族卡</h3
+            ><p
+              >规则：只有有红线 / 对比语义的指标才单独成大数字。单独 4 个 = useBacktestGate 的 3
+              条红线 + 结果本身：总收益（年化）/ 最大回撤 / 夏普 / 交易胜率，每个带 ✓达标 /
+              ✕未达标。<br />其余按问题族合并成 4 张卡，每卡 5~6
+              行明细、不再一个指标一张卡：收益（年化 / 基准 / 超额 / Alpha / Beta）、风险（回撤持续
+              / 年化波动 / 下行波动 / VaR95 / CVaR95）、效率（Sortino / Calmar / Omega / 信息比率 /
+              Tail Ratio）、交易（盈亏比 / 回合 / 平均盈亏 / 平均持仓 / 最大连亏）。<br />KPI 带里的
+              4 个数字不在族卡重复出现，避免同屏同一个数两遍。</p
+            ><span class="src">useBacktestGate.ts:96-121</span></div
+          >
+          <div class="entry" data-entry
+            ><h3><span class="tag t-ok">展示架构</span>图表与表格分工</h3
+            ><p
+              >每个视图 1 主图 + 1 从图，且不重复上方数字：总览 = 净值 vs 基准 + 回撤水下区 /
+              月度收益热力；绩效分析 = 滚动夏普 63 日 + 滚动年化波动 / 收益归因瀑布 /
+              全量指标；风险与交易 = 回撤区间 Top 5 / 日收益分布（标注 VaR95）+ 单笔盈亏分布 +
+              持仓天数分布 + 6 项交易条 + 交易明细；参数优化 = 优化空间（720 组合 → 约束过滤 5 →
+              有效 715）+ 结果表（前 5，可回填）。<br />Round-trip
+              表与交易明细合并为一张（仅平仓行有盈亏），不再两张表讲同一批成交。</p
+            ><span class="src">V3 riskPanel / evaluationPanel</span></div
+          >
+          <div class="entry" data-entry
+            ><h3>全量指标矩阵 29 项 5 组</h3
+            ><p
+              >收益 6 / 风险 6 / 风险调整 6 / 分布 6 / 交易 8，共 29 项全部有展示位（此前 21
+              项只藏在「评估 → Tear Sheet 弹窗 → 第 7 个
+              Tab」）。日胜率改名「上涨日占比」进分布组，交易胜率留在交易组，消除同名双义。</p
+            ><span class="src">V3 evaluationPanel .mx</span></div
+          >
+          <div class="entry" data-entry
+            ><h3>数据自洽：显示值全部由同一条序列算出来</h3
+            ><p
+              >V3 内嵌 522 个交易日的净值 / 基准（seed 115 · σ 0.88% · 基准 0.78β）与 45 个回合 90
+              笔委托；总收益 / 年化 / 波动 / 夏普 / 回撤 / 持续 / VaR / CVaR / 偏度 / 峰度 / Tail /
+              Omega / Beta / Alpha / IR / 月度热力 / 直方图 / 回撤区间 /
+              交易统计全部在页内计算，与后端 empyrical 同公式；总收益 = 月度复利乘积 = 55.03%。</p
+            ><span class="src">V3 §1 计算层</span><span class="src">verify.mjs</span></div
+          >
+          <div class="entry" data-entry
+            ><h3><span class="tag t-ok">视觉</span>量化终端风</h3
+            ><p
+              >去掉玻璃拟态 / 大阴影 / 胶囊徽标 / 一个指标一张卡：平面白底 + 1px 细线 + 4px
+              圆角；数字统一等宽（ui-monospace + tabular-nums），标签 12px
+              灰；涨红（--state-error）跌绿（--state-success）只用于涨跌与盈亏；表格化密度（行高
+              28px、细线分隔）；Hero 保留 PageHeader 结构仅去玻璃感，其它子菜单保持统一。字号下限
+              12px。</p
+            ><span class="src">tailwind.css:41-122</span></div
+          >
+          <div class="entry" data-entry
+            ><h3><span class="tag t-ok">复验</span>V3 验收结果</h3
+            ><p
+              >0 pageerror / console error；1600 / 1280 / 1024 / 768 / 390 五档零横向溢出；4 视图 ×
+              7 状态共 14 组唯一实心按钮恒为 1；回填优化组合 #1 → 3 个字段高亮 →
+              主按钮变「用回填参数再回测」→ 回测完成回到
+              PASS；暗色主题可用；图表按容器实测宽度重绘，轴标签不缩放失真。</p
+            ><span class="src">verify.mjs</span><span class="src">shots/light-*.png</span></div
+          >
+        </div>
+      </section>
+
+      <footer>
+        <p
+          >证据根目录：桌面
+          ART-backups-2026-12-31-commit-all/（verify_v2.mjs、v2-verify.json、coverage_audit.mjs、coverage-audit.json、coverage_interactive.mjs、coverage-interactive.json、final-design-extract.txt、design-convo.txt、ux-probe*.json、v2-1600.png、v2-1100.png）。</p
+        >
+        <p
+          >本页为设计交付说明，不参与产品运行时；与 backtest-command-center-v3.html（当前稿）、v2 /
+          v1（历史）并列使用。</p
+        >
+      </footer>
+    </div>
+    <script>
+      var q = document.getElementById('q')
+      var entries = Array.prototype.slice.call(document.querySelectorAll('[data-entry]'))
+      var sections = Array.prototype.slice.call(document.querySelectorAll('section'))
+      var hit = document.getElementById('hitCount')
+      function apply() {
+        var v = q.value.trim().toLowerCase()
+        var n = 0
+        entries.forEach(function (e) {
+          var ok = !v || e.textContent.toLowerCase().indexOf(v) >= 0
+          e.classList.toggle('hidden', !ok)
+          if (ok) n++
+        })
+        sections.forEach(function (s) {
+          var match = !v || s.textContent.toLowerCase().indexOf(v) >= 0
+          s.classList.toggle('hidden', !match)
+        })
+        hit.textContent = '共 ' + entries.length + ' 条结论 · 当前显示 ' + n + ' 条'
+      }
+      q.addEventListener('input', apply)
+      document.getElementById('theme').addEventListener('click', function () {
+        var d = document.documentElement.classList.toggle('dark')
+        this.textContent = d ? '亮色' : '暗色'
+        this.setAttribute('aria-pressed', String(d))
+      })
+      document.getElementById('expand').addEventListener('click', function () {
+        var open = this.textContent === '展开分组'
+        sections.forEach(function (s) {
+          s.classList.toggle('hidden', false)
+        })
+        entries.forEach(function (e) {
+          e.classList.toggle('hidden', false)
+        })
+        this.textContent = open ? '收起分组' : '展开分组'
+        if (!open) apply()
+        else hit.textContent = '共 ' + entries.length + ' 条结论 · 全部展开'
+      })
+      apply()
+    </script>
+  </body>
+</html>

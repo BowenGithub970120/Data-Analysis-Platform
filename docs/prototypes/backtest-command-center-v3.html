@@ -1,0 +1,4065 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Backtest Terminal V3 · 回测分析与参数优化</title>
+    <style>
+      /* =========================================================
+         设计令牌：与全局同名同值（tailwind.css / quant-common.scss）
+         ========================================================= */
+      :root {
+        --el-color-primary: #5d87ff;
+        --el-color-primary-text: #4969c7;
+        --el-color-primary-rgb: 93, 135, 255;
+
+        --text-main: #323251;
+        --text-sub: #4d5875;
+        --text-muted: #636d88;
+
+        --state-success: oklch(0.52 0.14 166.1);
+        --state-error: oklch(0.57 0.16 25.3);
+        --state-warning: oklch(0.55 0.13 75.5);
+        --state-info: oklch(0.55 0.06 254.1);
+
+        --art-gray-100: #f9fafb;
+        --art-gray-200: #f2f4f5;
+        --art-gray-300: #e6eaeb;
+        --art-gray-400: #dbdfe1;
+        --art-gray-500: #949eb7;
+        --art-gray-600: #7987a1;
+        --art-gray-700: #4d5875;
+        --art-gray-800: #383853;
+        --art-gray-900: #323251;
+
+        --default-box-color: #ffffff;
+        --default-border: #e2e8ee;
+        --art-hover-color: #edeff0;
+
+        --qa-panel: #ffffff;
+        --qa-border: var(--art-gray-300);
+
+        --radius-xs: 4px;
+        --radius-sm: 6px;
+        --radius-md: 8px;
+        --radius-lg: 12px;
+
+        --qa-space-1: 4px;
+        --qa-space-2: 8px;
+        --qa-space-3: 12px;
+        --qa-space-4: 16px;
+        --qa-space-5: 20px;
+        --qa-space-6: 24px;
+        --qa-space-8: 32px;
+        --qa-font-xs: 12px;
+        --qa-font-sm: 13px;
+        --qa-font-md: 14px;
+        --qa-font-lg: 16px;
+        --qa-font-xl: 20px;
+        --qa-font-display: 28px;
+
+        --mono:
+          ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+        --cfg-w: 360px;
+      }
+
+      html.dark {
+        --el-color-primary: #8ea9ff;
+        --el-color-primary-text: #a9bcff;
+        --el-color-primary-rgb: 142, 169, 255;
+
+        --text-main: #e3e3e8;
+        --text-sub: #ababba;
+        --text-muted: #8f8fa3;
+
+        --state-success: oklch(0.58 0.14 166.1);
+        --state-error: oklch(0.64 0.16 25.3);
+        --state-warning: oklch(0.61 0.13 75.5);
+        --state-info: oklch(0.61 0.06 254.1);
+
+        --art-gray-100: #110f0f;
+        --art-gray-200: #17171c;
+        --art-gray-300: #393946;
+        --art-gray-400: #505062;
+        --art-gray-500: #73738c;
+        --art-gray-600: #8f8fa3;
+        --art-gray-700: #ababba;
+        --art-gray-800: #c7c7d1;
+        --art-gray-900: #e3e3e8;
+
+        --default-box-color: #161618;
+        --default-border: rgba(255, 255, 255, 0.1);
+        --art-hover-color: #252530;
+
+        --qa-panel: #161618;
+        --qa-border: #393946;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        min-height: 100vh;
+        font-family:
+          -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'PingFang SC', 'Microsoft YaHei',
+          sans-serif;
+        font-size: var(--qa-font-sm);
+        line-height: 1.5;
+        color: var(--text-main);
+        background: var(--art-gray-100);
+        -webkit-font-smoothing: antialiased;
+      }
+
+      button,
+      input,
+      select {
+        font: inherit;
+        color: inherit;
+      }
+
+      button {
+        cursor: pointer;
+        background: none;
+        border: none;
+      }
+
+      .num {
+        font-family: var(--mono);
+        font-variant-numeric: tabular-nums;
+        letter-spacing: -0.01em;
+      }
+
+      .up {
+        color: var(--state-error);
+      }
+
+      .down {
+        color: var(--state-success);
+      }
+
+      .muted {
+        color: var(--text-muted);
+      }
+
+      /* ── 页面骨架 ───────────────────────────────────────────── */
+      .quant-page {
+        display: flex;
+        flex-direction: column;
+        gap: var(--qa-space-3);
+        max-width: 1680px;
+        padding: var(--qa-space-4) var(--qa-space-5) var(--qa-space-6);
+        margin: 0 auto;
+      }
+
+      /* ── Hero：沿用 PageHeader 结构，去玻璃拟态 ─────────────── */
+      .qa-hero {
+        display: flex;
+        gap: var(--qa-space-4);
+        align-items: center;
+        justify-content: space-between;
+        padding: var(--qa-space-4) var(--qa-space-5);
+        background: var(--qa-panel);
+        border: 1px solid var(--qa-border);
+        border-radius: var(--radius-md);
+      }
+
+      .qa-hero__eyebrow {
+        font-family: var(--mono);
+        font-size: var(--qa-font-xs);
+        letter-spacing: 0.1em;
+        color: var(--text-muted);
+        text-transform: uppercase;
+      }
+
+      .qa-hero__title {
+        display: flex;
+        gap: var(--qa-space-2);
+        align-items: center;
+        margin-top: var(--qa-space-1);
+        font-size: 24px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+      }
+
+      .qa-hero__desc {
+        margin-top: var(--qa-space-1);
+        font-size: var(--qa-font-xs);
+        color: var(--text-sub);
+      }
+
+      .qa-status-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--qa-space-2);
+        align-items: center;
+        margin-top: var(--qa-space-2);
+      }
+
+      .qa-ds {
+        display: inline-flex;
+        gap: var(--qa-space-1);
+        align-items: center;
+        padding: 2px var(--qa-space-2);
+        font-size: var(--qa-font-xs);
+        color: var(--text-sub);
+        border: 1px solid var(--qa-border);
+        border-radius: var(--radius-xs);
+      }
+
+      .qa-hero__actions {
+        display: flex;
+        gap: var(--qa-space-2);
+        align-items: center;
+      }
+
+      .icon-btn {
+        position: relative;
+        display: inline-flex;
+        gap: var(--qa-space-2);
+        align-items: center;
+        height: 32px;
+        padding: 0 var(--qa-space-3);
+        font-size: var(--qa-font-xs);
+        color: var(--text-sub);
+        background: var(--qa-panel);
+        border: 1px solid var(--qa-border);
+        border-radius: var(--radius-xs);
+      }
+
+      .icon-btn:hover {
+        border-color: var(--el-color-primary);
+        color: var(--el-color-primary);
+      }
+
+      .icon-btn__count {
+        font-family: var(--mono);
+        font-size: var(--qa-font-xs);
+        color: var(--text-muted);
+      }
+
+      /* ── 按钮 ───────────────────────────────────────────────── */
+      .btn {
+        display: inline-flex;
+        gap: var(--qa-space-1);
+        align-items: center;
+        height: 28px;
+        padding: 0 var(--qa-space-3);
+        font-size: var(--qa-font-xs);
+        color: var(--text-sub);
+        white-space: nowrap;
+        background: var(--qa-panel);
+        border: 1px solid var(--qa-border);
+        border-radius: var(--radius-xs);
+      }
+
+      .btn:hover {
+        color: var(--el-color-primary);
+        border-color: var(--el-color-primary);
+      }
+
+      .btn-sm {
+        height: 28px;
+        padding: 0 var(--qa-space-2);
+      }
+
+      .btn.is-primary-solid {
+        color: #fff;
+        background: var(--el-color-primary);
+        border-color: var(--el-color-primary);
+      }
+
+      .btn.is-primary-solid:hover {
+        color: #fff;
+        filter: brightness(1.06);
+      }
+
+      .btn:disabled {
+        cursor: not-allowed;
+        opacity: 0.5;
+      }
+
+      /* ── 工具栏 ─────────────────────────────────────────────── */
+      .bt-topbar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--qa-space-3);
+        align-items: center;
+        justify-content: space-between;
+        padding: var(--qa-space-2) var(--qa-space-3);
+        background: var(--qa-panel);
+        border: 1px solid var(--qa-border);
+        border-radius: var(--radius-xs);
+      }
+
+      .tb-id {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--qa-space-3);
+        align-items: center;
+      }
+
+      .tb-name {
+        font-size: var(--qa-font-sm);
+        font-weight: 600;
+      }
+
+      .tb-ver {
+        margin-left: var(--qa-space-1);
+        font-family: var(--mono);
+        font-size: var(--qa-font-xs);
+        font-weight: 400;
+        color: var(--text-muted);
+      }
+
+      .tb-field {
+        display: inline-flex;
+        gap: var(--qa-space-1);
+        align-items: center;
+        font-size: var(--qa-font-xs);
+        color: var(--text-muted);
+      }
+
+      .sel {
+        height: 28px;
+        padding: 0 var(--qa-space-2);
+        font-size: var(--qa-font-xs);
+        background: var(--qa-panel);
+        border: 1px solid var(--qa-border);
+        border-radius: var(--radius-xs);
+      }
+
+      .tb-actions {
+        display: flex;
+        gap: var(--qa-space-2);
+        align-items: center;
+      }
+
+      /* ── 状态条 ─────────────────────────────────────────────── */
+      .bt-status {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--qa-space-3);
+        align-items: center;
+        min-height: 44px;
+        padding: var(--qa-space-2) var(--qa-space-3);
+        background: var(--qa-panel);
+        border: 1px solid var(--qa-border);
+        border-radius: var(--radius-xs);
+      }
+
+      .s-code {
+        display: inline-flex;
+        align-items: center;
+        height: 20px;
+        padding: 0 var(--qa-space-2);
+        font-family: var(--mono);
+        font-size: var(--qa-font-xs);
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        border: 1px solid;
+        border-radius: var(--radius-xs);
+      }
+
+      .s-code.pass {
+        color: var(--state-success);
+        background: color-mix(in srgb, var(--state-success) 10%, transparent);
+        border-color: color-mix(in srgb, var(--state-success) 36%, transparent);
+      }
+
+      .s-code.warn {
+        color: var(--state-warning);
+        background: color-mix(in srgb, var(--state-warning) 10%, transparent);
+        border-color: color-mix(in srgb, var(--state-warning) 36%, transparent);
+      }
+
+      .s-code.fail {
+        color: var(--state-error);
+        background: color-mix(in srgb, var(--state-error) 10%, transparent);
+        border-color: color-mix(in srgb, var(--state-error) 36%, transparent);
+      }
+
+      .s-code.wait {
+        color: var(--text-muted);
+        border-color: var(--qa-border);
+      }
+
+      .s-headline {
+        font-size: var(--qa-font-sm);
+        font-weight: 600;
+      }
+
+      .s-chk {
+        display: inline-flex;
+        gap: var(--qa-space-1);
+        align-items: baseline;
+        font-size: var(--qa-font-xs);
+        color: var(--text-sub);
+      }
+
+      .s-chk b {
+        font-family: var(--mono);
+        font-weight: 600;
+        color: var(--text-main);
+      }
+
+      .s-chk i {
+        font-style: normal;
+        color: var(--text-muted);
+      }
+
+      .s-chk .tick {
+        font-family: var(--mono);
+        font-style: normal;
+        color: var(--state-success);
+      }
+
+      .s-chk .cross {
+        font-family: var(--mono);
+        font-style: normal;
+        color: var(--state-error);
+      }
+
+      .s-src {
+        font-size: var(--qa-font-xs);
+        color: var(--text-muted);
+      }
+
+      .s-act {
+        display: flex;
+        gap: var(--qa-space-2);
+        align-items: center;
+        margin-left: auto;
+      }
+
+      .s-prog {
+        display: flex;
+        gap: var(--qa-space-2);
+        align-items: center;
+        min-width: 160px;
+      }
+
+      .pbar {
+        position: relative;
+        flex: 1;
+        height: 4px;
+        overflow: hidden;
+        background: var(--art-gray-200);
+        border-radius: 2px;
+      }
+
+      .pbar i {
+        position: absolute;
+        inset: 0 auto 0 0;
+        background: var(--el-color-primary);
+      }
+
+      /* ── 工作区 ─────────────────────────────────────────────── */
+      .work {
+        display: grid;
+        grid-template-columns: var(--cfg-w) minmax(0, 1fr);
+        gap: var(--qa-space-3);
+        align-items: start;
+      }
+
+      /* ── 配置区 ─────────────────────────────────────────────── */
+      .cfg {
+        display: flex;
+        flex-direction: column;
+        gap: var(--qa-space-2);
+        padding: var(--qa-space-3);
+        background: var(--qa-panel);
+        border: 1px solid var(--qa-border);
+        border-radius: var(--radius-xs);
+      }
+
+      .cfg-h {
+        display: flex;
+        gap: var(--qa-space-2);
+        align-items: baseline;
+        justify-content: space-between;
+      }
+
+      .cfg-h b {
+        font-size: var(--qa-font-sm);
+        font-weight: 600;
+      }
+
+      .cfg-meta {
+        font-family: var(--mono);
+        font-size: var(--qa-font-xs);
+        color: var(--text-muted);
+      }
+
+      .cfg-hint {
+        font-size: var(--qa-font-xs);
+        line-height: 1.45;
+        color: var(--text-muted);
+      }
+
+      .cfg-grp {
+        padding-top: var(--qa-space-2);
+        border-top: 1px solid var(--art-gray-200);
+      }
+
+      .cfg-grp > summary {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: var(--qa-font-xs);
+        font-weight: 600;
+        color: var(--text-sub);
+        cursor: pointer;
+        list-style: none;
+      }
+
+      .cfg-grp > summary::-webkit-details-marker {
+        display: none;
+      }
+
+      .cfg-grp > summary::after {
+        font-family: var(--mono);
+        color: var(--text-muted);
+        content: '+';
+      }
+
+      .cfg-grp[open] > summary::after {
+        content: '−';
+      }
+
+      .cfg-body {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--qa-space-2);
+        margin-top: var(--qa-space-2);
+      }
+
+      .f label {
+        display: block;
+        margin-bottom: var(--qa-space-1);
+        overflow: hidden;
+        font-size: var(--qa-font-xs);
+        color: var(--text-muted);
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .f input {
+        width: 100%;
+        height: 28px;
+        padding: 0 var(--qa-space-2);
+        font-family: var(--mono);
+        font-size: var(--qa-font-xs);
+        background: var(--qa-panel);
+        border: 1px solid var(--qa-border);
+        border-radius: var(--radius-xs);
+      }
+
+      .f.is-applied input {
+        background: color-mix(in srgb, var(--el-color-primary) 8%, transparent);
+        border-color: var(--el-color-primary);
+      }
+
+      .cfg-foot {
+        display: flex;
+        flex-direction: column;
+        gap: var(--qa-space-2);
+        padding-top: var(--qa-space-2);
+        border-top: 1px solid var(--art-gray-200);
+      }
+
+      .cfg-note {
+        font-size: var(--qa-font-xs);
+        line-height: 1.45;
+        color: var(--text-muted);
+      }
+
+      /* ── 结果区 ─────────────────────────────────────────────── */
+      .res {
+        display: flex;
+        flex-direction: column;
+        gap: var(--qa-space-3);
+        min-width: 0;
+      }
+
+      .vtabbar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--qa-space-1);
+        align-items: center;
+        border-bottom: 1px solid var(--qa-border);
+      }
+
+      .vtab {
+        padding: var(--qa-space-2) var(--qa-space-3);
+        margin-bottom: -1px;
+        font-size: var(--qa-font-sm);
+        color: var(--text-sub);
+        border-bottom: 2px solid transparent;
+      }
+
+      .vtab:hover {
+        color: var(--el-color-primary);
+      }
+
+      .vtab[aria-selected='true'] {
+        font-weight: 600;
+        color: var(--el-color-primary);
+        border-bottom-color: var(--el-color-primary);
+      }
+
+      .vtab[aria-disabled='true'] {
+        cursor: not-allowed;
+        opacity: 0.45;
+      }
+
+      .vtab-meta {
+        margin-left: auto;
+        font-size: var(--qa-font-xs);
+        color: var(--text-muted);
+      }
+
+      .panel {
+        display: flex;
+        flex-direction: column;
+        gap: var(--qa-space-3);
+      }
+
+      /* ── KPI 带 ─────────────────────────────────────────────── */
+      .kpi-band {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        overflow: hidden;
+        background: var(--qa-panel);
+        border: 1px solid var(--qa-border);
+        border-radius: var(--radius-xs);
+      }
+
+      .kpi {
+        padding: var(--qa-space-3) var(--qa-space-4);
+        border-left: 1px solid var(--art-gray-200);
+      }
+
+      .kpi:first-child {
+        border-left: 0;
+      }
+
+      .kpi-l {
+        font-size: var(--qa-font-xs);
+        color: var(--text-sub);
+      }
+
+      .kpi-v {
+        display: block;
+        margin-top: var(--qa-space-1);
+        font-family: var(--mono);
+        font-size: var(--qa-font-display);
+        font-weight: 600;
+        line-height: 1.15;
+        letter-spacing: -0.02em;
+      }
+
+      .kpi-s {
+        display: block;
+        margin-top: var(--qa-space-1);
+        font-family: var(--mono);
+        font-size: var(--qa-font-xs);
+        color: var(--text-muted);
+      }
+
+      .kpi-s .tick {
+        font-style: normal;
+        color: var(--state-success);
+      }
+
+      .kpi-s .cross {
+        font-style: normal;
+        color: var(--state-error);
+      }
+
+      .kpi-band--6 {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+      }
+
+      .kpi-band--6 .kpi:nth-child(n) {
+        border-top: 0;
+        border-left: 1px solid var(--art-gray-200);
+      }
+
+      .kpi-band--6 .kpi:first-child {
+        border-left: 0;
+      }
+
+      /* ── 指标族卡 ───────────────────────────────────────────── */
+      .fam-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: var(--qa-space-3);
+      }
+
+      .fam {
+        display: flex;
+        flex-direction: column;
+        padding: var(--qa-space-3);
+        background: var(--qa-panel);
+        border: 1px solid var(--qa-border);
+        border-radius: var(--radius-xs);
+      }
+
+      .fam-h {
+        display: flex;
+        gap: var(--qa-space-2);
+        align-items: baseline;
+        justify-content: space-between;
+        padding-bottom: var(--qa-space-2);
+        border-bottom: 1px solid var(--art-gray-200);
+      }
+
+      .fam-name {
+        font-size: var(--qa-font-xs);
+        letter-spacing: 0.04em;
+        color: var(--text-sub);
+      }
+
+      .fam-v {
+        font-family: var(--mono);
+        font-size: var(--qa-font-xl);
+        font-weight: 600;
+        letter-spacing: -0.01em;
+      }
+
+      .fam-rows {
+        display: flex;
+        flex-direction: column;
+        margin-top: var(--qa-space-1);
+      }
+
+      .fam-row {
+        display: flex;
+        gap: var(--qa-space-2);
+        align-items: baseline;
+        justify-content: space-between;
+        padding: var(--qa-space-1) 0;
+        font-size: var(--qa-font-xs);
+      }
+
+      .fam-row span {
+        color: var(--text-muted);
+      }
+
+      .fam-row b {
+        font-family: var(--mono);
+        font-weight: 500;
+      }
+
+      /* ── 区块容器 ───────────────────────────────────────────── */
+      .block {
+        padding: var(--qa-space-3);
+        background: var(--qa-panel);
+        border: 1px solid var(--qa-border);
+        border-radius: var(--radius-xs);
+      }
+
+      .block-h {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--qa-space-2);
+        align-items: baseline;
+        justify-content: space-between;
+        margin-bottom: var(--qa-space-2);
+      }
+
+      .block-h b {
+        font-size: var(--qa-font-sm);
+        font-weight: 600;
+      }
+
+      .block-meta {
+        display: flex;
+        gap: var(--qa-space-3);
+        align-items: center;
+        font-family: var(--mono);
+        font-size: var(--qa-font-xs);
+        color: var(--text-muted);
+      }
+
+      .legend {
+        display: inline-flex;
+        gap: var(--qa-space-1);
+        align-items: center;
+        font-family: inherit;
+      }
+
+      .legend i {
+        display: inline-block;
+        width: 8px;
+        height: 2px;
+        border-radius: 1px;
+      }
+
+      .grid-2 {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--qa-space-3);
+      }
+
+      .chart-slot {
+        min-height: 120px;
+      }
+
+      .chart {
+        display: block;
+        width: 100%;
+        height: auto;
+        overflow: visible;
+      }
+
+      /* ── 表格 ───────────────────────────────────────────────── */
+      .tbl-wrap {
+        overflow-x: auto;
+      }
+
+      .tbl {
+        width: 100%;
+        font-size: var(--qa-font-xs);
+        border-collapse: collapse;
+      }
+
+      .tbl th {
+        padding: var(--qa-space-1) var(--qa-space-2);
+        font-weight: 500;
+        color: var(--text-muted);
+        text-align: left;
+        white-space: nowrap;
+        background: var(--art-gray-100);
+        border-bottom: 1px solid var(--qa-border);
+      }
+
+      .tbl td {
+        padding: var(--qa-space-1) var(--qa-space-2);
+        white-space: nowrap;
+        border-bottom: 1px solid var(--art-gray-200);
+      }
+
+      .tbl tbody tr:hover td {
+        background: var(--art-hover-color);
+      }
+
+      .tbl .num {
+        text-align: right;
+      }
+
+      .tbl .sub {
+        color: var(--text-muted);
+      }
+
+      /* ── 月度热力表 ─────────────────────────────────────────── */
+      .hm td,
+      .hm th {
+        text-align: right;
+        font-family: var(--mono);
+      }
+
+      .hm td.m,
+      .hm th.m {
+        width: 64px;
+        padding: var(--qa-space-1) 0;
+        text-align: center;
+      }
+
+      .hm .cell {
+        display: block;
+        padding: 2px 0;
+        text-align: center;
+        border-radius: 2px;
+      }
+
+      /* ── 全量指标矩阵 ───────────────────────────────────────── */
+      .mx {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--qa-space-3);
+      }
+
+      .mx-g {
+        padding: var(--qa-space-2) var(--qa-space-3);
+        border: 1px solid var(--art-gray-200);
+        border-radius: var(--radius-xs);
+      }
+
+      .mx-g h4 {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        margin-bottom: var(--qa-space-1);
+        font-size: var(--qa-font-xs);
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        color: var(--text-sub);
+      }
+
+      .mx-g h4 em {
+        font-family: var(--mono);
+        font-style: normal;
+        font-weight: 400;
+        color: var(--text-muted);
+      }
+
+      .mx-row {
+        display: flex;
+        gap: var(--qa-space-3);
+        align-items: baseline;
+        justify-content: space-between;
+        padding: var(--qa-space-1) 0;
+        font-size: var(--qa-font-xs);
+      }
+
+      .mx-row + .mx-row {
+        border-top: 1px solid var(--art-gray-200);
+      }
+
+      .mx-row span {
+        color: var(--text-muted);
+      }
+
+      .mx-row b {
+        font-family: var(--mono);
+        font-weight: 500;
+      }
+
+      /* ── 空态 ───────────────────────────────────────────────── */
+      .empty {
+        display: flex;
+        flex-direction: column;
+        gap: var(--qa-space-2);
+        align-items: center;
+        justify-content: center;
+        padding: var(--qa-space-8) var(--qa-space-4);
+        text-align: center;
+        background: var(--qa-panel);
+        border: 1px dashed var(--qa-border);
+        border-radius: var(--radius-xs);
+      }
+
+      .empty b {
+        font-size: var(--qa-font-sm);
+        font-weight: 600;
+      }
+
+      .empty p {
+        font-size: var(--qa-font-xs);
+        color: var(--text-muted);
+      }
+
+      /* ── 页脚 ───────────────────────────────────────────────── */
+      .foot {
+        display: flex;
+        gap: var(--qa-space-3);
+        align-items: center;
+        justify-content: space-between;
+        padding-top: var(--qa-space-2);
+        font-size: var(--qa-font-xs);
+        color: var(--text-muted);
+        border-top: 1px solid var(--qa-border);
+      }
+
+      /* ── 评审视图（非产品功能）──────────────────────────────── */
+      .rv {
+        position: fixed;
+        right: var(--qa-space-4);
+        bottom: var(--qa-space-4);
+        z-index: 60;
+        display: flex;
+        flex-direction: column;
+        gap: var(--qa-space-2);
+        align-items: flex-end;
+      }
+
+      .rv-panel {
+        display: none;
+        width: 240px;
+        padding: var(--qa-space-3);
+        background: var(--qa-panel);
+        border: 1px solid var(--qa-border);
+        border-radius: var(--radius-md);
+        box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
+      }
+
+      .rv.is-open .rv-panel {
+        display: block;
+      }
+
+      .rv-h {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        margin-bottom: var(--qa-space-2);
+        font-size: var(--qa-font-xs);
+        font-weight: 600;
+      }
+
+      .rv-h span {
+        font-weight: 400;
+        color: var(--text-muted);
+      }
+
+      .rv-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--qa-space-1);
+      }
+
+      .rv-btn {
+        height: 26px;
+        font-size: var(--qa-font-xs);
+        color: var(--text-sub);
+        border: 1px solid var(--qa-border);
+        border-radius: var(--radius-xs);
+      }
+
+      .rv-btn[aria-pressed='true'] {
+        color: var(--el-color-primary);
+        border-color: var(--el-color-primary);
+      }
+
+      .rv-trigger {
+        height: 30px;
+        padding: 0 var(--qa-space-3);
+        font-size: var(--qa-font-xs);
+        background: var(--qa-panel);
+        border: 1px solid var(--qa-border);
+        border-radius: var(--radius-md);
+        box-shadow: 0 4px 12px rgb(0 0 0 / 10%);
+      }
+
+      /* ── 反馈 ───────────────────────────────────────────────── */
+      .toast {
+        position: fixed;
+        bottom: var(--qa-space-6);
+        left: 50%;
+        z-index: 80;
+        padding: var(--qa-space-2) var(--qa-space-4);
+        font-size: var(--qa-font-xs);
+        color: #fff;
+        pointer-events: none;
+        background: rgb(50 50 81 / 92%);
+        border-radius: var(--radius-sm);
+        opacity: 0;
+        transform: translate(-50%, 8px);
+        transition:
+          opacity 0.2s,
+          transform 0.2s;
+      }
+
+      .toast.is-on {
+        opacity: 1;
+        transform: translate(-50%, 0);
+      }
+
+      /* ── 响应式 ─────────────────────────────────────────────── */
+      @media (width <= 1280px) {
+        .fam-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .kpi-band {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .kpi:nth-child(3) {
+          border-left: 0;
+        }
+
+        .kpi:nth-child(n + 3) {
+          border-top: 1px solid var(--art-gray-200);
+        }
+      }
+
+      @media (width <= 1040px) {
+        .work {
+          grid-template-columns: minmax(0, 1fr);
+        }
+
+        .mx,
+        .grid-2 {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+
+      @media (width <= 720px) {
+        .quant-page {
+          padding: var(--qa-space-3) var(--qa-space-3) var(--qa-space-5);
+        }
+
+        .fam-grid,
+        .kpi-band {
+          grid-template-columns: minmax(0, 1fr);
+        }
+
+        .kpi {
+          border-left: 0;
+        }
+
+        .kpi + .kpi {
+          border-top: 1px solid var(--art-gray-200);
+        }
+
+        .qa-hero {
+          flex-direction: column;
+          align-items: flex-start;
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="quant-page" id="page">
+      <header class="qa-hero" aria-label="页面页头">
+        <div class="qa-hero__copy">
+          <p class="qa-hero__eyebrow">Backtest</p>
+          <h1 class="qa-hero__title">
+            <svg
+              viewBox="0 0 24 24"
+              width="22"
+              height="22"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M3 21h18" />
+              <path d="M7 21V9" />
+              <path d="M11 21V4" />
+              <path d="M15 21v-8" />
+              <path d="M19 21V7" />
+            </svg>
+            策略回测
+          </h1>
+          <p class="qa-hero__desc">配置参数 → 回测 → 参数优化 → 回填参数 → 再回测。</p>
+          <div class="qa-status-row">
+            <span class="qa-ds">数据中心 · real</span>
+            <span class="qa-ds">沪深 300 基准</span>
+          </div>
+        </div>
+        <div class="qa-hero__actions">
+          <button class="icon-btn" data-action="history" aria-label="回测历史">
+            回测历史 <span class="icon-btn__count">12</span>
+          </button>
+        </div>
+      </header>
+
+      <div class="bt-topbar" id="cbar" aria-label="策略与数据源"></div>
+
+      <section class="bt-status" id="sbar" aria-live="polite" aria-label="结论与下一步"></section>
+
+      <div class="work">
+        <section class="cfg" id="cfg" aria-label="执行配置区"></section>
+        <section class="res" aria-label="回测结果">
+          <div class="vtabbar" id="vtabbar" role="tablist" aria-label="结果视图"></div>
+          <div class="panel" id="panel"></div>
+        </section>
+      </div>
+
+      <footer class="foot" id="foot"></footer>
+    </div>
+
+    <div class="rv" id="rv" role="complementary" aria-label="评审视图">
+      <div class="rv-panel" id="rvPanel">
+        <div class="rv-h">评审视图 <span>非产品功能</span></div>
+        <div class="rv-grid" id="rvStates"></div>
+        <div class="rv-grid" style="margin-top: var(--qa-space-2)">
+          <button class="rv-btn" data-action="theme" id="rvTheme">切换暗色</button>
+          <button class="rv-btn" data-action="reset-all">恢复默认</button>
+        </div>
+      </div>
+      <button class="rv-trigger" data-action="rv-toggle" aria-expanded="false">评审视图</button>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script>
+      'use strict'
+
+      /* =========================================================
+         0. 数据（确定性生成：seed 115 / σ 0.0088 / 基准 0.78β）
+            nav/bm 为 523 个交易日的归一净值；trades 为 45 个回合 90 笔委托
+         ========================================================= */
+      var DATA = {
+        dates: [
+          '2024-01-02',
+          '2024-01-03',
+          '2024-01-04',
+          '2024-01-05',
+          '2024-01-08',
+          '2024-01-09',
+          '2024-01-10',
+          '2024-01-11',
+          '2024-01-12',
+          '2024-01-15',
+          '2024-01-16',
+          '2024-01-17',
+          '2024-01-18',
+          '2024-01-19',
+          '2024-01-22',
+          '2024-01-23',
+          '2024-01-24',
+          '2024-01-25',
+          '2024-01-26',
+          '2024-01-29',
+          '2024-01-30',
+          '2024-01-31',
+          '2024-02-01',
+          '2024-02-02',
+          '2024-02-05',
+          '2024-02-06',
+          '2024-02-07',
+          '2024-02-08',
+          '2024-02-09',
+          '2024-02-12',
+          '2024-02-13',
+          '2024-02-14',
+          '2024-02-15',
+          '2024-02-16',
+          '2024-02-19',
+          '2024-02-20',
+          '2024-02-21',
+          '2024-02-22',
+          '2024-02-23',
+          '2024-02-26',
+          '2024-02-27',
+          '2024-02-28',
+          '2024-02-29',
+          '2024-03-01',
+          '2024-03-04',
+          '2024-03-05',
+          '2024-03-06',
+          '2024-03-07',
+          '2024-03-08',
+          '2024-03-11',
+          '2024-03-12',
+          '2024-03-13',
+          '2024-03-14',
+          '2024-03-15',
+          '2024-03-18',
+          '2024-03-19',
+          '2024-03-20',
+          '2024-03-21',
+          '2024-03-22',
+          '2024-03-25',
+          '2024-03-26',
+          '2024-03-27',
+          '2024-03-28',
+          '2024-03-29',
+          '2024-04-01',
+          '2024-04-02',
+          '2024-04-03',
+          '2024-04-04',
+          '2024-04-05',
+          '2024-04-08',
+          '2024-04-09',
+          '2024-04-10',
+          '2024-04-11',
+          '2024-04-12',
+          '2024-04-15',
+          '2024-04-16',
+          '2024-04-17',
+          '2024-04-18',
+          '2024-04-19',
+          '2024-04-22',
+          '2024-04-23',
+          '2024-04-24',
+          '2024-04-25',
+          '2024-04-26',
+          '2024-04-29',
+          '2024-04-30',
+          '2024-05-01',
+          '2024-05-02',
+          '2024-05-03',
+          '2024-05-06',
+          '2024-05-07',
+          '2024-05-08',
+          '2024-05-09',
+          '2024-05-10',
+          '2024-05-13',
+          '2024-05-14',
+          '2024-05-15',
+          '2024-05-16',
+          '2024-05-17',
+          '2024-05-20',
+          '2024-05-21',
+          '2024-05-22',
+          '2024-05-23',
+          '2024-05-24',
+          '2024-05-27',
+          '2024-05-28',
+          '2024-05-29',
+          '2024-05-30',
+          '2024-05-31',
+          '2024-06-03',
+          '2024-06-04',
+          '2024-06-05',
+          '2024-06-06',
+          '2024-06-07',
+          '2024-06-10',
+          '2024-06-11',
+          '2024-06-12',
+          '2024-06-13',
+          '2024-06-14',
+          '2024-06-17',
+          '2024-06-18',
+          '2024-06-19',
+          '2024-06-20',
+          '2024-06-21',
+          '2024-06-24',
+          '2024-06-25',
+          '2024-06-26',
+          '2024-06-27',
+          '2024-06-28',
+          '2024-07-01',
+          '2024-07-02',
+          '2024-07-03',
+          '2024-07-04',
+          '2024-07-05',
+          '2024-07-08',
+          '2024-07-09',
+          '2024-07-10',
+          '2024-07-11',
+          '2024-07-12',
+          '2024-07-15',
+          '2024-07-16',
+          '2024-07-17',
+          '2024-07-18',
+          '2024-07-19',
+          '2024-07-22',
+          '2024-07-23',
+          '2024-07-24',
+          '2024-07-25',
+          '2024-07-26',
+          '2024-07-29',
+          '2024-07-30',
+          '2024-07-31',
+          '2024-08-01',
+          '2024-08-02',
+          '2024-08-05',
+          '2024-08-06',
+          '2024-08-07',
+          '2024-08-08',
+          '2024-08-09',
+          '2024-08-12',
+          '2024-08-13',
+          '2024-08-14',
+          '2024-08-15',
+          '2024-08-16',
+          '2024-08-19',
+          '2024-08-20',
+          '2024-08-21',
+          '2024-08-22',
+          '2024-08-23',
+          '2024-08-26',
+          '2024-08-27',
+          '2024-08-28',
+          '2024-08-29',
+          '2024-08-30',
+          '2024-09-02',
+          '2024-09-03',
+          '2024-09-04',
+          '2024-09-05',
+          '2024-09-06',
+          '2024-09-09',
+          '2024-09-10',
+          '2024-09-11',
+          '2024-09-12',
+          '2024-09-13',
+          '2024-09-16',
+          '2024-09-17',
+          '2024-09-18',
+          '2024-09-19',
+          '2024-09-20',
+          '2024-09-23',
+          '2024-09-24',
+          '2024-09-25',
+          '2024-09-26',
+          '2024-09-27',
+          '2024-09-30',
+          '2024-10-01',
+          '2024-10-02',
+          '2024-10-03',
+          '2024-10-04',
+          '2024-10-07',
+          '2024-10-08',
+          '2024-10-09',
+          '2024-10-10',
+          '2024-10-11',
+          '2024-10-14',
+          '2024-10-15',
+          '2024-10-16',
+          '2024-10-17',
+          '2024-10-18',
+          '2024-10-21',
+          '2024-10-22',
+          '2024-10-23',
+          '2024-10-24',
+          '2024-10-25',
+          '2024-10-28',
+          '2024-10-29',
+          '2024-10-30',
+          '2024-10-31',
+          '2024-11-01',
+          '2024-11-04',
+          '2024-11-05',
+          '2024-11-06',
+          '2024-11-07',
+          '2024-11-08',
+          '2024-11-11',
+          '2024-11-12',
+          '2024-11-13',
+          '2024-11-14',
+          '2024-11-15',
+          '2024-11-18',
+          '2024-11-19',
+          '2024-11-20',
+          '2024-11-21',
+          '2024-11-22',
+          '2024-11-25',
+          '2024-11-26',
+          '2024-11-27',
+          '2024-11-28',
+          '2024-11-29',
+          '2024-12-02',
+          '2024-12-03',
+          '2024-12-04',
+          '2024-12-05',
+          '2024-12-06',
+          '2024-12-09',
+          '2024-12-10',
+          '2024-12-11',
+          '2024-12-12',
+          '2024-12-13',
+          '2024-12-16',
+          '2024-12-17',
+          '2024-12-18',
+          '2024-12-19',
+          '2024-12-20',
+          '2024-12-23',
+          '2024-12-24',
+          '2024-12-25',
+          '2024-12-26',
+          '2024-12-27',
+          '2024-12-30',
+          '2024-12-31',
+          '2025-01-01',
+          '2025-01-02',
+          '2025-01-03',
+          '2025-01-06',
+          '2025-01-07',
+          '2025-01-08',
+          '2025-01-09',
+          '2025-01-10',
+          '2025-01-13',
+          '2025-01-14',
+          '2025-01-15',
+          '2025-01-16',
+          '2025-01-17',
+          '2025-01-20',
+          '2025-01-21',
+          '2025-01-22',
+          '2025-01-23',
+          '2025-01-24',
+          '2025-01-27',
+          '2025-01-28',
+          '2025-01-29',
+          '2025-01-30',
+          '2025-01-31',
+          '2025-02-03',
+          '2025-02-04',
+          '2025-02-05',
+          '2025-02-06',
+          '2025-02-07',
+          '2025-02-10',
+          '2025-02-11',
+          '2025-02-12',
+          '2025-02-13',
+          '2025-02-14',
+          '2025-02-17',
+          '2025-02-18',
+          '2025-02-19',
+          '2025-02-20',
+          '2025-02-21',
+          '2025-02-24',
+          '2025-02-25',
+          '2025-02-26',
+          '2025-02-27',
+          '2025-02-28',
+          '2025-03-03',
+          '2025-03-04',
+          '2025-03-05',
+          '2025-03-06',
+          '2025-03-07',
+          '2025-03-10',
+          '2025-03-11',
+          '2025-03-12',
+          '2025-03-13',
+          '2025-03-14',
+          '2025-03-17',
+          '2025-03-18',
+          '2025-03-19',
+          '2025-03-20',
+          '2025-03-21',
+          '2025-03-24',
+          '2025-03-25',
+          '2025-03-26',
+          '2025-03-27',
+          '2025-03-28',
+          '2025-03-31',
+          '2025-04-01',
+          '2025-04-02',
+          '2025-04-03',
+          '2025-04-04',
+          '2025-04-07',
+          '2025-04-08',
+          '2025-04-09',
+          '2025-04-10',
+          '2025-04-11',
+          '2025-04-14',
+          '2025-04-15',
+          '2025-04-16',
+          '2025-04-17',
+          '2025-04-18',
+          '2025-04-21',
+          '2025-04-22',
+          '2025-04-23',
+          '2025-04-24',
+          '2025-04-25',
+          '2025-04-28',
+          '2025-04-29',
+          '2025-04-30',
+          '2025-05-01',
+          '2025-05-02',
+          '2025-05-05',
+          '2025-05-06',
+          '2025-05-07',
+          '2025-05-08',
+          '2025-05-09',
+          '2025-05-12',
+          '2025-05-13',
+          '2025-05-14',
+          '2025-05-15',
+          '2025-05-16',
+          '2025-05-19',
+          '2025-05-20',
+          '2025-05-21',
+          '2025-05-22',
+          '2025-05-23',
+          '2025-05-26',
+          '2025-05-27',
+          '2025-05-28',
+          '2025-05-29',
+          '2025-05-30',
+          '2025-06-02',
+          '2025-06-03',
+          '2025-06-04',
+          '2025-06-05',
+          '2025-06-06',
+          '2025-06-09',
+          '2025-06-10',
+          '2025-06-11',
+          '2025-06-12',
+          '2025-06-13',
+          '2025-06-16',
+          '2025-06-17',
+          '2025-06-18',
+          '2025-06-19',
+          '2025-06-20',
+          '2025-06-23',
+          '2025-06-24',
+          '2025-06-25',
+          '2025-06-26',
+          '2025-06-27',
+          '2025-06-30',
+          '2025-07-01',
+          '2025-07-02',
+          '2025-07-03',
+          '2025-07-04',
+          '2025-07-07',
+          '2025-07-08',
+          '2025-07-09',
+          '2025-07-10',
+          '2025-07-11',
+          '2025-07-14',
+          '2025-07-15',
+          '2025-07-16',
+          '2025-07-17',
+          '2025-07-18',
+          '2025-07-21',
+          '2025-07-22',
+          '2025-07-23',
+          '2025-07-24',
+          '2025-07-25',
+          '2025-07-28',
+          '2025-07-29',
+          '2025-07-30',
+          '2025-07-31',
+          '2025-08-01',
+          '2025-08-04',
+          '2025-08-05',
+          '2025-08-06',
+          '2025-08-07',
+          '2025-08-08',
+          '2025-08-11',
+          '2025-08-12',
+          '2025-08-13',
+          '2025-08-14',
+          '2025-08-15',
+          '2025-08-18',
+          '2025-08-19',
+          '2025-08-20',
+          '2025-08-21',
+          '2025-08-22',
+          '2025-08-25',
+          '2025-08-26',
+          '2025-08-27',
+          '2025-08-28',
+          '2025-08-29',
+          '2025-09-01',
+          '2025-09-02',
+          '2025-09-03',
+          '2025-09-04',
+          '2025-09-05',
+          '2025-09-08',
+          '2025-09-09',
+          '2025-09-10',
+          '2025-09-11',
+          '2025-09-12',
+          '2025-09-15',
+          '2025-09-16',
+          '2025-09-17',
+          '2025-09-18',
+          '2025-09-19',
+          '2025-09-22',
+          '2025-09-23',
+          '2025-09-24',
+          '2025-09-25',
+          '2025-09-26',
+          '2025-09-29',
+          '2025-09-30',
+          '2025-10-01',
+          '2025-10-02',
+          '2025-10-03',
+          '2025-10-06',
+          '2025-10-07',
+          '2025-10-08',
+          '2025-10-09',
+          '2025-10-10',
+          '2025-10-13',
+          '2025-10-14',
+          '2025-10-15',
+          '2025-10-16',
+          '2025-10-17',
+          '2025-10-20',
+          '2025-10-21',
+          '2025-10-22',
+          '2025-10-23',
+          '2025-10-24',
+          '2025-10-27',
+          '2025-10-28',
+          '2025-10-29',
+          '2025-10-30',
+          '2025-10-31',
+          '2025-11-03',
+          '2025-11-04',
+          '2025-11-05',
+          '2025-11-06',
+          '2025-11-07',
+          '2025-11-10',
+          '2025-11-11',
+          '2025-11-12',
+          '2025-11-13',
+          '2025-11-14',
+          '2025-11-17',
+          '2025-11-18',
+          '2025-11-19',
+          '2025-11-20',
+          '2025-11-21',
+          '2025-11-24',
+          '2025-11-25',
+          '2025-11-26',
+          '2025-11-27',
+          '2025-11-28',
+          '2025-12-01',
+          '2025-12-02',
+          '2025-12-03',
+          '2025-12-04',
+          '2025-12-05',
+          '2025-12-08',
+          '2025-12-09',
+          '2025-12-10',
+          '2025-12-11',
+          '2025-12-12',
+          '2025-12-15',
+          '2025-12-16',
+          '2025-12-17',
+          '2025-12-18',
+          '2025-12-19',
+          '2025-12-22',
+          '2025-12-23',
+          '2025-12-24',
+          '2025-12-25',
+          '2025-12-26',
+          '2025-12-29',
+          '2025-12-30',
+          '2025-12-31'
+        ],
+        nav: [
+          1, 1.0005, 0.9977, 0.9771, 0.9784, 0.9744, 0.9747, 0.9677, 0.9737, 0.9718, 0.9837, 0.9859,
+          0.9881, 0.9812, 0.9887, 1.0008, 1.005, 1.0004, 0.9944, 0.9874, 0.9915, 1.004, 1.0001,
+          1.004, 1.0017, 1.0033, 1.0115, 1.017, 1.0079, 0.9988, 1.0005, 0.9862, 0.9886, 0.9833,
+          1.0007, 0.9857, 0.9823, 0.9871, 0.996, 1.0023, 0.9961, 0.9954, 1.0073, 1.0069, 1.0165,
+          1.0416, 1.0449, 1.0393, 1.0418, 1.0239, 1.0389, 1.0478, 1.0556, 1.0478, 1.0585, 1.0698,
+          1.0805, 1.0651, 1.0645, 1.0814, 1.0812, 1.0737, 1.0736, 1.0762, 1.0835, 1.071, 1.0647,
+          1.0742, 1.0791, 1.0833, 1.0876, 1.0855, 1.0737, 1.0728, 1.0511, 1.0427, 1.0378, 1.04,
+          1.0494, 1.053, 1.0491, 1.0304, 1.0321, 1.0384, 1.0406, 1.0464, 1.0389, 1.0173, 1.0224,
+          1.025, 1.0313, 1.04, 1.046, 1.0355, 1.0288, 1.028, 1.0229, 1.0308, 1.0374, 1.039, 1.0461,
+          1.0362, 1.0359, 1.034, 1.0387, 1.0421, 1.033, 1.0458, 1.058, 1.0628, 1.0678, 1.076,
+          1.0649, 1.0635, 1.0661, 1.0699, 1.0847, 1.0854, 1.0969, 1.0853, 1.0808, 1.0883, 1.0989,
+          1.0949, 1.0953, 1.0843, 1.0921, 1.0836, 1.0857, 1.0901, 1.0908, 1.0786, 1.058, 1.0523,
+          1.0581, 1.0633, 1.0605, 1.0505, 1.0497, 1.0588, 1.0584, 1.0738, 1.0897, 1.0941, 1.0851,
+          1.0765, 1.0855, 1.093, 1.1006, 1.0858, 1.0644, 1.0758, 1.0895, 1.1033, 1.0913, 1.1049,
+          1.0973, 1.1046, 1.1078, 1.1204, 1.1265, 1.1328, 1.1306, 1.1346, 1.1496, 1.1648, 1.1578,
+          1.1588, 1.1589, 1.1618, 1.1601, 1.1651, 1.1673, 1.1741, 1.1941, 1.1829, 1.2046, 1.2043,
+          1.2155, 1.2096, 1.2204, 1.2082, 1.2206, 1.2417, 1.243, 1.2423, 1.2393, 1.2424, 1.2462,
+          1.2483, 1.238, 1.2396, 1.23, 1.226, 1.2345, 1.2123, 1.2037, 1.2169, 1.2228, 1.2163, 1.22,
+          1.2204, 1.2099, 1.2239, 1.2098, 1.2088, 1.2263, 1.2153, 1.2172, 1.2026, 1.2147, 1.2022,
+          1.2213, 1.2201, 1.2361, 1.2382, 1.2354, 1.236, 1.2307, 1.2356, 1.2418, 1.2408, 1.2342,
+          1.2549, 1.2685, 1.2902, 1.2846, 1.274, 1.2733, 1.2796, 1.2704, 1.2597, 1.2659, 1.2805,
+          1.2856, 1.2841, 1.2873, 1.2804, 1.2976, 1.2965, 1.2929, 1.289, 1.2989, 1.2737, 1.2922,
+          1.2803, 1.2838, 1.2971, 1.2961, 1.3119, 1.307, 1.3105, 1.2912, 1.2974, 1.3168, 1.323,
+          1.3141, 1.3329, 1.3608, 1.3396, 1.35, 1.344, 1.3493, 1.3384, 1.3457, 1.3576, 1.3639,
+          1.3584, 1.3513, 1.3302, 1.3129, 1.3185, 1.3135, 1.3124, 1.3053, 1.2963, 1.2979, 1.2918,
+          1.2746, 1.2829, 1.2905, 1.2797, 1.2825, 1.2938, 1.3089, 1.3064, 1.2924, 1.3029, 1.2992,
+          1.2994, 1.3073, 1.2985, 1.3079, 1.2934, 1.3009, 1.3028, 1.3128, 1.3081, 1.3114, 1.3065,
+          1.3233, 1.3442, 1.343, 1.3307, 1.3334, 1.3455, 1.3478, 1.3504, 1.3489, 1.3636, 1.3567,
+          1.3603, 1.3456, 1.3634, 1.365, 1.3659, 1.3733, 1.3993, 1.4223, 1.4336, 1.4324, 1.4226,
+          1.4093, 1.4115, 1.4206, 1.4005, 1.4065, 1.4102, 1.4042, 1.3985, 1.3872, 1.3778, 1.3724,
+          1.3694, 1.4036, 1.4162, 1.4091, 1.4174, 1.4456, 1.4435, 1.4477, 1.4352, 1.4173, 1.4409,
+          1.4552, 1.4468, 1.4402, 1.4439, 1.4344, 1.4481, 1.4592, 1.4777, 1.4825, 1.4777, 1.4697,
+          1.4513, 1.4725, 1.4695, 1.4774, 1.4942, 1.4856, 1.4489, 1.4779, 1.4671, 1.4708, 1.4684,
+          1.4461, 1.4464, 1.4541, 1.4305, 1.4269, 1.4285, 1.4133, 1.4222, 1.442, 1.4438, 1.4316,
+          1.4456, 1.4318, 1.4263, 1.4218, 1.4337, 1.4352, 1.4446, 1.432, 1.4107, 1.413, 1.4158,
+          1.4178, 1.4244, 1.4172, 1.4138, 1.4171, 1.4318, 1.4373, 1.4504, 1.4425, 1.4684, 1.4592,
+          1.4671, 1.4778, 1.4917, 1.506, 1.5118, 1.5168, 1.5107, 1.516, 1.5104, 1.5203, 1.5229,
+          1.5256, 1.5188, 1.5103, 1.5207, 1.5337, 1.5321, 1.5392, 1.5377, 1.5471, 1.5586, 1.5615,
+          1.5591, 1.562, 1.5393, 1.5129, 1.4971, 1.5064, 1.5261, 1.5243, 1.5247, 1.5067, 1.5044,
+          1.489, 1.4633, 1.4495, 1.4337, 1.4346, 1.444, 1.4245, 1.4013, 1.3794, 1.3736, 1.3559,
+          1.3495, 1.3446, 1.3407, 1.3479, 1.3475, 1.3468, 1.3526, 1.3717, 1.3826, 1.3788, 1.4097,
+          1.4106, 1.4228, 1.4096, 1.4043, 1.3992, 1.4095, 1.4107, 1.4025, 1.3985, 1.3807, 1.3786,
+          1.3748, 1.3753, 1.3725, 1.3736, 1.3667, 1.363, 1.3657, 1.3846, 1.4033, 1.4202, 1.4261,
+          1.4053, 1.4043, 1.41, 1.4077, 1.4222, 1.4082, 1.4071, 1.4068, 1.4131, 1.4218, 1.4221,
+          1.4453, 1.4817, 1.4688, 1.4855, 1.4689, 1.4657, 1.4714, 1.465, 1.4476, 1.4733, 1.497,
+          1.4867, 1.4861, 1.4831, 1.5031, 1.493, 1.4958, 1.5154, 1.5225, 1.5141, 1.5126, 1.506,
+          1.5011, 1.5201, 1.5181, 1.5346, 1.5429, 1.5258, 1.5256, 1.5089, 1.5207, 1.5149, 1.5266,
+          1.5354, 1.5503
+        ],
+        bm: [
+          1, 0.998, 0.9946, 0.9703, 0.9637, 0.9607, 0.9668, 0.9614, 0.9671, 0.97, 0.9811, 0.9857,
+          0.9915, 0.9791, 0.9784, 0.9861, 0.997, 0.9858, 0.9791, 0.9772, 0.9808, 0.9846, 0.9772,
+          0.9764, 0.975, 0.9784, 0.9758, 0.9816, 0.9737, 0.9685, 0.9724, 0.9603, 0.9641, 0.9569,
+          0.9733, 0.9646, 0.9611, 0.9612, 0.9711, 0.9675, 0.9629, 0.9524, 0.9566, 0.9526, 0.9656,
+          0.9899, 0.9829, 0.9768, 0.9671, 0.9541, 0.9597, 0.9682, 0.9687, 0.9725, 0.9808, 0.9914,
+          0.9992, 0.9718, 0.9764, 0.9843, 0.9882, 0.9873, 0.9772, 0.9723, 0.9818, 0.979, 0.9766,
+          0.9937, 1.0036, 1.0079, 1.0237, 1.0276, 1.0192, 1.0217, 0.9991, 1.0007, 1.0023, 0.9966,
+          1.0008, 1.0105, 1.0065, 0.9991, 1, 1.0008, 1.0034, 1.0071, 0.9902, 0.9684, 0.9733, 0.977,
+          0.9703, 0.9792, 0.9946, 0.9944, 0.9943, 0.9922, 0.9876, 0.9928, 0.9963, 0.9959, 0.9991,
+          0.9876, 0.9931, 0.9883, 0.9926, 0.9848, 0.9783, 0.9899, 0.9999, 1.0016, 1.0078, 1.0186,
+          1.0067, 1.0075, 1.0143, 1.0071, 1.0204, 1.0155, 1.0267, 1.014, 1.0043, 1.0114, 1.0123,
+          1.007, 1.0073, 1.0009, 0.998, 0.9882, 0.9926, 1.0055, 1.0064, 0.9933, 0.9676, 0.9553,
+          0.9643, 0.9668, 0.9533, 0.9468, 0.9313, 0.9452, 0.9401, 0.9463, 0.9518, 0.949, 0.9339,
+          0.9188, 0.9277, 0.9296, 0.9258, 0.9049, 0.8818, 0.8957, 0.9056, 0.9139, 0.9002, 0.911,
+          0.9025, 0.9114, 0.9176, 0.9333, 0.9459, 0.9453, 0.9408, 0.9362, 0.9441, 0.9587, 0.9613,
+          0.9612, 0.9654, 0.9664, 0.9677, 0.9762, 0.9766, 0.9751, 0.9913, 0.9889, 1.0045, 1.0195,
+          1.0252, 1.0242, 1.042, 1.0402, 1.0571, 1.077, 1.0834, 1.0786, 1.0671, 1.0633, 1.0661,
+          1.0637, 1.0586, 1.0599, 1.0501, 1.0471, 1.0571, 1.0328, 1.0278, 1.0359, 1.0476, 1.0455,
+          1.0451, 1.0698, 1.0554, 1.0663, 1.0554, 1.056, 1.0745, 1.0629, 1.0651, 1.0602, 1.0727,
+          1.0546, 1.0669, 1.0683, 1.0793, 1.0816, 1.0867, 1.09, 1.0846, 1.0782, 1.0734, 1.0732,
+          1.0577, 1.0775, 1.0905, 1.1078, 1.1011, 1.1049, 1.0969, 1.0981, 1.0895, 1.0721, 1.0701,
+          1.0684, 1.0771, 1.072, 1.0667, 1.0631, 1.0679, 1.064, 1.0564, 1.0734, 1.0777, 1.0596,
+          1.0815, 1.0584, 1.0581, 1.0651, 1.0665, 1.0801, 1.0742, 1.0654, 1.05, 1.0594, 1.063,
+          1.0611, 1.0412, 1.0583, 1.0821, 1.0536, 1.0609, 1.0517, 1.046, 1.0399, 1.0468, 1.0626,
+          1.0648, 1.0652, 1.0526, 1.0476, 1.0363, 1.0357, 1.0282, 1.0229, 1.0198, 1.0096, 1.0189,
+          1.0066, 1.0019, 1.0036, 1.0115, 1.0039, 1.0126, 1.0215, 1.0434, 1.0476, 1.0321, 1.038,
+          1.0317, 1.039, 1.0484, 1.0484, 1.0599, 1.0498, 1.0538, 1.0592, 1.0627, 1.0557, 1.0498,
+          1.0448, 1.059, 1.0648, 1.0651, 1.0582, 1.0646, 1.0725, 1.0699, 1.073, 1.0786, 1.0913,
+          1.0809, 1.0749, 1.0478, 1.0539, 1.0492, 1.0574, 1.0593, 1.067, 1.087, 1.0934, 1.0971,
+          1.084, 1.0649, 1.0764, 1.0787, 1.0753, 1.0764, 1.0758, 1.0735, 1.0701, 1.0776, 1.0769,
+          1.0844, 1.0837, 1.1025, 1.1104, 1.1015, 1.1017, 1.1269, 1.1382, 1.1525, 1.1507, 1.1369,
+          1.1435, 1.1417, 1.1378, 1.1394, 1.142, 1.1308, 1.1306, 1.1327, 1.1297, 1.1279, 1.1238,
+          1.1256, 1.1164, 1.1259, 1.1203, 1.1206, 1.1459, 1.1405, 1.1196, 1.1378, 1.1362, 1.1409,
+          1.1488, 1.133, 1.1312, 1.141, 1.1368, 1.1294, 1.1452, 1.1394, 1.1518, 1.1614, 1.1604,
+          1.1519, 1.162, 1.1538, 1.1551, 1.1559, 1.1587, 1.1508, 1.1539, 1.152, 1.1333, 1.1382,
+          1.1425, 1.1485, 1.1442, 1.152, 1.1427, 1.1523, 1.1637, 1.1597, 1.1607, 1.1532, 1.1667,
+          1.157, 1.164, 1.1695, 1.1868, 1.1854, 1.1915, 1.1978, 1.2023, 1.2127, 1.2227, 1.2371,
+          1.2398, 1.2386, 1.2365, 1.2348, 1.2311, 1.2555, 1.2406, 1.2538, 1.2497, 1.2649, 1.2699,
+          1.2618, 1.2611, 1.2704, 1.2515, 1.2329, 1.2116, 1.2241, 1.2204, 1.2167, 1.2155, 1.1953,
+          1.196, 1.1751, 1.1549, 1.1454, 1.1369, 1.1469, 1.1533, 1.1358, 1.1111, 1.1007, 1.1049,
+          1.0856, 1.0756, 1.0729, 1.072, 1.0746, 1.0684, 1.0625, 1.0707, 1.0826, 1.097, 1.0995,
+          1.1198, 1.1272, 1.1455, 1.1343, 1.1254, 1.1156, 1.1094, 1.1124, 1.1106, 1.101, 1.0934,
+          1.1003, 1.0982, 1.1017, 1.0965, 1.0962, 1.0923, 1.0841, 1.0863, 1.1042, 1.1175, 1.1174,
+          1.1283, 1.1151, 1.1055, 1.1089, 1.1, 1.1085, 1.0976, 1.0995, 1.0937, 1.0927, 1.0962,
+          1.0988, 1.1164, 1.1508, 1.1568, 1.1697, 1.1569, 1.1552, 1.1596, 1.1611, 1.1408, 1.158,
+          1.1665, 1.1613, 1.1664, 1.1593, 1.165, 1.1584, 1.1639, 1.1717, 1.1831, 1.1639, 1.1542,
+          1.1423, 1.1409, 1.1513, 1.1332, 1.1309, 1.1336, 1.1157, 1.1173, 1.1058, 1.1169, 1.1033,
+          1.1166, 1.1212, 1.1353
+        ],
+        trades: [
+          ['2024-01-04', 'buy', 1523.26, 300, 456978, 114.24, 0, 0, 0],
+          ['2024-01-11', 'sell', 1541.69, 300, 462507, 346.88, 5067.88, 0.0121, 5],
+          ['2024-01-15', 'buy', 1482.49, 300, 444747, 111.19, 0, 0, 0],
+          ['2024-01-30', 'sell', 1450.91, 300, 435273, 326.45, -9911.64, -0.0213, 11],
+          ['2024-02-01', 'buy', 1528.62, 300, 458586, 114.65, 0, 0, 0],
+          ['2024-02-08', 'sell', 1555.52, 300, 466656, 349.99, 7605.36, 0.0176, 5],
+          ['2024-02-14', 'buy', 1523.22, 300, 456966, 114.24, 0, 0, 0],
+          ['2024-02-21', 'sell', 1588.41, 300, 476523, 357.39, 19085.37, 0.0428, 5],
+          ['2024-02-28', 'buy', 1516.51, 300, 454953, 113.74, 0, 0, 0],
+          ['2024-03-06', 'sell', 1558.82, 300, 467646, 350.73, 12228.53, 0.0279, 5],
+          ['2024-03-08', 'buy', 1582.31, 300, 474693, 118.67, 0, 0, 0],
+          ['2024-03-18', 'sell', 1604.94, 300, 481482, 361.11, 6309.22, 0.0143, 6],
+          ['2024-03-20', 'buy', 1628.77, 300, 488631, 122.16, 0, 0, 0],
+          ['2024-04-04', 'sell', 1606.94, 300, 482082, 361.56, -7032.72, -0.0134, 11],
+          ['2024-04-08', 'buy', 1642.89, 300, 492867, 123.22, 0, 0, 0],
+          ['2024-04-15', 'sell', 1557.46, 300, 467238, 350.43, -26102.65, -0.052, 5],
+          ['2024-04-18', 'buy', 1580.16, 300, 474048, 118.51, 0, 0, 0],
+          ['2024-04-30', 'sell', 1599.12, 300, 479736, 359.8, 5209.69, 0.012, 8],
+          ['2024-05-01', 'buy', 1593.11, 300, 477933, 119.48, 0, 0, 0],
+          ['2024-05-17', 'sell', 1696.98, 300, 509094, 381.82, 30659.7, 0.0652, 12],
+          ['2024-05-23', 'buy', 1577.62, 300, 473286, 118.32, 0, 0, 0],
+          ['2024-06-05', 'sell', 1486.91, 300, 446073, 334.55, -27665.87, -0.0575, 9],
+          ['2024-06-10', 'buy', 1619.24, 300, 485772, 121.44, 0, 0, 0],
+          ['2024-06-20', 'sell', 1675.91, 300, 502773, 377.08, 16502.48, 0.035, 8],
+          ['2024-06-24', 'buy', 1666.91, 300, 500073, 125.02, 0, 0, 0],
+          ['2024-07-10', 'sell', 1757.26, 300, 527178, 395.38, 26584.6, 0.0542, 12],
+          ['2024-07-12', 'buy', 1599.49, 300, 479847, 119.96, 0, 0, 0],
+          ['2024-07-30', 'sell', 1583.34, 300, 475002, 356.25, -5321.21, -0.0101, 12],
+          ['2024-08-01', 'buy', 1637.84, 300, 491352, 122.84, 0, 0, 0],
+          ['2024-08-15', 'sell', 1686.16, 300, 505848, 379.39, 13993.77, 0.0295, 10],
+          ['2024-08-20', 'buy', 1750.17, 300, 525051, 131.26, 0, 0, 0],
+          ['2024-09-02', 'sell', 1881.61, 300, 564483, 423.36, 38877.38, 0.0751, 9],
+          ['2024-09-06', 'buy', 1833.54, 300, 550062, 137.52, 0, 0, 0],
+          ['2024-09-20', 'sell', 1877.18, 300, 563154, 422.37, 12532.11, 0.0238, 10],
+          ['2024-09-24', 'buy', 1900.46, 300, 570138, 142.53, 0, 0, 0],
+          ['2024-10-01', 'sell', 2063.14, 300, 618942, 464.21, 48197.26, 0.0856, 5],
+          ['2024-10-04', 'buy', 1852.79, 300, 555837, 138.96, 0, 0, 0],
+          ['2024-10-21', 'sell', 1806.84, 300, 542052, 406.54, -14330.5, -0.0248, 11],
+          ['2024-10-24', 'buy', 1830.25, 300, 549075, 137.27, 0, 0, 0],
+          ['2024-11-04', 'sell', 1799.32, 300, 539796, 404.85, -9821.12, -0.0169, 7],
+          ['2024-11-07', 'buy', 1889.03, 300, 566709, 141.68, 0, 0, 0],
+          ['2024-11-19', 'sell', 1799.3, 300, 539790, 404.84, -27465.52, -0.0475, 8],
+          ['2024-11-20', 'buy', 1934.31, 300, 580293, 145.07, 0, 0, 0],
+          ['2024-12-04', 'sell', 1911.29, 300, 573387, 430.04, -7481.11, -0.0119, 10],
+          ['2024-12-10', 'buy', 1967.42, 300, 590226, 147.56, 0, 0, 0],
+          ['2024-12-18', 'sell', 1919.81, 300, 575943, 431.96, -14862.52, -0.0242, 6],
+          ['2024-12-24', 'buy', 2004.93, 300, 601479, 150.37, 0, 0, 0],
+          ['2025-01-01', 'sell', 1927.34, 300, 578202, 433.65, -23861.02, -0.0387, 6],
+          ['2025-01-03', 'buy', 2054.22, 300, 616266, 154.07, 0, 0, 0],
+          ['2025-01-13', 'sell', 2141.73, 300, 642519, 481.89, 25617.04, 0.0426, 6],
+          ['2025-01-14', 'buy', 2025.34, 300, 607602, 151.9, 0, 0, 0],
+          ['2025-01-23', 'sell', 1949.39, 300, 584817, 438.61, -23375.51, -0.0375, 7],
+          ['2025-01-29', 'buy', 1964.85, 300, 589455, 147.36, 0, 0, 0],
+          ['2025-02-13', 'sell', 2009.06, 300, 602718, 452.04, 12663.6, 0.0225, 11],
+          ['2025-02-14', 'buy', 1991.24, 300, 597372, 149.34, 0, 0, 0],
+          ['2025-02-27', 'sell', 2076.86, 300, 623058, 467.29, 25069.37, 0.043, 9],
+          ['2025-02-28', 'buy', 2044.58, 300, 613374, 153.34, 0, 0, 0],
+          ['2025-03-17', 'sell', 2023.32, 300, 606996, 455.25, -6986.59, -0.0104, 11],
+          ['2025-03-20', 'buy', 2090.86, 300, 627258, 156.81, 0, 0, 0],
+          ['2025-04-01', 'sell', 2050.51, 300, 615153, 461.36, -12723.17, -0.0193, 8],
+          ['2025-04-02', 'buy', 2132.3, 300, 639690, 159.92, 0, 0, 0],
+          ['2025-04-11', 'sell', 2011.4, 300, 603420, 452.56, -36882.48, -0.0567, 7],
+          ['2025-04-15', 'buy', 2137.08, 300, 641124, 160.28, 0, 0, 0],
+          ['2025-04-28', 'sell', 2086.22, 300, 625866, 469.4, -15887.68, -0.0238, 9],
+          ['2025-04-30', 'buy', 2202.69, 300, 660807, 165.2, 0, 0, 0],
+          ['2025-05-14', 'sell', 2328.68, 300, 698604, 523.95, 37107.85, 0.0572, 10],
+          ['2025-05-19', 'buy', 2249.42, 300, 674826, 168.71, 0, 0, 0],
+          ['2025-05-29', 'sell', 2170.92, 300, 651276, 488.46, -24207.17, -0.0349, 8],
+          ['2025-05-30', 'buy', 2202.09, 300, 660627, 165.16, 0, 0, 0],
+          ['2025-06-16', 'sell', 2295.68, 300, 688704, 516.53, 27395.31, 0.0425, 11],
+          ['2025-06-18', 'buy', 2164.67, 300, 649401, 162.35, 0, 0, 0],
+          ['2025-06-26', 'sell', 2253.64, 300, 676092, 507.07, 26021.58, 0.0411, 6],
+          ['2025-07-02', 'buy', 2157.74, 300, 647322, 161.83, 0, 0, 0],
+          ['2025-07-21', 'sell', 2197.66, 300, 659298, 494.47, 11319.7, 0.0185, 13],
+          ['2025-07-23', 'buy', 2300.06, 300, 690018, 172.5, 0, 0, 0],
+          ['2025-08-01', 'sell', 2380.56, 300, 714168, 535.63, 23441.87, 0.035, 7],
+          ['2025-08-05', 'buy', 2335.08, 300, 700524, 175.13, 0, 0, 0],
+          ['2025-08-11', 'sell', 2389.95, 300, 716985, 537.74, 15748.13, 0.0235, 4],
+          ['2025-08-12', 'buy', 2372.99, 300, 711897, 177.97, 0, 0, 0],
+          ['2025-08-19', 'sell', 2291.36, 300, 687408, 515.56, -25182.53, -0.0344, 5],
+          ['2025-08-21', 'buy', 2293.48, 300, 688044, 172.01, 0, 0, 0],
+          ['2025-09-02', 'sell', 2342.33, 300, 702699, 527.02, 13955.97, 0.0213, 8],
+          ['2025-09-08', 'buy', 2168.81, 300, 650643, 162.66, 0, 0, 0],
+          ['2025-09-15', 'sell', 2233.87, 300, 670161, 502.62, 18852.72, 0.03, 5],
+          ['2025-09-19', 'buy', 2051.49, 300, 615447, 153.86, 0, 0, 0],
+          ['2025-10-03', 'sell', 2174.37, 300, 652311, 489.23, 36220.91, 0.0599, 10],
+          ['2025-10-09', 'buy', 2135.28, 300, 640584, 160.15, 0, 0, 0],
+          ['2025-10-20', 'sell', 2316.57, 300, 694971, 521.23, 53705.62, 0.0849, 7],
+          ['2025-10-21', 'buy', 2080.83, 300, 624249, 156.06, 0, 0, 0],
+          ['2025-11-05', 'sell', 2056.69, 300, 617007, 462.76, -7860.82, -0.0116, 11]
+        ]
+      }
+
+      /* =========================================================
+         1. 计算层：与后端口径对齐（empyrical + metrics_engine）
+         ========================================================= */
+      var dates = DATA.dates
+      var nav = DATA.nav
+      var bm = DATA.bm
+      var RF = 0.03
+
+      function mean(a) {
+        var s = 0
+        for (var i = 0; i < a.length; i++) s += a[i]
+        return a.length ? s / a.length : 0
+      }
+
+      function sd(a, ddof) {
+        if (a.length < 2) return 0
+        var m = mean(a)
+        var s = 0
+        for (var i = 0; i < a.length; i++) s += (a[i] - m) * (a[i] - m)
+        return Math.sqrt(s / (a.length - (ddof === undefined ? 1 : ddof)))
+      }
+
+      function pctile(sorted, p) {
+        var idx = Math.floor(p * (sorted.length - 1))
+        return sorted[Math.max(0, Math.min(sorted.length - 1, idx))]
+      }
+
+      var R = []
+      var RB = []
+      for (var i = 1; i < nav.length; i++) R.push(nav[i] / nav[i - 1] - 1)
+      for (var k = 1; k < bm.length; k++) RB.push(bm[k] / bm[k - 1] - 1)
+      var ND = R.length
+
+      var EQUITY = {
+        total: nav[nav.length - 1] - 1,
+        bench: bm[bm.length - 1] - 1
+      }
+
+      /* 回撤序列（与净值同长，含首日） */
+      var DD = []
+      var peak = nav[0]
+      var mdd = 0
+      var mddIdx = 0
+      var cur = 0
+      var mddDur = 0
+      for (var q = 0; q < nav.length; q++) {
+        if (nav[q] >= peak) {
+          peak = nav[q]
+          cur = 0
+        } else {
+          cur++
+          if (cur > mddDur) mddDur = cur
+        }
+        var v = nav[q] / peak - 1
+        DD.push(v)
+        if (v < mdd) {
+          mdd = v
+          mddIdx = q
+        }
+      }
+
+      var sortedR = R.slice().sort(function (a, b) {
+        return a - b
+      })
+      var cut = Math.floor(ND * 0.05)
+      var cvar = 0
+      for (var c = 0; c < cut; c++) cvar += sortedR[c]
+      cvar = cut ? -cvar / cut : 0
+      var negR = R.filter(function (x) {
+        return x < 0
+      })
+      var downVol =
+        Math.sqrt(
+          negR.length
+            ? negR.reduce(function (a, x) {
+                return a + x * x
+              }, 0) / negR.length
+            : 0
+        ) * Math.sqrt(252)
+      var mR = mean(R)
+      var sdR = sd(R, 1)
+      var mB = mean(RB)
+      var sdB = sd(RB, 1)
+      var cov = 0
+      for (var j = 0; j < ND; j++) cov += (R[j] - mR) * (RB[j] - mB)
+      cov = cov / (ND - 1)
+      var beta = cov / (sdB * sdB)
+      var alpha = (mR - RF / 252 - beta * (mB - RF / 252)) * 252
+      var ex = R.map(function (x, idx) {
+        return x - RB[idx]
+      })
+      var mEx = mean(ex)
+      var sdEx = sd(ex, 1)
+      var skew = 0
+      var kurt = 0
+      for (var s2 = 0; s2 < ND; s2++) {
+        var z = (R[s2] - mR) / sdR
+        skew += z * z * z
+        kurt += z * z * z * z
+      }
+      skew /= ND
+      kurt = kurt / ND - 3
+      var negStreak = 0
+      var maxNegStreak = 0
+      for (var s3 = 0; s3 < ND; s3++) {
+        if (R[s3] < 0) {
+          negStreak++
+          if (negStreak > maxNegStreak) maxNegStreak = negStreak
+        } else negStreak = 0
+      }
+      var posDays = R.filter(function (x) {
+        return x > 0
+      }).length
+
+      var M = {
+        total: EQUITY.total,
+        annual: Math.pow(1 + EQUITY.total, 252 / ND) - 1,
+        bench: EQUITY.bench,
+        excess: EQUITY.total - EQUITY.bench,
+        alpha: alpha,
+        beta: beta,
+        mdd: mdd,
+        mddDur: mddDur,
+        mddIdx: mddIdx,
+        vol: sdR * Math.sqrt(252),
+        downVol: downVol,
+        var95: -pctile(sortedR, 0.05),
+        cvar95: cvar,
+        sharpe: ((mR - RF / 252) / sdR) * Math.sqrt(252),
+        sortino: 0,
+        calmar: 0,
+        omega: 0,
+        tail: 0,
+        skew: skew,
+        kurt: kurt,
+        ir: (mEx / sdEx) * Math.sqrt(252),
+        upDays: posDays / ND,
+        maxNegStreak: maxNegStreak,
+        trackErr: sdEx * Math.sqrt(252)
+      }
+      var annual = M.annual
+      M.sortino = M.downVol > 1e-12 ? annual / M.downVol : 0
+      M.calmar = M.mdd < -1e-12 ? annual / Math.abs(M.mdd) : 0
+      var gains = 0
+      var losses = 0
+      for (var o = 0; o < ND; o++) {
+        if (R[o] > 0) gains += R[o]
+        else losses += R[o]
+      }
+      M.omega = Math.abs(losses) > 1e-12 ? gains / Math.abs(losses) : 0
+      M.tail =
+        Math.abs(pctile(sortedR, 0.05)) > 1e-12
+          ? pctile(sortedR, 0.95) / Math.abs(pctile(sortedR, 0.05))
+          : 0
+
+      /* ── 交易侧（引擎口径：交易级胜率） ── */
+      var TRADES = DATA.trades.map(function (t) {
+        return {
+          d: t[0],
+          side: t[1],
+          px: t[2],
+          sh: t[3],
+          amt: t[4],
+          comm: t[5],
+          pnl: t[6],
+          rate: t[7],
+          hold: t[8]
+        }
+      })
+      var SELLS = TRADES.filter(function (t) {
+        return t.side === 'sell'
+      })
+      var WINS = SELLS.filter(function (t) {
+        return t.pnl > 0
+      })
+      var LOSSES = SELLS.filter(function (t) {
+        return t.pnl <= 0
+      })
+      var avgWin = mean(
+        WINS.map(function (t) {
+          return t.pnl
+        })
+      )
+      var avgLoss = mean(
+        LOSSES.map(function (t) {
+          return t.pnl
+        })
+      )
+      var loseStreak = 0
+      var maxLoseStreak = 0
+      for (var w = 0; w < SELLS.length; w++) {
+        if (SELLS[w].pnl < 0) {
+          loseStreak++
+          if (loseStreak > maxLoseStreak) maxLoseStreak = loseStreak
+        } else loseStreak = 0
+      }
+      var T = {
+        count: SELLS.length,
+        orders: TRADES.length,
+        winRate: SELLS.length ? WINS.length / SELLS.length : 0,
+        plRatio: avgLoss !== 0 ? avgWin / Math.abs(avgLoss) : 0,
+        avgWin: avgWin,
+        avgLoss: avgLoss,
+        avgHold: mean(
+          SELLS.map(function (t) {
+            return t.hold
+          })
+        ),
+        totalPnl: SELLS.reduce(function (a, t) {
+          return a + t.pnl
+        }, 0),
+        comm: TRADES.reduce(function (a, t) {
+          return a + t.comm
+        }, 0),
+        maxLoseStreak: maxLoseStreak
+      }
+
+      /* ── 归因分解（修正：成本只扣一次） ── */
+      var ATTR = {
+        betaPart: beta * EQUITY.bench,
+        costPart: -T.comm / 1000000,
+        residual: 0
+      }
+      ATTR.residual = M.total - ATTR.betaPart - ATTR.costPart
+
+      /* =========================================================
+         2. 格式化
+         ========================================================= */
+      function fPct(x, d) {
+        if (x === null || x === undefined || isNaN(x)) return '—'
+        var n = d === undefined ? 2 : d
+        return (x >= 0 ? '+' : '') + (x * 100).toFixed(n) + '%'
+      }
+      function fPctAbs(x, d) {
+        if (x === null || x === undefined || isNaN(x)) return '—'
+        var n = d === undefined ? 2 : d
+        return (x * 100).toFixed(n) + '%'
+      }
+      function fNum(x, d) {
+        if (x === null || x === undefined || isNaN(x)) return '—'
+        return Number(x).toFixed(d === undefined ? 2 : d)
+      }
+      function fMoney(x) {
+        return Number(x).toLocaleString('en-US', { maximumFractionDigits: 0 })
+      }
+      function fInt(x) {
+        return String(Math.round(x))
+      }
+
+      /* =========================================================
+         3. 状态与门槛
+         ========================================================= */
+      var CFG_FIELDS = [
+        {
+          g: '基础执行参数',
+          f: [
+            ['股票标的', '600519'],
+            ['开始日期', '2024-01-02'],
+            ['结束日期', '2025-12-31'],
+            ['K线周期', '日线 1d'],
+            ['回测基准', '沪深 300'],
+            ['初始资金', '1,000,000'],
+            ['佣金模板', 'A股：佣金 + 印花税'],
+            ['基础佣金率', '0.0003'],
+            ['印花税', '0.0005'],
+            ['最低佣金', '5'],
+            ['期货收费模式', '按成交额'],
+            ['每手手续费', '0']
+          ]
+        },
+        {
+          g: '成交与流动性',
+          f: [
+            ['成交时机', '开盘'],
+            ['滑点模式', '百分比'],
+            ['滑点值', '0.0002'],
+            ['最小变动价位', '0.01'],
+            ['流动性限制', '启用'],
+            ['价格区间内撮合', '启用'],
+            ['允许超价成交', '关闭'],
+            ['滑点作用于开盘价', '启用'],
+            ['限价单也匹配滑点', '关闭']
+          ]
+        },
+        {
+          g: '高级周期',
+          f: [
+            ['主周期', '日线 1d'],
+            ['参考周期', '周线 1w']
+          ]
+        },
+        {
+          g: '数据画像',
+          f: [
+            ['数据画像', 'OHLCV 日线'],
+            ['Provider 状态', '已接入真实 Provider'],
+            ['依赖字段', 'datetime/open/high/low/close/volume']
+          ]
+        },
+        {
+          g: '期货 / 期权参数',
+          f: [
+            ['保证金比率', '0.15'],
+            ['合约乘数', '300'],
+            ['期权类型', '认购（Call）'],
+            ['到期日', '2026-03-25'],
+            ['行权价', '3.50'],
+            ['无风险利率', '0.018']
+          ]
+        },
+        {
+          g: '策略参数',
+          f: [
+            ['快线周期', '10'],
+            ['慢线周期', '30'],
+            ['止损比例', '8%'],
+            ['信号阈值', '0.6']
+          ]
+        }
+      ]
+      var OPT_ROWS = [
+        { key: '快线周期', on: true, range: '5 ~ 20', step: '1', type: '整数' },
+        { key: '慢线周期', on: true, range: '20 ~ 60', step: '5', type: '整数' },
+        { key: '止损比例', on: true, range: '4% ~ 12%', step: '2%', type: '百分比' },
+        { key: '信号阈值', on: false, range: '0.4 ~ 0.8', step: '0.1', type: '小数' }
+      ]
+      var OPT_RESULTS = [
+        {
+          id: 1,
+          p: { 快线周期: 8, 慢线周期: 35, 止损比例: '6%' },
+          annual: 0.2742,
+          sharpe: 1.63,
+          mdd: -0.1184,
+          win: 0.611,
+          trips: 48,
+          best: true
+        },
+        {
+          id: 2,
+          p: { 快线周期: 10, 慢线周期: 30, 止损比例: '8%' },
+          annual: 0.2362,
+          sharpe: 1.4,
+          mdd: -0.1417,
+          win: 0.578,
+          trips: 45
+        },
+        {
+          id: 3,
+          p: { 快线周期: 12, 慢线周期: 40, 止损比例: '8%' },
+          annual: 0.2108,
+          sharpe: 1.31,
+          mdd: -0.1298,
+          win: 0.552,
+          trips: 42
+        },
+        {
+          id: 4,
+          p: { 快线周期: 15, 慢线周期: 45, 止损比例: '10%' },
+          annual: 0.1726,
+          sharpe: 1.08,
+          mdd: -0.1562,
+          win: 0.518,
+          trips: 38
+        },
+        {
+          id: 5,
+          p: { 快线周期: 18, 慢线周期: 55, 止损比例: '12%' },
+          annual: 0.1214,
+          sharpe: 0.79,
+          mdd: -0.1824,
+          win: 0.487,
+          trips: 34
+        }
+      ]
+      var STATE_STATUS = {
+        pass: { code: 'PASS', cls: 'pass', head: '已通过实盘准入（3/3 达标）' },
+        warn: { code: 'WARN', cls: 'warn', head: '1 项准入未达标' },
+        fail: { code: 'FAIL', cls: 'fail', head: '未通过实盘准入（2/3 未达标）' },
+        wait: { code: 'WAIT', cls: 'wait', head: '等待回测结果' },
+        failed: { code: 'FAIL', cls: 'fail', head: '回测执行失败' },
+        cancelled: { code: 'WAIT', cls: 'wait', head: '最近一次回测已取消' },
+        batch: { code: 'BATCH', cls: 'wait', head: '批量回测完成：8 个标的' }
+      }
+      /* warn / fail 时覆盖 3 条红线读数（与真实回测同结构，仅换数） */
+      var OVR = {
+        warn: { sharpe: 0.82, mdd: -0.0891, win: 0.524 },
+        fail: { sharpe: 1.15, mdd: -0.243, win: 0.382 }
+      }
+      var VIEWS = [
+        { k: 'overview', n: '总览' },
+        { k: 'evaluation', n: '绩效分析' },
+        { k: 'risk', n: '风险与交易' },
+        { k: 'advanced', n: '参数优化' }
+      ]
+
+      var state = {
+        status: 'pass',
+        view: 'overview',
+        theme: 'light',
+        ds: 'real',
+        appliedFrom: null,
+        appliedKeys: [],
+        running: null,
+        rvOpen: false
+      }
+      var cfgValues = {}
+      CFG_FIELDS.forEach(function (g) {
+        g.f.forEach(function (f) {
+          cfgValues[f[0]] = String(f[1])
+        })
+      })
+
+      function isNoResult() {
+        return ['wait', 'cancelled', 'failed'].indexOf(state.status) >= 0
+      }
+      function isBatch() {
+        return state.status === 'batch'
+      }
+
+      function gateInfo() {
+        var o = OVR[state.status]
+        var sharpe = o ? o.sharpe : M.sharpe
+        var mddV = o ? o.mdd : M.mdd
+        var win = o ? o.win : T.winRate
+        var checks = [
+          { key: 'sharpe', label: '夏普比率', v: sharpe.toFixed(2), thr: '> 1.0', ok: sharpe > 1 },
+          {
+            key: 'mdd',
+            label: '最大回撤',
+            v: fPctAbs(Math.abs(mddV)),
+            thr: '< 20%',
+            ok: Math.abs(mddV) < 0.2
+          },
+          { key: 'win', label: '交易胜率', v: fPctAbs(win, 1), thr: '> 40%', ok: win > 0.4 }
+        ]
+        var failCount = checks.filter(function (c) {
+          return !c.ok
+        }).length
+        return { sharpe: sharpe, mdd: mddV, win: win, checks: checks, failCount: failCount }
+      }
+
+      function nextAction() {
+        if (state.running) return { k: 'cancel', t: '取消回测' }
+        if (state.appliedFrom) return { k: 'rerun', t: '用回填参数再回测' }
+        if (isNoResult()) return { k: 'run', t: '运行回测' }
+        return { k: 'optimize', t: '开始参数优化' }
+      }
+
+      /* =========================================================
+         4. SVG 图表构造器（无依赖，按 1000 宽 viewBox 绘制）
+         ========================================================= */
+      function esc(s) {
+        return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      }
+
+      function lineChart(o) {
+        var w = o.w || 1000
+        var h = o.h || 260
+        var pl = 56,
+          pr = 16,
+          pt = 14,
+          pb = 24
+        var iw = w - pl - pr
+        var ih = h - pt - pb
+        var n = o.x.length
+        var all = []
+        o.series.forEach(function (s) {
+          s.data.forEach(function (v) {
+            if (v !== null && v !== undefined && !isNaN(v)) all.push(v)
+          })
+        })
+        var mn = Math.min.apply(null, all)
+        var mx = Math.max.apply(null, all)
+        if (o.zero) {
+          mn = Math.min(mn, 0)
+          mx = Math.max(mx, 0)
+        }
+        var pad = (mx - mn) * 0.1 || 1
+        mn -= pad
+        mx += pad
+        var X = function (i) {
+          return pl + (n === 1 ? 0 : (i * iw) / (n - 1))
+        }
+        var Y = function (v) {
+          return pt + ((mx - v) / (mx - mn)) * ih
+        }
+        var g = ''
+        for (var t = 0; t <= 4; t++) {
+          var vv = mn + ((mx - mn) * t) / 4
+          var yy = Y(vv)
+          g +=
+            '<line x1="' +
+            pl +
+            '" y1="' +
+            yy.toFixed(1) +
+            '" x2="' +
+            (w - pr) +
+            '" y2="' +
+            yy.toFixed(1) +
+            '" stroke="var(--art-gray-200)" stroke-width="1"/>'
+          g +=
+            '<text x="' +
+            (pl - 8) +
+            '" y="' +
+            (yy + 4).toFixed(1) +
+            '" text-anchor="end" font-size="12" fill="var(--text-muted)">' +
+            esc(o.yFmt(vv)) +
+            '</text>'
+        }
+        if (o.zero) {
+          g +=
+            '<line x1="' +
+            pl +
+            '" y1="' +
+            Y(0).toFixed(1) +
+            '" x2="' +
+            (w - pr) +
+            '" y2="' +
+            Y(0).toFixed(1) +
+            '" stroke="var(--art-gray-400)" stroke-width="1" stroke-dasharray="3 3"/>'
+        }
+        o.series.forEach(function (s) {
+          var d = ''
+          var started = false
+          s.data.forEach(function (v, i) {
+            if (v === null || v === undefined || isNaN(v)) {
+              started = false
+              return
+            }
+            d += (started ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1)
+            started = true
+          })
+          if (s.fill) {
+            g +=
+              '<path d="' +
+              d +
+              'L' +
+              X(n - 1).toFixed(1) +
+              ' ' +
+              Y(0).toFixed(1) +
+              'L' +
+              X(0).toFixed(1) +
+              ' ' +
+              Y(0).toFixed(1) +
+              'Z" fill="' +
+              s.fill +
+              '" opacity=".5"/>'
+          }
+          g +=
+            '<path d="' +
+            d +
+            '" fill="none" stroke="' +
+            s.color +
+            '" stroke-width="' +
+            (s.width || 1.6) +
+            '"' +
+            (s.dash ? ' stroke-dasharray="' + s.dash + '"' : '') +
+            '/>'
+        })
+        var ticks = o.xTicks || 6
+        for (var xi = 0; xi < ticks; xi++) {
+          var idx = Math.round((xi * (n - 1)) / (ticks - 1))
+          var lab = o.x[idx]
+          var anchor = xi === 0 ? 'start' : xi === ticks - 1 ? 'end' : 'middle'
+          g +=
+            '<text x="' +
+            X(idx).toFixed(1) +
+            '" y="' +
+            (h - 4) +
+            '" text-anchor="' +
+            anchor +
+            '" font-size="12" fill="var(--text-muted)">' +
+            esc(lab) +
+            '</text>'
+        }
+        return (
+          '<svg class="chart" viewBox="0 0 ' +
+          w +
+          ' ' +
+          h +
+          '" role="img" aria-label="' +
+          esc(o.label || '图表') +
+          '">' +
+          g +
+          '</svg>'
+        )
+      }
+
+      function equityChart(w0) {
+        var w = w0 || 1000
+        var h = 340
+        var pl = 56,
+          pr = 16,
+          pt = 16
+        var iw = w - pl - pr
+        var n = nav.length
+        var top = 14,
+          topH = 186
+        var ddTop = 232,
+          ddH = 76
+        var lo = Math.min(Math.min.apply(null, nav), Math.min.apply(null, bm))
+        var hi = Math.max(Math.max.apply(null, nav), Math.max.apply(null, bm))
+        var padv = (hi - lo) * 0.08
+        lo -= padv
+        hi += padv
+        var X = function (i) {
+          return pl + (i * iw) / (n - 1)
+        }
+        var Y = function (v) {
+          return top + ((hi - v) / (hi - lo)) * topH
+        }
+        var Yd = function (v) {
+          return ddTop + (Math.abs(v) / Math.abs(mdd)) * ddH
+        }
+        var g = ''
+        for (var t = 0; t <= 3; t++) {
+          var vv = lo + ((hi - lo) * t) / 3
+          var yy = Y(vv)
+          g +=
+            '<line x1="' +
+            pl +
+            '" y1="' +
+            yy.toFixed(1) +
+            '" x2="' +
+            (w - pr) +
+            '" y2="' +
+            yy.toFixed(1) +
+            '" stroke="var(--art-gray-200)" stroke-width="1"/>'
+          g +=
+            '<text x="' +
+            (pl - 8) +
+            '" y="' +
+            (yy + 4).toFixed(1) +
+            '" text-anchor="end" font-size="12" fill="var(--text-muted)">' +
+            vv.toFixed(2) +
+            '</text>'
+        }
+        var dB = ''
+        var dS = ''
+        for (var i = 0; i < n; i++) {
+          dB += (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(bm[i]).toFixed(1)
+          dS += (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(nav[i]).toFixed(1)
+        }
+        g +=
+          '<path d="' +
+          dB +
+          '" fill="none" stroke="var(--text-muted)" stroke-width="1.4" stroke-dasharray="4 3"/>'
+        g +=
+          '<path d="' + dS + '" fill="none" stroke="var(--el-color-primary)" stroke-width="1.8"/>'
+        /* 最大回撤标注 */
+        var mxX = X(mddIdx)
+        var mxY = Y(nav[mddIdx])
+        g +=
+          '<circle cx="' +
+          mxX.toFixed(1) +
+          '" cy="' +
+          mxY.toFixed(1) +
+          '" r="3.5" fill="var(--state-error)"/>'
+        g +=
+          '<text x="' +
+          (mxX + 8).toFixed(1) +
+          '" y="' +
+          (mxY - 8).toFixed(1) +
+          '" font-size="12" fill="var(--state-error)">最大回撤 ' +
+          fPctAbs(Math.abs(mdd)) +
+          '</text>'
+        /* 回撤水下区 */
+        var ddPath = 'M' + X(0).toFixed(1) + ' ' + ddTop.toFixed(1)
+        for (var i2 = 0; i2 < n; i2++)
+          ddPath += 'L' + X(i2).toFixed(1) + ' ' + Yd(DD[i2]).toFixed(1)
+        ddPath += 'L' + X(n - 1).toFixed(1) + ' ' + ddTop.toFixed(1) + 'Z'
+        g +=
+          '<line x1="' +
+          pl +
+          '" y1="' +
+          ddTop +
+          '" x2="' +
+          (w - pr) +
+          '" y2="' +
+          ddTop +
+          '" stroke="var(--art-gray-300)" stroke-width="1"/>'
+        g +=
+          '<path d="' +
+          ddPath +
+          '" fill="color-mix(in srgb, var(--state-error) 22%, transparent)" stroke="var(--state-error)" stroke-width="1"/>'
+        g +=
+          '<text x="' +
+          pl +
+          '" y="' +
+          (ddTop - 8) +
+          '" font-size="12" fill="var(--text-muted)">回撤水位（水下）</text>'
+        var ticks = 6
+        for (var xi = 0; xi < ticks; xi++) {
+          var idx = Math.round((xi * (n - 1)) / (ticks - 1))
+          var anchor = xi === 0 ? 'start' : xi === ticks - 1 ? 'end' : 'middle'
+          g +=
+            '<text x="' +
+            X(idx).toFixed(1) +
+            '" y="' +
+            (h - 4) +
+            '" text-anchor="' +
+            anchor +
+            '" font-size="12" fill="var(--text-muted)">' +
+            esc(dates[idx].slice(0, 7)) +
+            '</text>'
+        }
+        return (
+          '<svg class="chart" viewBox="0 0 ' +
+          w +
+          ' ' +
+          h +
+          '" role="img" aria-label="策略净值与基准对比、回撤水位">' +
+          g +
+          '</svg>'
+        )
+      }
+
+      function barChart(o) {
+        var w = o.w || 1000
+        var h = o.h || 220
+        var pl = 56,
+          pr = 16,
+          pt = 16,
+          pb = 28
+        var iw = w - pl - pr
+        var ih = h - pt - pb
+        var n = o.bars.length
+        var mx = Math.max.apply(
+          null,
+          o.bars.map(function (b) {
+            return Math.max(b.v, 0)
+          })
+        )
+        var mn = Math.min.apply(
+          null,
+          o.bars.map(function (b) {
+            return Math.min(b.v, 0)
+          })
+        )
+        if (mn >= 0) {
+          mx += mx * 0.15 || 1
+          mn = 0
+        } else {
+          var pad = (mx - mn) * 0.12 || 1
+          mx += pad
+          mn -= pad
+        }
+        var Y = function (v) {
+          return pt + ((mx - v) / (mx - mn)) * ih
+        }
+        var bw = iw / n
+        var g = ''
+        for (var t = 0; t <= 4; t++) {
+          var vv = mn + ((mx - mn) * t) / 4
+          g +=
+            '<line x1="' +
+            pl +
+            '" y1="' +
+            Y(vv).toFixed(1) +
+            '" x2="' +
+            (w - pr) +
+            '" y2="' +
+            Y(vv).toFixed(1) +
+            '" stroke="var(--art-gray-200)" stroke-width="1"/>'
+          g +=
+            '<text x="' +
+            (pl - 8) +
+            '" y="' +
+            (Y(vv) + 4).toFixed(1) +
+            '" text-anchor="end" font-size="12" fill="var(--text-muted)">' +
+            esc(o.yFmt(vv)) +
+            '</text>'
+        }
+        g +=
+          '<line x1="' +
+          pl +
+          '" y1="' +
+          Y(0).toFixed(1) +
+          '" x2="' +
+          (w - pr) +
+          '" y2="' +
+          Y(0).toFixed(1) +
+          '" stroke="var(--art-gray-400)" stroke-width="1"/>'
+        o.bars.forEach(function (b, i) {
+          var x0 = pl + i * bw + bw * 0.12
+          var x1 = pl + (i + 1) * bw - bw * 0.12
+          var y0 = Y(Math.max(b.v, 0))
+          var y1 = Y(Math.min(b.v, 0))
+          var col = b.color || (b.v >= 0 ? 'var(--state-error)' : 'var(--state-success)')
+          g +=
+            '<rect x="' +
+            x0.toFixed(1) +
+            '" y="' +
+            y0.toFixed(1) +
+            '" width="' +
+            Math.max(1, x1 - x0).toFixed(1) +
+            '" height="' +
+            Math.max(1, y1 - y0).toFixed(1) +
+            '" fill="' +
+            col +
+            '" opacity=".85"/>'
+        })
+        if (o.xLabels) {
+          var step = Math.ceil(n / (o.maxXLabels || 8))
+          o.bars.forEach(function (b, i) {
+            if (i % step !== 0) return
+            g +=
+              '<text x="' +
+              (pl + (i + 0.5) * bw).toFixed(1) +
+              '" y="' +
+              (h - 6) +
+              '" text-anchor="middle" font-size="12" fill="var(--text-muted)">' +
+              esc(b.label) +
+              '</text>'
+          })
+        }
+        if (o.mark) {
+          var mi = o.mark.index
+          var mxx = pl + (mi + 0.5) * bw
+          g +=
+            '<line x1="' +
+            mxx.toFixed(1) +
+            '" y1="' +
+            pt +
+            '" x2="' +
+            mxx.toFixed(1) +
+            '" y2="' +
+            (h - pb) +
+            '" stroke="var(--state-warning)" stroke-width="1" stroke-dasharray="3 3"/>'
+          g +=
+            '<text x="' +
+            (mxx + 6).toFixed(1) +
+            '" y="' +
+            (pt + 10) +
+            '" font-size="12" fill="var(--state-warning)">' +
+            esc(o.mark.label) +
+            '</text>'
+        }
+        return (
+          '<svg class="chart" viewBox="0 0 ' +
+          w +
+          ' ' +
+          h +
+          '" role="img" aria-label="' +
+          esc(o.label || '分布图') +
+          '">' +
+          g +
+          '</svg>'
+        )
+      }
+
+      function waterfallChart(items, w0) {
+        var w = w0 || 1000
+        var h = 240
+        var pl = 56,
+          pr = 16,
+          pt = 24,
+          pb = 36
+        var iw = w - pl - pr
+        var ih = h - pt - pb
+        var run = 0
+        var lo = 0
+        var hi = 0
+        var bars = items.map(function (it) {
+          var from = it.total ? 0 : run
+          var to = it.total ? it.value : run + it.value
+          if (!it.total) run = to
+          lo = Math.min(lo, from, to)
+          hi = Math.max(hi, from, to)
+          return { name: it.name, from: from, to: to, value: it.value, total: it.total }
+        })
+        var pad = (hi - lo) * 0.15 || 1
+        var Y = function (v) {
+          return pt + ((hi + pad - v) / (hi - lo + pad * 2)) * ih
+        }
+        var bw = iw / items.length
+        var g = ''
+        for (var t = 0; t <= 4; t++) {
+          var vv = lo - pad + ((hi - lo + pad * 2) * t) / 4
+          g +=
+            '<line x1="' +
+            pl +
+            '" y1="' +
+            Y(vv).toFixed(1) +
+            '" x2="' +
+            (w - pr) +
+            '" y2="' +
+            Y(vv).toFixed(1) +
+            '" stroke="var(--art-gray-200)" stroke-width="1"/>'
+          g +=
+            '<text x="' +
+            (pl - 8) +
+            '" y="' +
+            (Y(vv) + 4).toFixed(1) +
+            '" text-anchor="end" font-size="12" fill="var(--text-muted)">' +
+            (vv * 100).toFixed(0) +
+            '%</text>'
+        }
+        g +=
+          '<line x1="' +
+          pl +
+          '" y1="' +
+          Y(0).toFixed(1) +
+          '" x2="' +
+          (w - pr) +
+          '" y2="' +
+          Y(0).toFixed(1) +
+          '" stroke="var(--art-gray-400)" stroke-width="1"/>'
+        bars.forEach(function (b, i) {
+          var x0 = pl + i * bw + bw * 0.2
+          var x1 = pl + (i + 1) * bw - bw * 0.2
+          var col = b.total
+            ? 'var(--el-color-primary)'
+            : b.value >= 0
+              ? 'var(--state-error)'
+              : 'var(--state-success)'
+          var y0 = Y(Math.max(b.from, b.to))
+          var y1 = Y(Math.min(b.from, b.to))
+          g +=
+            '<rect x="' +
+            x0.toFixed(1) +
+            '" y="' +
+            y0.toFixed(1) +
+            '" width="' +
+            (x1 - x0).toFixed(1) +
+            '" height="' +
+            Math.max(1, y1 - y0).toFixed(1) +
+            '" fill="' +
+            col +
+            '" opacity=".85"/>'
+          g +=
+            '<text x="' +
+            ((x0 + x1) / 2).toFixed(1) +
+            '" y="' +
+            (y0 - 8).toFixed(1) +
+            '" text-anchor="middle" font-size="12" fill="' +
+            col +
+            '">' +
+            fPct(b.value) +
+            '</text>'
+          g +=
+            '<text x="' +
+            ((x0 + x1) / 2).toFixed(1) +
+            '" y="' +
+            (h - 12) +
+            '" text-anchor="middle" font-size="12" fill="var(--text-sub)">' +
+            esc(b.name) +
+            '</text>'
+        })
+        return (
+          '<svg class="chart" viewBox="0 0 ' +
+          w +
+          ' ' +
+          h +
+          '" role="img" aria-label="收益归因瀑布">' +
+          g +
+          '</svg>'
+        )
+      }
+
+      function rolling(arr, win, fn) {
+        var out = []
+        for (var i = 0; i < arr.length; i++) {
+          if (i < win - 1) {
+            out.push(null)
+            continue
+          }
+          out.push(fn(arr.slice(i - win + 1, i + 1)))
+        }
+        return out
+      }
+
+      /* =========================================================
+         5. 派生数据（热力、直方图、回撤区间）
+         ========================================================= */
+      function monthlyMatrix() {
+        var rows = {}
+        for (var i = 0; i < ND; i++) {
+          var y = dates[i + 1].slice(0, 4)
+          var m = dates[i + 1].slice(5, 7)
+          if (!rows[y]) rows[y] = {}
+          rows[y][m] = (rows[y][m] || 1) * (1 + R[i])
+        }
+        return Object.keys(rows)
+          .sort()
+          .map(function (y) {
+            var vals = []
+            for (var m2 = 1; m2 <= 12; m2++) {
+              var key = (m2 < 10 ? '0' : '') + m2
+              vals.push(rows[y][key] !== undefined ? rows[y][key] - 1 : null)
+            }
+            return { year: y, vals: vals }
+          })
+      }
+
+      function drawdownPeriods() {
+        var out = []
+        var pk = 0
+        var pi = 0
+        var inDd = false
+        var trough = 0
+        var ti = 0
+        for (var i = 1; i < nav.length; i++) {
+          if (nav[i] >= nav[pk]) {
+            if (inDd) {
+              out.push({
+                peak: dates[pi],
+                trough: dates[ti],
+                rec: dates[i],
+                dd: nav[ti] / nav[pk] - 1,
+                days: ti - pi,
+                recDays: i - ti
+              })
+              inDd = false
+            }
+            pk = i
+            pi = i
+            trough = i
+            ti = i
+          } else {
+            inDd = true
+            if (nav[i] < nav[trough]) {
+              trough = i
+              ti = i
+            }
+          }
+        }
+        if (inDd)
+          out.push({
+            peak: dates[pi],
+            trough: dates[ti],
+            rec: '未修复',
+            dd: nav[ti] / nav[pk] - 1,
+            days: ti - pi,
+            recDays: nav.length - 1 - ti
+          })
+        return out.sort(function (a, b) {
+          return a.dd - b.dd
+        })
+      }
+
+      function histogram(values, buckets, lo, hi) {
+        var step = (hi - lo) / buckets
+        var out = []
+        for (var b = 0; b < buckets; b++) {
+          out.push({ from: lo + b * step, to: lo + (b + 1) * step, n: 0 })
+        }
+        values.forEach(function (v) {
+          var k = Math.floor((v - lo) / step)
+          if (k < 0) k = 0
+          if (k >= buckets) k = buckets - 1
+          out[k].n++
+        })
+        return out
+      }
+
+      /* =========================================================
+         6. 渲染：工具栏 / 状态条 / 配置区
+         ========================================================= */
+      var $ = function (sel) {
+        return document.querySelector(sel)
+      }
+
+      function renderToolbar() {
+        $('#cbar').innerHTML =
+          '<div class="tb-id">' +
+          '<span class="tb-name">双均线趋势增强<span class="tb-ver">v2.3 · 600519</span></span>' +
+          '<label class="tb-field">数据源 <select class="sel" aria-label="数据源">' +
+          '<option value="real"' +
+          (state.ds === 'real' ? ' selected' : '') +
+          '>数据中心 · real</option>' +
+          '<option value="mock"' +
+          (state.ds === 'mock' ? ' selected' : '') +
+          '>回放 · mock</option></select></label>' +
+          '<span class="tb-field">区间 <b class="num" style="font-weight:500;color:var(--text-sub)">2024-01-02 → 2025-12-31 · 523 交易日</b></span>' +
+          '</div>' +
+          '<div class="tb-actions">' +
+          '<button class="btn btn-sm" data-action="tpl">参数模板 ▾</button>' +
+          '<button class="btn btn-sm" data-action="export">导出 ▾</button>' +
+          '</div>'
+      }
+
+      function renderStatus() {
+        var s = STATE_STATUS[state.status]
+        var g = gateInfo()
+        var na = nextAction()
+        var html =
+          '<span class="s-code ' +
+          s.cls +
+          '">' +
+          s.code +
+          '</span>' +
+          '<b class="s-headline">' +
+          esc(s.head) +
+          '</b>'
+        if (!isNoResult() && !isBatch()) {
+          html += g.checks
+            .map(function (c) {
+              return (
+                '<span class="s-chk">' +
+                esc(c.label) +
+                ' <b>' +
+                esc(c.v) +
+                '</b> <i>' +
+                esc(c.thr) +
+                '</i> <em class="' +
+                (c.ok ? 'tick' : 'cross') +
+                '">' +
+                (c.ok ? '✓' : '✕') +
+                '</em></span>'
+              )
+            })
+            .join('')
+        }
+        if (isNoResult()) {
+          html +=
+            '<span class="s-src">' +
+            (state.status === 'failed'
+              ? '数据源连接超时，请检查数据中心后重试'
+              : state.status === 'cancelled'
+                ? '任务已取消 · 用户主动取消'
+                : '运行回测后结论与下一步将在此生成') +
+            '</span>'
+        }
+        if (isBatch()) {
+          html +=
+            '<span class="s-src">平均收益 +14.21% · 正收益占比 75% · 5/8 个标的满足准入</span>'
+        }
+        var prog = ''
+        if (state.running) {
+          prog =
+            '<div class="s-prog"><div class="pbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' +
+            state.running.pct +
+            '" aria-label="回测进度"><i style="width:' +
+            state.running.pct +
+            '%"></i></div><span class="num muted" style="font-size:12px">' +
+            state.running.pct +
+            '%</span></div>'
+        }
+        html +=
+          '<span class="s-src">参数来源：' +
+          (state.appliedFrom ? '优化组合 #' + state.appliedFrom : '手动配置') +
+          '</span>'
+        html += prog
+        html +=
+          '<div class="s-act">' +
+          (state.status === 'pass' && !state.running
+            ? '<button class="btn btn-sm" data-action="forward">前向测试 →</button>'
+            : '') +
+          '<button class="btn btn-sm is-primary-solid" data-action="primary">' +
+          esc(na.t) +
+          '</button></div>'
+        $('#sbar').innerHTML = html
+      }
+
+      function renderConfig() {
+        var applied = state.appliedKeys
+        var html =
+          '<div class="cfg-h"><b>参数配置</b><span class="cfg-meta">36 项 · 6 组</span></div>' +
+          '<p class="cfg-hint">改值后重新回测；优化结果可回填，回填字段会在下方高亮。</p>'
+        CFG_FIELDS.forEach(function (g) {
+          var openAttr = g.g === '基础执行参数' || g.g === '策略参数' ? ' open' : ''
+          html +=
+            '<details class="cfg-grp"' +
+            openAttr +
+            '><summary>' +
+            esc(g.g) +
+            '</summary><div class="cfg-body">' +
+            g.f
+              .map(function (f) {
+                var key = f[0]
+                return (
+                  '<div class="f' +
+                  (applied.indexOf(key) >= 0 ? ' is-applied' : '') +
+                  '"><label>' +
+                  esc(key) +
+                  '</label><input data-field="' +
+                  esc(key) +
+                  '" value="' +
+                  esc(cfgValues[key]) +
+                  '" aria-label="' +
+                  esc(key) +
+                  '"></div>'
+                )
+              })
+              .join('') +
+            '</div></details>'
+        })
+        html +=
+          '<div class="cfg-foot"><button class="btn btn-sm" data-action="reset-cfg">恢复默认参数</button>' +
+          '<p class="cfg-note" id="cfgNote">' +
+          cfgNote() +
+          '</p></div>'
+        $('#cfg').innerHTML = html
+      }
+
+      function cfgNote() {
+        return state.appliedFrom
+          ? '已回填优化组合 #' +
+              state.appliedFrom +
+              ' 的 3 项策略参数（快线周期 / 慢线周期 / 止损比例），可直接再回测。'
+          : '当前为手动配置。参数改动会清空回填标记。'
+      }
+
+      /* =========================================================
+         7. 渲染：四个视图
+         ========================================================= */
+      function viewTabs() {
+        return (
+          VIEWS.map(function (v) {
+            var dis = isNoResult() && v.k !== 'overview'
+            return (
+              '<button class="vtab" role="tab" data-action="view:' +
+              v.k +
+              '" aria-selected="' +
+              (state.view === v.k) +
+              '"' +
+              (dis ? ' aria-disabled="true"' : '') +
+              '>' +
+              v.n +
+              '</button>'
+            )
+          }).join('') +
+          '<span class="vtab-meta">' +
+          (isNoResult() ? '无结果' : isBatch() ? '批量 8 标的' : '单标的 · 45 回合') +
+          '</span>'
+        )
+      }
+
+      function flag(ok) {
+        return ok ? '<em class="tick">✓ 达标</em>' : '<em class="cross">✕ 未达标</em>'
+      }
+
+      function kpiBand() {
+        var g = gateInfo()
+        var items = [
+          {
+            l: '总收益',
+            v: fPct(M.total),
+            cls: M.total >= 0 ? 'up' : 'down',
+            s: '年化 ' + fPct(M.annual) + ' · 基准 ' + fPct(M.bench)
+          },
+          {
+            l: '最大回撤',
+            v: fPctAbs(Math.abs(g.mdd)),
+            cls: '',
+            s: '红线 <20% ' + flag(g.checks[1].ok)
+          },
+          { l: '夏普比率', v: fNum(g.sharpe), cls: '', s: '红线 >1.0 ' + flag(g.checks[0].ok) },
+          {
+            l: '交易胜率',
+            v: fPctAbs(g.win, 1),
+            cls: '',
+            s: '盈亏比 ' + fNum(T.plRatio) + ' · 红线 >40% ' + flag(g.checks[2].ok)
+          }
+        ]
+        return (
+          '<div class="kpi-band">' +
+          items
+            .map(function (it) {
+              return (
+                '<div class="kpi"><span class="kpi-l">' +
+                it.l +
+                '</span><b class="kpi-v ' +
+                it.cls +
+                '">' +
+                it.v +
+                '</b><span class="kpi-s">' +
+                it.s +
+                '</span></div>'
+              )
+            })
+            .join('') +
+          '</div>'
+        )
+      }
+
+      function famCards() {
+        var fams = [
+          {
+            name: '收益',
+            rows: [
+              ['年化收益', fPct(M.annual)],
+              ['基准收益', fPct(M.bench)],
+              ['超额收益', fPct(M.excess)],
+              ['Alpha（年化）', fPct(M.alpha)],
+              ['Beta', fNum(M.beta)]
+            ]
+          },
+          {
+            name: '风险',
+            rows: [
+              ['回撤持续', M.mddDur + ' 交易日'],
+              ['年化波动', fPctAbs(M.vol)],
+              ['下行波动', fPctAbs(M.downVol)],
+              ['VaR 95%', fPctAbs(M.var95)],
+              ['CVaR 95%', fPctAbs(M.cvar95)]
+            ]
+          },
+          {
+            name: '效率',
+            rows: [
+              ['Sortino', fNum(M.sortino)],
+              ['Calmar', fNum(M.calmar)],
+              ['Omega', fNum(M.omega)],
+              ['信息比率', fNum(M.ir)],
+              ['Tail Ratio', fNum(M.tail)]
+            ]
+          },
+          {
+            name: '交易',
+            rows: [
+              ['盈亏比', fNum(T.plRatio)],
+              ['交易回合', T.count + ' 笔'],
+              ['平均盈利', '¥' + fMoney(T.avgWin)],
+              ['平均亏损', '¥' + fMoney(T.avgLoss)],
+              ['平均持仓', fNum(T.avgHold, 1) + ' 日'],
+              ['最大连亏', T.maxLoseStreak + ' 笔']
+            ]
+          }
+        ]
+        return (
+          '<div class="fam-grid">' +
+          fams
+            .map(function (f) {
+              return (
+                '<div class="fam"><div class="fam-h"><span class="fam-name">' +
+                f.name +
+                '</span><span class="fam-name">' +
+                f.rows.length +
+                ' 项</span></div><div class="fam-rows">' +
+                f.rows
+                  .map(function (r) {
+                    return '<div class="fam-row"><span>' + r[0] + '</span><b>' + r[1] + '</b></div>'
+                  })
+                  .join('') +
+                '</div></div>'
+              )
+            })
+            .join('') +
+          '</div>'
+        )
+      }
+
+      function heatmapBlock() {
+        var mm = monthlyMatrix()
+        var maxAbs = 0
+        mm.forEach(function (r) {
+          r.vals.forEach(function (v) {
+            if (v !== null) maxAbs = Math.max(maxAbs, Math.abs(v))
+          })
+        })
+        var head =
+          '<tr><th>年份</th>' +
+          [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+            .map(function (m) {
+              return '<th class="m">' + m + '月</th>'
+            })
+            .join('') +
+          '<th class="num">全年</th></tr>'
+        var body = mm
+          .map(function (r) {
+            var yearRet =
+              r.vals.reduce(function (a, v) {
+                return v === null ? a : a * (1 + v)
+              }, 1) - 1
+            var cells = r.vals
+              .map(function (v) {
+                if (v === null) return '<td class="m"><span class="cell">—</span></td>'
+                var a = 12 + Math.round((Math.abs(v) / maxAbs) * 44)
+                var col = v >= 0 ? 'var(--state-error)' : 'var(--state-success)'
+                return (
+                  '<td class="m"><span class="cell" style="background:color-mix(in srgb, ' +
+                  col +
+                  ' ' +
+                  a +
+                  '%, transparent)">' +
+                  (v * 100).toFixed(1) +
+                  '</span></td>'
+                )
+              })
+              .join('')
+            return (
+              '<tr><td>' +
+              r.year +
+              '</td>' +
+              cells +
+              '<td class="num ' +
+              (yearRet >= 0 ? 'up' : 'down') +
+              '">' +
+              fPct(yearRet) +
+              '</td></tr>'
+            )
+          })
+          .join('')
+        return (
+          '<div class="block"><div class="block-h"><b>月度收益热力</b><span class="block-meta">单位 % · 复利</span></div>' +
+          '<div class="tbl-wrap"><table class="tbl hm"><thead>' +
+          head +
+          '</thead><tbody>' +
+          body +
+          '</tbody></table></div></div>'
+        )
+      }
+
+      function overviewPanel() {
+        return (
+          kpiBand() +
+          famCards() +
+          '<div class="block"><div class="block-h"><b>净值与回撤</b><span class="block-meta">' +
+          '<span class="legend"><i style="background:var(--el-color-primary)"></i>策略 ' +
+          fPct(M.total) +
+          '</span>' +
+          '<span class="legend"><i style="background:var(--text-muted)"></i>沪深300 ' +
+          fPct(M.bench) +
+          '</span>' +
+          '<span class="legend"><i style="background:var(--state-error)"></i>回撤 −' +
+          fPctAbs(Math.abs(M.mdd)) +
+          '</span>' +
+          '</span></div>' +
+          slot('equity') +
+          '</div>' +
+          heatmapBlock()
+        )
+      }
+
+      var XL = dates.slice(1).map(function (d) {
+        return d.slice(0, 7)
+      })
+      var _rs = null
+      function rollingSharpe() {
+        if (_rs) return _rs
+        _rs = []
+        for (var i = 0; i < R.length; i++) {
+          if (i < 62) {
+            _rs.push(null)
+            continue
+          }
+          var win = R.slice(i - 62, i + 1)
+          _rs.push(((mean(win) - RF / 252) / sd(win, 1)) * Math.sqrt(252))
+        }
+        return _rs
+      }
+      function slot(key) {
+        return '<div class="chart-slot" data-chart="' + key + '"></div>'
+      }
+      function attrItems() {
+        return [
+          { name: '总收益', value: M.total, total: true },
+          { name: '市场 Beta 贡献', value: ATTR.betaPart },
+          { name: '交易成本', value: ATTR.costPart },
+          { name: 'Alpha 残差', value: ATTR.residual }
+        ]
+      }
+      function pnlHistBars() {
+        var vals = SELLS.map(function (t) {
+          return t.pnl
+        })
+        var hs = histogram(vals, 14, Math.min.apply(null, vals), Math.max.apply(null, vals))
+        return hs.map(function (b) {
+          return {
+            label: (b.from / 1000).toFixed(0) + 'k',
+            v: b.n,
+            color: b.from >= 0 ? 'var(--state-error)' : 'var(--state-success)'
+          }
+        })
+      }
+      function holdHistBars() {
+        var vals = SELLS.map(function (t) {
+          return t.hold
+        })
+        var hi = Math.max.apply(null, vals)
+        var hs = histogram(vals, Math.min(12, Math.max(4, hi)), 0, Math.max(4, hi))
+        return hs.map(function (b) {
+          return { label: b.from.toFixed(0), v: b.n, color: 'var(--el-color-primary)' }
+        })
+      }
+      function retHistBars() {
+        var hs = histogram(R, 24, -0.05, 0.05)
+        return hs.map(function (b) {
+          return {
+            label: (b.from * 100).toFixed(1),
+            v: b.n,
+            color: b.from >= 0 ? 'var(--state-error)' : 'var(--state-success)'
+          }
+        })
+      }
+
+      function buildChart(key, w) {
+        if (key === 'equity') return equityChart(w)
+        if (key === 'waterfall') return waterfallChart(attrItems(), w)
+        if (key === 'rsharpe') {
+          return lineChart({
+            w: w,
+            x: XL,
+            series: [{ data: rollingSharpe(), color: 'var(--el-color-primary)', width: 1.5 }],
+            zero: true,
+            h: 210,
+            yFmt: function (v) {
+              return v.toFixed(1)
+            },
+            label: '滚动夏普比率'
+          })
+        }
+        if (key === 'rvol') {
+          var rv = rolling(R, 63, function (win) {
+            return sd(win, 1) * Math.sqrt(252)
+          })
+          return lineChart({
+            w: w,
+            x: XL,
+            series: [
+              {
+                data: rv,
+                color: 'var(--state-warning)',
+                width: 1.5,
+                fill: 'color-mix(in srgb, var(--state-warning) 16%, transparent)'
+              }
+            ],
+            h: 210,
+            yFmt: function (v) {
+              return (v * 100).toFixed(0) + '%'
+            },
+            label: '滚动年化波动率'
+          })
+        }
+        if (key === 'rethist') {
+          var sortedR2 = sortedR
+          var varIdx = Math.floor(ND * 0.05)
+          var varBar = Math.max(0, Math.floor(((sortedR2[varIdx] + 0.05) / 0.1) * 24))
+          return barChart({
+            w: w,
+            bars: retHistBars(),
+            h: 230,
+            maxXLabels: 8,
+            yFmt: fInt,
+            xLabels: true,
+            mark: { index: varBar, label: 'VaR95 ' + fPctAbs(M.var95) },
+            label: '日收益分布'
+          })
+        }
+        if (key === 'pnlhist')
+          return barChart({
+            w: w,
+            bars: pnlHistBars(),
+            h: 210,
+            maxXLabels: 7,
+            xLabels: true,
+            yFmt: fInt,
+            label: '单笔盈亏分布'
+          })
+        if (key === 'holdhist')
+          return barChart({
+            w: w,
+            bars: holdHistBars(),
+            h: 210,
+            maxXLabels: 8,
+            xLabels: true,
+            yFmt: fInt,
+            label: '持仓天数分布'
+          })
+        return ''
+      }
+
+      function hydrateCharts() {
+        var slots = document.querySelectorAll('[data-chart]')
+        for (var i = 0; i < slots.length; i++) {
+          var el = slots[i]
+          var w = Math.max(320, Math.floor(el.clientWidth || 640))
+          el.innerHTML = buildChart(el.getAttribute('data-chart'), w)
+        }
+      }
+
+      function evaluationPanel() {
+        var groups = [
+          {
+            name: '收益',
+            items: [
+              ['总收益率', fPct(M.total)],
+              ['年化收益', fPct(M.annual)],
+              ['基准收益', fPct(M.bench)],
+              ['超额收益', fPct(M.excess)],
+              ['Alpha（年化）', fPct(M.alpha)],
+              ['Beta', fNum(M.beta)]
+            ]
+          },
+          {
+            name: '风险',
+            items: [
+              ['最大回撤', fPctAbs(Math.abs(M.mdd))],
+              ['回撤持续', M.mddDur + ' 交易日'],
+              ['年化波动', fPctAbs(M.vol)],
+              ['下行波动', fPctAbs(M.downVol)],
+              ['VaR 95%', fPctAbs(M.var95)],
+              ['CVaR 95%', fPctAbs(M.cvar95)]
+            ]
+          },
+          {
+            name: '风险调整',
+            items: [
+              ['夏普比率', fNum(M.sharpe)],
+              ['索提诺', fNum(M.sortino)],
+              ['卡玛比率', fNum(M.calmar)],
+              ['Omega', fNum(M.omega)],
+              ['信息比率', fNum(M.ir)],
+              ['Tail Ratio', fNum(M.tail)]
+            ]
+          },
+          {
+            name: '分布',
+            items: [
+              ['偏度', fNum(M.skew)],
+              ['峰度（超额）', fNum(M.kurt)],
+              ['上涨日占比', fPctAbs(M.upDays, 1)],
+              ['最长连跌', M.maxNegStreak + ' 交易日'],
+              ['跟踪误差', fPctAbs(M.trackErr)],
+              ['统计区间', ND + ' 交易日']
+            ]
+          },
+          {
+            name: '交易',
+            items: [
+              ['交易回合', T.count + ' 笔'],
+              ['交易胜率', fPctAbs(T.winRate, 1)],
+              ['盈亏比', fNum(T.plRatio)],
+              ['平均盈利', '¥' + fMoney(T.avgWin)],
+              ['平均亏损', '¥' + fMoney(T.avgLoss)],
+              ['平均持仓', fNum(T.avgHold, 1) + ' 日'],
+              ['最大连亏', T.maxLoseStreak + ' 笔'],
+              ['佣金合计', '¥' + fMoney(T.comm)]
+            ]
+          }
+        ]
+        return (
+          '<div class="grid-2">' +
+          '<div class="block"><div class="block-h"><b>滚动夏普（63 日）</b><span class="block-meta">窗口 63 交易日</span></div>' +
+          slot('rsharpe') +
+          '</div>' +
+          '<div class="block"><div class="block-h"><b>滚动年化波动（63 日）</b><span class="block-meta">年化 √252</span></div>' +
+          slot('rvol') +
+          '</div>' +
+          '</div>' +
+          '<div class="block"><div class="block-h"><b>收益归因</b><span class="block-meta">总收益 = 市场 Beta 贡献 + Alpha 残差 − 交易成本</span></div>' +
+          slot('waterfall') +
+          '</div>' +
+          '<div class="block"><div class="block-h"><b>全量指标</b><span class="block-meta">29 项 · 5 组 · 数值按后端 empyrical 口径</span></div><div class="mx">' +
+          groups
+            .map(function (g) {
+              return (
+                '<div class="mx-g"><h4>' +
+                g.name +
+                '<em>' +
+                g.items.length +
+                ' 项</em></h4>' +
+                g.items
+                  .map(function (it) {
+                    return (
+                      '<div class="mx-row"><span>' + it[0] + '</span><b>' + it[1] + '</b></div>'
+                    )
+                  })
+                  .join('') +
+                '</div>'
+              )
+            })
+            .join('') +
+          '</div></div>'
+        )
+      }
+
+      function riskPanel() {
+        var dps = drawdownPeriods().slice(0, 5)
+        var ddTable =
+          '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>#</th><th>峰值日</th><th>谷底日</th><th>修复日</th><th class="num">回撤</th><th class="num">下跌天数</th><th class="num">修复天数</th></tr></thead><tbody>' +
+          dps
+            .map(function (d, i) {
+              return (
+                '<tr><td class="sub">' +
+                (i + 1) +
+                '</td><td>' +
+                d.peak +
+                '</td><td>' +
+                d.trough +
+                '</td><td>' +
+                d.rec +
+                '</td><td class="num down">' +
+                fPctAbs(d.dd) +
+                '</td><td class="num">' +
+                d.days +
+                '</td><td class="num">' +
+                d.recDays +
+                '</td></tr>'
+              )
+            })
+            .join('') +
+          '</tbody></table></div>'
+
+        var strip =
+          '<div class="kpi-band kpi-band--6">' +
+          [
+            ['交易回合', T.count + ' 笔'],
+            ['胜率', fPctAbs(T.winRate, 1)],
+            ['盈亏比', fNum(T.plRatio)],
+            ['平均持仓', fNum(T.avgHold, 1) + ' 日'],
+            ['最大连亏', T.maxLoseStreak + ' 笔'],
+            ['佣金合计', '¥' + fMoney(T.comm)]
+          ]
+            .map(function (it) {
+              return (
+                '<div class="kpi"><span class="kpi-l">' +
+                it[0] +
+                '</span><b class="kpi-v" style="font-size:20px">' +
+                it[1] +
+                '</b></div>'
+              )
+            })
+            .join('') +
+          '</div>'
+
+        var rows = TRADES.slice(0, 14)
+          .map(function (t) {
+            var isSell = t.side === 'sell'
+            return (
+              '<tr><td>' +
+              t.d +
+              '</td><td class="' +
+              (isSell ? 'down' : 'up') +
+              '">' +
+              (isSell ? '卖出' : '买入') +
+              '</td><td class="num">' +
+              t.px.toFixed(2) +
+              '</td><td class="num">' +
+              t.sh +
+              '</td><td class="num">' +
+              fMoney(t.amt) +
+              '</td><td class="num">' +
+              t.comm.toFixed(2) +
+              '</td>' +
+              (isSell
+                ? '<td class="num ' +
+                  (t.pnl >= 0 ? 'up' : 'down') +
+                  '">' +
+                  (t.pnl >= 0 ? '+' : '') +
+                  fMoney(t.pnl) +
+                  '</td><td class="num ' +
+                  (t.rate >= 0 ? 'up' : 'down') +
+                  '">' +
+                  fPct(t.rate) +
+                  '</td><td class="num">' +
+                  t.hold +
+                  '</td>'
+                : '<td class="num sub">—</td><td class="num sub">—</td><td class="num sub">—</td>') +
+              '</tr>'
+            )
+          })
+          .join('')
+
+        return (
+          '<div class="grid-2">' +
+          '<div class="block"><div class="block-h"><b>回撤区间 Top 5</b><span class="block-meta">按幅度排序 · 共 ' +
+          drawdownPeriods().length +
+          ' 段</span></div>' +
+          ddTable +
+          '</div>' +
+          '<div class="block"><div class="block-h"><b>日收益分布</b><span class="block-meta">' +
+          ND +
+          ' 个交易日 · 24 桶</span></div>' +
+          slot('rethist') +
+          '</div>' +
+          '</div>' +
+          strip +
+          '<div class="grid-2">' +
+          '<div class="block"><div class="block-h"><b>单笔盈亏分布</b><span class="block-meta">' +
+          T.count +
+          ' 个已平仓回合</span></div>' +
+          slot('pnlhist') +
+          '</div>' +
+          '<div class="block"><div class="block-h"><b>持仓天数分布</b><span class="block-meta">平均 ' +
+          fNum(T.avgHold, 1) +
+          ' 日</span></div>' +
+          slot('holdhist') +
+          '</div>' +
+          '</div>' +
+          '<div class="block"><div class="block-h"><b>交易明细</b><span class="block-meta">前 14 条 / 共 ' +
+          T.orders +
+          ' 笔委托 · ' +
+          T.count +
+          ' 个回合</span></div>' +
+          '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>日期</th><th>方向</th><th class="num">成交价</th><th class="num">数量</th><th class="num">金额</th><th class="num">佣金</th><th class="num">盈亏</th><th class="num">收益率</th><th class="num">持仓天数</th></tr></thead><tbody>' +
+          rows +
+          '</tbody></table></div></div>'
+        )
+      }
+
+      function advancedPanel() {
+        var optTable =
+          '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>参数</th><th>启用</th><th>区间</th><th>步长</th><th>类型</th></tr></thead><tbody>' +
+          OPT_ROWS.map(function (r) {
+            return (
+              '<tr><td>' +
+              r.key +
+              '</td><td class="num">' +
+              (r.on ? '✓' : '—') +
+              '</td><td class="num">' +
+              r.range +
+              '</td><td class="num">' +
+              r.step +
+              '</td><td class="sub">' +
+              r.type +
+              '</td></tr>'
+            )
+          }).join('') +
+          '</tbody></table></div>'
+
+        var resTable =
+          '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>#</th><th>快线</th><th>慢线</th><th>止损</th><th class="num">年化</th><th class="num">夏普</th><th class="num">最大回撤</th><th class="num">胜率</th><th class="num">回合</th><th>操作</th></tr></thead><tbody>' +
+          OPT_RESULTS.map(function (r) {
+            return (
+              '<tr><td class="sub">' +
+              (r.best ? '★' : r.id) +
+              '</td><td class="num">' +
+              r.p['快线周期'] +
+              '</td><td class="num">' +
+              r.p['慢线周期'] +
+              '</td><td class="num">' +
+              r.p['止损比例'] +
+              '</td><td class="num up">' +
+              fPct(r.annual) +
+              '</td><td class="num">' +
+              fNum(r.sharpe) +
+              '</td><td class="num">' +
+              fPctAbs(Math.abs(r.mdd)) +
+              '</td><td class="num">' +
+              fPctAbs(r.win, 1) +
+              '</td><td class="num">' +
+              r.trips +
+              '</td>' +
+              '<td>' +
+              (state.appliedFrom === r.id
+                ? '<span class="sub">已回填</span>'
+                : '<button class="btn btn-sm" data-action="apply:' + r.id + '">回填</button>') +
+              '</td></tr>'
+            )
+          }).join('') +
+          '</tbody></table></div>'
+
+        return (
+          '<div class="block"><div class="block-h"><b>优化空间</b><span class="block-meta">3 / 4 个参数参与 · 720 组合 → 约束过滤 5 → 有效 715</span></div>' +
+          optTable +
+          '<p class="cfg-note" style="margin-top:var(--qa-space-2)">约束：快线周期 &lt; 慢线周期（lt）· 其余参数按区间与步长枚举。</p></div>' +
+          '<div class="block"><div class="block-h"><b>优化结果</b><span class="block-meta">715 组合 · 按夏普降序 · 展示前 5 · ★ 为最优</span></div>' +
+          resTable +
+          '<p class="cfg-note" style="margin-top:var(--qa-space-2)">回填后写入左侧「策略参数」三项并高亮，需再用回填参数跑一次回测确认。</p></div>'
+        )
+      }
+
+      function batchPanel() {
+        var rows = [
+          ['600519', '贵州茅台', 0.5736, 1.44, -0.1417, 0.578],
+          ['000858', '五粮液', 0.3112, 1.02, -0.1832, 0.512],
+          ['601318', '中国平安', 0.2204, 0.88, -0.1621, 0.498],
+          ['600036', '招商银行', 0.1846, 0.94, -0.1124, 0.521],
+          ['000333', '美的集团', 0.1208, 0.71, -0.2038, 0.482],
+          ['601899', '紫金矿业', 0.0912, 0.64, -0.2216, 0.461],
+          ['600900', '长江电力', -0.0421, -0.18, -0.1246, 0.437],
+          ['000651', '格力电器', -0.0712, -0.22, -0.1902, 0.412]
+        ]
+        return (
+          '<div class="block"><div class="block-h"><b>批量回测结果</b><span class="block-meta">8 个标的 · 5/8 达标</span></div>' +
+          '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>代码</th><th>名称</th><th class="num">总收益</th><th class="num">夏普</th><th class="num">最大回撤</th><th class="num">胜率</th><th>准入</th></tr></thead><tbody>' +
+          rows
+            .map(function (r) {
+              var ok = r[3] > 1 && Math.abs(r[4]) < 0.2 && r[5] > 0.4
+              return (
+                '<tr><td>' +
+                r[0] +
+                '</td><td>' +
+                r[1] +
+                '</td><td class="num ' +
+                (r[2] >= 0 ? 'up' : 'down') +
+                '">' +
+                fPct(r[2]) +
+                '</td><td class="num">' +
+                fNum(r[3]) +
+                '</td><td class="num">' +
+                fPctAbs(Math.abs(r[4])) +
+                '</td><td class="num">' +
+                fPctAbs(r[5], 1) +
+                '</td><td class="' +
+                (ok ? 'up' : 'down') +
+                '">' +
+                (ok ? '达标' : '未达标') +
+                '</td></tr>'
+              )
+            })
+            .join('') +
+          '</tbody></table></div>' +
+          '<p class="cfg-note" style="margin-top:var(--qa-space-2)">批量结果只对首个标的做深入分析，其余可切换到单标的结果。</p></div>'
+        )
+      }
+
+      function emptyPanel() {
+        var map = {
+          wait: ['尚未运行回测', '配置左侧参数后点击「运行回测」，结果与指标将在此生成。'],
+          failed: ['回测执行失败', '数据源连接超时，请检查数据中心后重试。'],
+          cancelled: ['最近一次回测已取消', '任务被主动取消，没有可用的结果数据。']
+        }
+        var it = map[state.status] || map.wait
+        return '<div class="empty"><b>' + it[0] + '</b><p>' + it[1] + '</p></div>'
+      }
+
+      function renderPanel() {
+        var html = ''
+        if (isNoResult()) html = emptyPanel()
+        else if (isBatch()) html = batchPanel()
+        else if (state.view === 'overview') html = overviewPanel()
+        else if (state.view === 'evaluation') html = evaluationPanel()
+        else if (state.view === 'risk') html = riskPanel()
+        else html = advancedPanel()
+        $('#panel').innerHTML = html
+        hydrateCharts()
+      }
+
+      function renderFoot() {
+        $('#foot').innerHTML =
+          '<span>示例数据 · 净值/基准/交易为确定性生成的演示序列（seed 115 · σ 0.88% · 基准 0.78β）</span>' +
+          '<span>评审稿 v3.0 · 指标口径见 docs/prototypes/backtest-design-spec.html</span>'
+      }
+
+      function renderAll() {
+        renderToolbar()
+        renderStatus()
+        renderConfig()
+        $('#vtabbar').innerHTML = viewTabs()
+        renderPanel()
+        renderFoot()
+      }
+
+      /* =========================================================
+         8. 交互
+         ========================================================= */
+      function toast(msg) {
+        var el = $('#toast')
+        el.textContent = msg
+        el.classList.add('is-on')
+        clearTimeout(toast._t)
+        toast._t = setTimeout(function () {
+          el.classList.remove('is-on')
+        }, 1800)
+      }
+
+      function applyResult(id) {
+        var r = OPT_RESULTS.filter(function (x) {
+          return x.id === id
+        })[0]
+        if (!r) return
+        state.appliedFrom = id
+        state.appliedKeys = ['快线周期', '慢线周期', '止损比例']
+        Object.keys(r.p).forEach(function (k) {
+          cfgValues[k] = String(r.p[k])
+        })
+        renderConfig()
+        renderStatus()
+        renderPanel()
+        toast(
+          '已回填优化组合 #' +
+            id +
+            '：快线 ' +
+            r.p['快线周期'] +
+            ' / 慢线 ' +
+            r.p['慢线周期'] +
+            ' / 止损 ' +
+            r.p['止损比例']
+        )
+      }
+
+      function runBacktest() {
+        if (state.running) return
+        state.running = { pct: 0 }
+        renderStatus()
+        var timer = setInterval(function () {
+          if (!state.running) {
+            clearInterval(timer)
+            return
+          }
+          state.running.pct = Math.min(100, state.running.pct + 25)
+          renderStatus()
+          if (state.running.pct >= 100) {
+            clearInterval(timer)
+            state.running = null
+            if (state.appliedFrom) toast('已用回填参数完成回测')
+            else toast('回测完成')
+            state.status = 'pass'
+            renderStatus()
+            renderPanel()
+          }
+        }, 220)
+      }
+
+      var ACTIONS = {
+        primary: function () {
+          var na = nextAction()
+          if (na.k === 'run' || na.k === 'rerun') runBacktest()
+          else if (na.k === 'cancel') {
+            state.running = null
+            renderStatus()
+          } else if (na.k === 'optimize') {
+            state.view = 'advanced'
+            renderTabsAndPanel()
+          } else if (na.k === 'apply-best') applyResult(1)
+        },
+        forward: function () {
+          toast('前向测试为跨模块跳转，本稿不展开')
+        },
+        history: function () {
+          toast('回测历史为抽屉，本稿不展开')
+        },
+        tpl: function () {
+          toast('参数模板为下拉菜单，本稿不展开')
+        },
+        export: function () {
+          toast('导出为 9 项菜单，本稿不展开')
+        },
+        'reset-cfg': function () {
+          CFG_FIELDS.forEach(function (g) {
+            g.f.forEach(function (f) {
+              cfgValues[f[0]] = String(f[1])
+            })
+          })
+          state.appliedFrom = null
+          state.appliedKeys = []
+          renderConfig()
+          renderStatus()
+          toast('已恢复默认参数')
+        },
+        'rv-toggle': function () {
+          state.rvOpen = !state.rvOpen
+          syncRv()
+        },
+        theme: function () {
+          state.theme = state.theme === 'light' ? 'dark' : 'light'
+          syncTheme()
+        },
+        'reset-all': function () {
+          state.status = 'pass'
+          state.view = 'overview'
+          state.appliedFrom = null
+          state.appliedKeys = []
+          state.running = null
+          CFG_FIELDS.forEach(function (g) {
+            g.f.forEach(function (f) {
+              cfgValues[f[0]] = String(f[1])
+            })
+          })
+          renderAll()
+          syncRv()
+        }
+      }
+
+      function renderTabsAndPanel() {
+        $('#vtabbar').innerHTML = viewTabs()
+        renderPanel()
+      }
+
+      function syncTheme() {
+        document.documentElement.classList.toggle('dark', state.theme === 'dark')
+        $('#rvTheme').textContent = state.theme === 'dark' ? '切换亮色' : '切换暗色'
+      }
+
+      function syncRv() {
+        var rv = $('#rv')
+        rv.classList.toggle('is-open', state.rvOpen)
+        $('.rv-trigger').setAttribute('aria-expanded', String(state.rvOpen))
+        var list = ['pass', 'warn', 'fail', 'wait', 'failed', 'cancelled', 'batch']
+        $('#rvStates').innerHTML = list
+          .map(function (k) {
+            return (
+              '<button class="rv-btn" data-action="status:' +
+              k +
+              '" aria-pressed="' +
+              (state.status === k) +
+              '">' +
+              k +
+              '</button>'
+            )
+          })
+          .join('')
+      }
+
+      document.addEventListener('click', function (e) {
+        var t = e.target.closest('[data-action]')
+        if (!t) return
+        var act = t.getAttribute('data-action')
+        if (act.indexOf('view:') === 0) {
+          var v = act.slice(5)
+          if (isNoResult() && v !== 'overview') return
+          state.view = v
+          renderTabsAndPanel()
+          return
+        }
+        if (act.indexOf('apply:') === 0) {
+          applyResult(Number(act.slice(6)))
+          return
+        }
+        if (act.indexOf('status:') === 0) {
+          state.status = act.slice(7)
+          state.running = null
+          if (isNoResult()) state.view = 'overview'
+          renderAll()
+          syncRv()
+          return
+        }
+        if (ACTIONS[act]) ACTIONS[act]()
+      })
+
+      document.addEventListener('input', function (e) {
+        var el = e.target
+        if (!el || !el.getAttribute || !el.getAttribute('data-field')) return
+        var key = el.getAttribute('data-field')
+        cfgValues[key] = el.value
+        var idx = state.appliedKeys.indexOf(key)
+        if (idx >= 0) {
+          state.appliedKeys.splice(idx, 1)
+          var wrap = el.closest('.f')
+          if (wrap) wrap.classList.remove('is-applied')
+          if (!state.appliedKeys.length) {
+            state.appliedFrom = null
+            var note = $('#cfgNote')
+            if (note) note.textContent = cfgNote()
+            renderStatus()
+          }
+        }
+      })
+
+      document.addEventListener('keydown', function (e) {
+        if (e.altKey && e.key >= '1' && e.key <= '4') {
+          var v = VIEWS[Number(e.key) - 1]
+          if (!v) return
+          if (isNoResult() && v.k !== 'overview') return
+          state.view = v.k
+          renderTabsAndPanel()
+        }
+      })
+
+      var _rz = null
+      window.addEventListener('resize', function () {
+        clearTimeout(_rz)
+        _rz = setTimeout(hydrateCharts, 120)
+      })
+
+      /* 启动 */
+      renderAll()
+      syncTheme()
+      syncRv()
+    </script>
+  </body>
+</html>

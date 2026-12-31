@@ -77,73 +77,40 @@
     </div>
 
     <div class="bh-results bh-results--refined">
-      <!-- 单一决策首屏：结论 → 准入依据 → 下一步 -->
-      <div class="bh-results__hero">
-        <div class="bh-results__heading">
-          <h2 class="bh-results__title">
-            <i class="ri-bar-chart-grouped-line"></i>
-            结果与下一步
-          </h2>
-          <div class="bh-results__verdict" role="status" aria-live="polite">
-            <span
-              v-if="heroVerdict.showCode"
-              class="bh-results__code"
-              :class="`is-${heroVerdict.cls}`"
-              >{{ heroVerdict.code }}</span
-            >
-            <strong class="bh-results__conclusion">{{ heroVerdict.headline }}</strong>
-          </div>
-          <p
-            v-for="(line, index) in heroVerdict.details"
-            :key="index"
-            class="bh-results__detail"
-            :class="{ 'is-error': line.isError }"
-          >
-            {{ line.text }}
-          </p>
-          <div v-if="basisChips.length" class="bh-results__basis" aria-label="准入结论依据">
-            <span
-              v-for="chip in basisChips"
-              :key="chip.text"
-              class="bh-results__basis-chip"
-              :class="chip.cls"
-              >{{ chip.text }}</span
-            >
-          </div>
-          <div class="bh-results__source">
-            <span>{{ resultSourceText }}</span>
-            <span>{{ latestBacktestResult?.strategyName || selectedStrategy?.name || '—' }}</span>
-            <span>{{ latestBacktestResult?.stockCode || '—' }}</span>
-            <span
-              >{{ latestBacktestResult?.startDate || '—' }} ~
-              {{ latestBacktestResult?.endDate || '—' }}</span
-            >
-          </div>
-        </div>
-        <BacktestResultActions
-          :has-eval-data="hasEvalData"
-          :has-any-result="hasAnyResult"
-          :gate="gate"
-          :status="heroVerdict.status"
-          :disabled-reason="disabledReason"
-          :is-batch="isBatch"
-          :batch-count="batchResultList.length"
-          :latest-failure-reason="latestFailureReason"
-          @go-to-forward="handleGoToForward"
-          @go-to-paper-trade="goToPaperTrade"
-          @deploy-to-live="handleDeployToLive"
-          @open-factor-workspace="openFactorWorkspace"
-          @show-compare="handleShowCompare"
-          @add-to-compare="handleAddToCompare"
-          @tearsheet="handleOpenTearSheet"
-          @export-eval-data="exportEvalData"
-          @export-performance-report="exportPerformanceReport"
-          @export-full-analysis-report="exportFullAnalysisReport"
-          @export-remote-report="handleExportRemoteReport"
-        />
-      </div>
+      <!-- V3 终端风状态条：结论 → 3 条红线 → 来源口径 → 下一步/导出 -->
+      <TerminalStatusStrip
+        :verdict="heroVerdict"
+        :checks="gate.checks"
+        :source-text="resultSourceText"
+        :source-label="terminalMetrics.sourceLabel.value"
+        :result-meta="terminalResultMeta"
+      >
+        <template #actions>
+          <BacktestResultActions
+            :has-eval-data="hasEvalData"
+            :has-any-result="hasAnyResult"
+            :gate="gate"
+            :status="heroVerdict.status"
+            :disabled-reason="disabledReason"
+            :is-batch="isBatch"
+            :batch-count="batchResultList.length"
+            :latest-failure-reason="latestFailureReason"
+            @go-to-forward="handleGoToForward"
+            @go-to-paper-trade="goToPaperTrade"
+            @deploy-to-live="handleDeployToLive"
+            @open-factor-workspace="openFactorWorkspace"
+            @show-compare="handleShowCompare"
+            @add-to-compare="handleAddToCompare"
+            @tearsheet="handleOpenTearSheet"
+            @export-eval-data="exportEvalData"
+            @export-performance-report="exportPerformanceReport"
+            @export-full-analysis-report="exportFullAnalysisReport"
+            @export-remote-report="handleExportRemoteReport"
+          />
+        </template>
+      </TerminalStatusStrip>
 
-      <ResultKpiStrip
+      <TerminalKpiBand
         v-if="hasAnyResult && !latestFailureReason && batchResultList.length <= 1"
         :kpis="kpis"
       />
@@ -184,53 +151,45 @@
           @update:active-tab="handleResultTabChange"
         />
 
-        <OverviewTab
+        <TerminalOverview
           v-if="activeResultTab === 'overview'"
-          :latest-backtest-result="latestBacktestResult"
+          :families="terminalMetrics.families.value"
+          :dates="safeTimestamps"
+          :equity-curve="safeEquityCurve"
+          :benchmark-curve="benchmarkEquityCurve"
+          :month-columns="monthColumns"
+          :monthly-return-rows="monthlyReturnRows"
+          :format-percent-cell="formatPercentCell"
           :last-run-summary="lastRunSummary"
           :latest-task-failure-list="latestTaskFailureList"
           :latest-failure-hint="latestFailureHint"
+        />
+        <TerminalEvaluation
+          v-if="activeResultTab === 'evaluation'"
+          ref="evaluationTabRef"
+          :groups="terminalMetrics.groups.value"
+          :total-metrics="terminalMetrics.totalMetrics.value"
+          :source-label="terminalMetrics.sourceLabel.value"
+          :perf-loading="terminalMetrics.perfLoading.value"
+          :returns="safeReturns"
+          :dates="safeTimestamps"
+          :attribution="attributionAnalysis"
+          :initial-capital="sharedBacktestParams.initialCapital ?? 100000"
+          :yearly-summary-rows="yearlySummaryRows"
+          :latest-backtest-result="latestBacktestResult"
+          :normalize-backtrader-result="normalizeBacktraderResultProp"
+        />
+        <!-- 风险与交易：回撤区间 / 日收益分布 / 交易分布 / 成交明细 / K 线信号 -->
+        <TerminalRisk
+          v-if="activeResultTab === 'risk'"
+          :returns="safeReturns"
+          :trades="tradeList"
+          :drawdown-periods="drawdownPeriods"
+          :format-percent="formatPercent"
           :visualization-series="visualizationSeries"
-          :equity-compare-chart-data="equityCompareChartData"
           :trade-signal-kline="tradeSignalKline"
           :trade-signal-trades="tradeSignalTrades"
         />
-        <EvaluationTab
-          v-if="activeResultTab === 'evaluation'"
-          ref="evaluationTabRef"
-          :latest-backtest-result="latestBacktestResult"
-          :monthly-return-rows="monthlyReturnRows"
-          :month-columns="monthColumns"
-          :monthly-heatmap-rows="monthlyHeatmapRows"
-          :format-percent="formatPercent"
-          :get-monthly-cell-class="getMonthlyCellClass"
-          :format-percent-cell="formatPercentCell"
-          :yearly-summary-rows="yearlySummaryRows"
-          :normalize-backtrader-result="normalizeBacktraderResultProp"
-          :initial-capital="sharedBacktestParams.initialCapital ?? 100000"
-        />
-        <!-- 风险与交易（合并 Tab：风险指标与交易行为共用同一份结果） -->
-        <div v-if="activeResultTab === 'risk'" class="bh-tab-merge bh-tab-merge--risk-trade">
-          <RiskTab
-            :drawdown-periods="drawdownPeriods"
-            :drawdown-chart-points="drawdownChartPoints"
-            :risk-extension-cards="riskExtensionCards"
-            :format-percent="formatPercent"
-          />
-          <TradeTab
-            :latest-backtest-result="latestBacktestResult"
-            :trade-list="tradeList"
-            :visualization-series="visualizationSeries"
-            :trade-signal-kline="tradeSignalKline"
-            :trade-signal-trades="tradeSignalTrades"
-            :trade-insight-cards="tradeInsightCards"
-            :trade-pnl-chart-ref="tradePnlChartRef"
-            :trade-holding-chart-ref="tradeHoldingChartRef"
-            :trade-side-chart-ref="tradeSideChartRef"
-            :trade-monthly-chart-ref="tradeMonthlyChartRef"
-            @focus-result="focusResult"
-          />
-        </div>
 
         <!-- 进阶分析（参数优化 / 单次对比 / 前向测试） -->
         <div v-if="activeResultTab === 'advanced'" class="bh-tab-stack bh-tab-stack--optimization">
@@ -299,14 +258,9 @@
   import ForwardTestPanel from './components/ForwardTestPanel.vue'
   import OptimizationPanel from './components/OptimizationPanel.vue'
   import BacktestResultActions from './components/BacktestResultActions.vue'
-  import OverviewTab from './components/OverviewTab.vue'
-  import EvaluationTab from './components/EvaluationTab.vue'
-  import RiskTab from './components/RiskTab.vue'
-  import TradeTab from './components/TradeTab.vue'
   import BacktestTopBar from './components/BacktestTopBar.vue'
   import BatchResultsOverview from './components/BatchResultsOverview.vue'
   import BacktestResultTabs from './components/BacktestResultTabs.vue'
-  import ResultKpiStrip from './components/ResultKpiStrip.vue'
   import { useBacktestGate } from './composables/useBacktestGate'
   import { useBacktestHero } from './composables/useBacktestHero'
   import QuantEmptyState from '@/components/quant-analysis/QuantEmptyState.vue'
@@ -322,6 +276,12 @@
   import { useBacktestExport } from './composables/useBacktestExport'
   import { useBacktestTemplates } from './composables/useBacktestTemplates'
   import { useBacktestSummary } from './composables/useBacktestSummary'
+  import { useTerminalMetrics } from './composables/useTerminalMetrics'
+  import TerminalStatusStrip from './components/terminal/TerminalStatusStrip.vue'
+  import TerminalKpiBand from './components/terminal/TerminalKpiBand.vue'
+  import TerminalOverview from './components/terminal/TerminalOverview.vue'
+  import TerminalEvaluation from './components/terminal/TerminalEvaluation.vue'
+  import TerminalRisk from './components/terminal/TerminalRisk.vue'
 
   // ── 全局 store ────────────────────────────────────────────────
   const dsStore = useQuantDataSourceStore()
@@ -428,28 +388,32 @@
     sharedBacktestParams
   )
   const {
+    safeReturns,
     safeEquityCurve,
     safeTimestamps,
     benchmarkEquityCurve,
     monthColumns,
     monthlyReturnRows,
-    monthlyHeatmapRows,
     yearlySummaryRows,
     drawdownPeriods,
     riskExtensionCards,
     batchHeadline,
     tradeInsightCards,
-    getMonthlyCellClass,
     formatPercentCell
   } = metrics
 
-  const drawdownChartPoints = computed(() => {
-    const result = normalizeBacktraderResult(
-      latestBacktestResult.value,
-      sharedBacktestParams.value.initialCapital ?? 100000
-    )
-    return Array.isArray(result?.drawdown_curve) ? result.drawdown_curve : []
-  })
+  // ── V3 指标真源：后端 empyrical 口径优先，回落引擎字段 / 页内同公式自算 ──
+  const terminalMetrics = useTerminalMetrics(
+    latestBacktestResult,
+    computed(() => sharedBacktestParams.value.initialCapital ?? 100000),
+    tradeList
+  )
+  const terminalResultMeta = computed(() => ({
+    strategyName: latestBacktestResult.value?.strategyName || selectedStrategy.value?.name || '—',
+    stockCode: latestBacktestResult.value?.stockCode || '—',
+    startDate: latestBacktestResult.value?.startDate || '—',
+    endDate: latestBacktestResult.value?.endDate || '—'
+  }))
 
   // ── 图表 ──────────────────────────────────────────────────────
   const charts = useBacktestCharts(
@@ -462,12 +426,7 @@
     showCompareDialog
   )
   const {
-    tradePnlChartRef,
-    tradeHoldingChartRef,
-    tradeSideChartRef,
-    tradeMonthlyChartRef,
     visualizationSeries,
-    equityCompareChartData,
     tradeSignalKline,
     tradeSignalTrades,
     compareResults,
@@ -571,7 +530,7 @@
   const isCancelled = computed(
     () => latestTaskPanel.value?.status === 'cancelled' && !latestBacktestResult.value
   )
-  const { heroVerdict, basisChips, disabledReason } = useBacktestHero({
+  const { heroVerdict, disabledReason } = useBacktestHero({
     hasAnyResult,
     hasEvalData,
     isCancelled,
@@ -912,6 +871,7 @@
   @use './styles/result-tabs';
   @use './styles/dark-theme';
   @use './styles/responsive';
+  @use './styles/terminal';
 
   .bh-advanced-switch {
     display: flex;

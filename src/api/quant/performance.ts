@@ -209,16 +209,46 @@ interface TradeRecord {
 // 回测结果（可能是 snake 或 camel 格式）
 type BacktestResultInput = EngineBacktestResult | Record<string, unknown>
 
+/**
+ * 净值曲线与日期序列对齐。
+ * 引擎的 equityCurve 常含「初始资金点」，比 timestamps 多 1；此前直接按索引取
+ * timestamps[index] 会得到 undefined，JSON 序列化时 date 键被省略，后端 Pydantic
+ * 报 422 "Field required" —— empyrical 口径因此永远拿不到，前端只能走回落口径。
+ * 这里为多出的初始点补「首个交易日前一天」，日期不足时按 1 天递推补齐。
+ */
+function alignEquityCurve(
+  values: number[],
+  timestamps: string[]
+): Array<{ date: string; value: number }> {
+  const dates = [...timestamps]
+  if (values.length > dates.length && dates.length > 0) {
+    const first = Date.parse(dates[0])
+    dates.unshift(
+      Number.isFinite(first) ? new Date(first - 86400000).toISOString().slice(0, 10) : dates[0]
+    )
+  }
+  let last = dates[dates.length - 1] || ''
+  return values.map((value, index) => {
+    let date = dates[index]
+    if (!date) {
+      const t = Date.parse(last)
+      last = Number.isFinite(t) ? new Date(t + 86400000).toISOString().slice(0, 10) : last
+      date = last
+    }
+    return { date: String(date), value: Number(value) }
+  })
+}
+
 function normalizeBacktestResult(result: BacktestResultInput): NormalizedBacktestResult {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const r = result as any
   const equityCurve = Array.isArray(r?.equity_curve)
     ? r?.equity_curve
     : Array.isArray(r?.equityCurve)
-      ? r?.equityCurve.map((value: number, index: number) => ({
-          date: Array.isArray(r?.timestamps) ? r?.timestamps[index] : '',
-          value
-        }))
+      ? alignEquityCurve(
+          r?.equityCurve as number[],
+          (Array.isArray(r?.timestamps) ? r?.timestamps : []) as string[]
+        )
       : []
 
   const trades: NormalizedTradeRecord[] = Array.isArray(r?.trades)
