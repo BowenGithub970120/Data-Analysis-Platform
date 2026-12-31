@@ -15,7 +15,7 @@
 import asyncio
 import logging
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 
 from backend.src.apps.strategies.api._factor_models import (
     BatchScanRequest,
@@ -46,6 +46,7 @@ router = APIRouter()
 @router.post("/suitability", summary="因子适合性检验（Bartlett + KMO）")
 @require_perm_async("strategies:factor-suitability:check")
 async def check_suitability(
+    request: Request,
     req: SuitabilityRequest,
     service: FactorService = Depends(get_factor_service),
 ):
@@ -78,6 +79,7 @@ async def check_suitability(
 @router.post("/loadings", summary="因子载荷矩阵（PCA / EFA）")
 @require_perm_async("strategies:factor-loadings:get")
 async def get_factor_loadings(
+    request: Request,
     req: LoadingsRequest,
     service: FactorService = Depends(get_factor_service),
 ):
@@ -113,6 +115,7 @@ async def get_factor_loadings(
 @router.post("/score", summary="因子综合评分排名")
 @require_perm_async("strategies:factor-score:calc")
 async def calc_factor_score(
+    request: Request,
     req: ScoreRequest,
     service: FactorService = Depends(get_factor_service),
 ):
@@ -149,6 +152,7 @@ async def calc_factor_score(
 @router.post("/cost-analysis", summary="实盘可行性评估（交易成本 + 容量）")
 @require_perm_async("strategies:factor-cost:analyze")
 async def analyze_cost(
+    request: Request,
     req: CostAnalysisRequest,
     service: FactorService = Depends(get_factor_service),
 ):
@@ -217,6 +221,7 @@ async def analyze_cost(
 @router.post("/batch-scan", summary="批量因子扫描（一次请求计算所有因子 IC）")
 @require_perm_async("strategies:factor-batch-scan:scan")
 async def batch_scan_factors(
+    request: Request,
     req: BatchScanRequest,
     service: FactorService = Depends(get_factor_service),
 ):
@@ -347,6 +352,7 @@ async def batch_scan_factors(
 @router.post("/analyze", summary="统一分析入口（智能路由）")
 @require_perm_async("strategies:factor-unified:analyze")
 async def analyze_factor_unified(
+    request: Request,
     req: UnifiedAnalysisRequest,
     service: FactorService = Depends(get_factor_service),
 ):

@@ -34,7 +34,7 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 import pandas as pd
-from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile
 
 from backend.src.apps.market_insight.api.routers._insight_helpers import (
     _INSIGHT_UPLOAD_LIMIT_BYTES,
@@ -108,6 +108,7 @@ async def get_market_insight_model_schema(model_key: str, user=Depends(get_curre
 @router.post("/upload-source", dependencies=[Depends(_INSIGHT_UPLOAD_RATE_LIMIT)])
 @require_perm_async("market_insight:source:upload")
 async def upload_market_insight_source(
+    request: Request,
     file: UploadFile = File(...),
     service: MarketInsightService = Depends(get_market_insight_service),
 ):
@@ -165,6 +166,7 @@ async def upload_market_insight_source(
 @router.post("/analyze", dependencies=[Depends(_INSIGHT_UPLOAD_RATE_LIMIT)])
 @require_perm_async("market_insight:source:analyze")
 async def analyze_market_insight_excel(
+    request: Request,
     file: UploadFile = File(...),
     service: MarketInsightService = Depends(get_market_insight_service),
 ):
@@ -267,6 +269,7 @@ def get_market_insight_source(
 @router.post("/source-config")
 @require_perm("market_insight:source-config:update")
 def update_market_insight_target_config_api(
+    request: Request,
     payload: UpdateTargetConfigPayload,
     service: MarketInsightService = Depends(get_market_insight_service),
 ):
@@ -384,6 +387,7 @@ def get_market_insight_runtime_config_api(
 @router.post("/runtime-config")
 @require_perm("market_insight:runtime-config:save")
 def save_market_insight_runtime_config_api(
+    request: Request,
     payload: SaveRuntimeConfigPayload,
     service: MarketInsightService = Depends(get_market_insight_service),
 ):
@@ -403,6 +407,7 @@ def save_market_insight_runtime_config_api(
 @router.post("/forecast-versions")
 @require_perm("market_insight:forecast-version:save")
 def save_market_insight_forecast_version_api(
+    request: Request,
     payload: SaveForecastVersionPayload,
     service: MarketInsightService = Depends(get_market_insight_service),
 ):
@@ -419,6 +424,7 @@ def save_market_insight_forecast_version_api(
 @router.delete("/forecast-versions/{version_id}")
 @require_perm("market_insight:forecast-version:delete")
 def delete_market_insight_forecast_version_api(
+    request: Request,
     version_id: str,
     service: MarketInsightService = Depends(get_market_insight_service),
 ):

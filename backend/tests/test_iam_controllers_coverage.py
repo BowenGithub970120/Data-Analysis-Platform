@@ -22,6 +22,38 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 
+@pytest.fixture(autouse=True)
+def _iam_schema():
+    """本文件局部建 iam 四张表（**只影响本文件**，不改变其他测试的执行顺序/语义）。
+
+    2026-12-31：login 端点移除 ``@require_perm`` 后会**真正查 iam_users 表**
+    （此前被权限门禁挡在门外，压根不查表）→ 隔离目录缺表时端点 500。
+    这里按迁移真源 ``migrations/app/iam/0001_init.sql`` 建表，不手写 schema。
+    """
+    import os
+    import sqlite3
+    from pathlib import Path
+
+    from backend.src.db.migrations.runner import db_key_to_path
+
+    data_dir = os.environ.get("ART_DATA_DIR")
+    if not data_dir:
+        return
+    sql_path = Path(__file__).resolve().parents[1] / "src" / "db" / "migrations" / "app" / "iam" / "0001_init.sql"
+    db_path = db_key_to_path("app/iam", Path(data_dir))
+    db_path.parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(str(db_path))
+    try:
+        # 迁移真源用的是裸 CREATE TABLE（不幂等），本地重复执行会报
+        # "table iam_field_perms already exists" → 只在内存副本上改写为 IF NOT EXISTS，
+        # **不改迁移文件本身**（迁移真源保持逐字可审计）。
+        script = sql_path.read_text(encoding="utf-8").replace("CREATE TABLE ", "CREATE TABLE IF NOT EXISTS ")
+        conn.executescript(script)
+        conn.commit()
+    finally:
+        conn.close()
+
+
 def _make_mock_user():
     """使用 R_SUPER 角色以通过 @require_perm 装饰器的 _is_super 检查"""
     return {"sub": "test-user-123", "email": "test@example.com", "role": "R_SUPER"}
@@ -205,12 +237,21 @@ class TestAuthController:
         return TestClient(app)
 
     def test_login(self, client):
-        """POST /login — 有效 LoginRequest，但 @require_perm 找不到 user 参数 → 403"""
+        """POST /login — 公开端点：未登录也能调用；凭据无效时返回 200 + success=false。
+
+        2026-12-31：该端点原先挂着 ``@require_perm("iam:api:login")``，而登录请求本来
+        就没有登录态 → 装饰器取不到用户 → 判 403 → **生产登录接口被自己的权限门禁拦死**。
+        端点已移除该装饰器（公开可达是设计意图，自带速率限制）。
+        本用例原先断言 403，锁的正是这个缺陷的表现 → 改为断言 200 + success=false。
+        """
         response = client.post(
             "/api/iam/auth/login",
             json={"identifier": "testuser", "password": "password123"},
         )
-        assert response.status_code == 403
+        assert response.status_code == 200
+        body = response.json()
+        assert body.get("success") is False
+        assert body.get("error")
 
     def test_logout(self, client):
         """POST /logout — 端点不存在 → 404"""

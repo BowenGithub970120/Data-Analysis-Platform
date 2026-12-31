@@ -145,13 +145,25 @@ auth_router = APIRouter(prefix=f"{ROUTER_PREFIX}/iam/auth", tags=["IAM认证"])
 
 
 @auth_router.post("/login", response_model=LoginResponse)
-@require_perm("iam:api:login")
 def login(
     credentials: LoginRequest,
     request: Request,
     _rate_limit: None = Depends(login_rate_limit_dependency()),
 ):
-    """用户登录 (rate-limited: 5req/5min per IP)"""
+    """用户登录 (rate-limited: 5req/5min per IP)
+
+    ⚠️ 2026-12-31：**本端点不再挂 ``@require_perm``**（公开端点）。
+
+    原实现挂着 ``@require_perm("iam:api:login")``，而登录请求**本来就没有登录态**
+    （来路就是「还没登录的人」）→ 装饰器取不到用户 → 判 403 →
+    **生产登录接口被自己的权限门禁拦死**（前端拿不到 LoginResponse，只看到 403）。
+
+    端点自身已有速率限制（5 次/5 分钟/IP），公开可达是设计意图。
+
+    连带修正的契约锁：``backend/tests/test_iam_controllers_coverage.py::TestAuthController::
+    test_login`` 原先断言 403 —— 它锁的正是这个缺陷的表现（因为被 403 挡在门外，
+    端点压根不查库），已改为断言 200 + ``success=false``。
+    """
     user_repo = SQLiteUserRepository()
     role_repo = SupabaseRoleRepository()
     permission_repo = SQLitePermissionRepository()

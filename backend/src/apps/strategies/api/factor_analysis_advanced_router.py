@@ -16,7 +16,7 @@ import logging
 
 import numpy as np
 import pandas as pd
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 
 from backend.src.apps.strategies.api._factor_models import (
     AttributionRequest,
@@ -63,6 +63,7 @@ def _get_factor_and_price(source: str, symbol: str, period: str, count: int, fac
 @router.post("/robustness", summary="因子稳定性分析（滚动IC + 环境分层 + 参数敏感性）")
 @require_perm_async("strategies:factor-robustness:analyze")
 async def analyze_robustness(
+    request: Request,
     req: RobustnessRequest,
 ):
     """
@@ -91,6 +92,7 @@ async def analyze_robustness(
 @router.post("/clustering", summary="因子聚类分析（层次聚类树状图）")
 @require_perm_async("strategies:factor-clustering:analyze")
 async def analyze_clustering(
+    request: Request,
     req: ClusteringRequest,
 ):
     """
@@ -121,6 +123,7 @@ async def analyze_clustering(
 @router.post("/attribution", summary="因子归因分析（方差分解）")
 @require_perm_async("strategies:factor-attribution:analyze")
 async def analyze_attribution(
+    request: Request,
     req: AttributionRequest,
 ):
     """
@@ -153,6 +156,7 @@ async def analyze_attribution(
 @router.post("/lifecycle", summary="因子生命周期分析（滚动IC + PELT变点检测）")
 @require_perm_async("strategies:factor-lifecycle:analyze")
 async def analyze_lifecycle(
+    request: Request,
     req: LifecycleRequest,
 ):
     """
@@ -180,6 +184,7 @@ async def analyze_lifecycle(
 @router.post("/bootstrap", summary="Bootstrap IC 检验（重抽样 → 分布 → p-value）")
 @require_perm_async("strategies:factor-bootstrap:analyze")
 async def analyze_bootstrap(
+    request: Request,
     req: BootstrapRequest,
 ):
     """
@@ -231,6 +236,7 @@ async def analyze_bootstrap(
 @router.post("/event-study", summary="事件驱动分析（因子极端值事件）")
 @require_perm_async("strategies:factor-event-study:analyze")
 async def analyze_event_study(
+    request: Request,
     req: EventStudyRequest,
 ):
     """
