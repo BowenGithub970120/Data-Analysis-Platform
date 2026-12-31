@@ -44,6 +44,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import sqlite3
 import sys
 from pathlib import Path
 
@@ -126,12 +127,48 @@ def check_catalog_classified() -> tuple[list[str], str]:
     return unknown, ""
 
 
+# ── 禁写表（ADR-057 D1 Step 3）───────────────────────────────────────────────
+# 回测写入已收敛到 backtest_history；quant_backtests 是**归档禁写表**
+# （A6 已清 0 行，D3 已封写端点，2026-12-31 起仓储写方法物理封死）。
+# 本规则防的是「夹具再生」：任何绕过门禁的写入都会让该表重新出现行。
+FORBIDDEN_WRITE_TABLES: dict[str, set[str]] = {
+    "app/unified": {"quant_backtests"},
+}
+
+
+def check_forbidden_write_tables() -> list[str]:
+    """禁写表必须保持 0 行；出现行即视为夹具再生 → 阻断。"""
+    offenders: list[str] = []
+    for db_key, tables in FORBIDDEN_WRITE_TABLES.items():
+        db_path = DATA / f"{db_key}.db"
+        if not db_path.is_file():
+            continue
+        try:
+            conn = sqlite3.connect(f"file:{db_path.as_posix()}?mode=ro", uri=True)
+        except sqlite3.Error:
+            continue
+        try:
+            existing = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+            for table in sorted(tables):
+                if table not in existing:
+                    continue
+                count = conn.execute(f'SELECT count(*) FROM "{table}"').fetchone()[0]
+                if count:
+                    offenders.append(f"{db_key}.{table} 有 {count} 行（禁写表应为 0 行 → 夹具再生）")
+        except sqlite3.Error as exc:
+            offenders.append(f"{db_key} 读取失败：{exc}")
+        finally:
+            conn.close()
+    return offenders
+
+
 def run_all() -> dict:
     """跑全部四条规则，返回结果字典（``ok`` 为 False 表示应阻断）。"""
     in_backend = check_backend_clean()
     outside_data = check_all_under_data()
     missing, stale, cat_skip = check_catalog_matches_disk()
     unknown, cls_skip = check_catalog_classified()
+    forbidden_rows = check_forbidden_write_tables()
 
     violations: list[str] = []
     if in_backend:
@@ -144,6 +181,8 @@ def run_all() -> dict:
         violations.append(f"联邦目录含 {len(stale)} 个已不存在的库")
     if unknown:
         violations.append(f"{len(unknown)} 个库未归类 data_class")
+    if forbidden_rows:
+        violations.append(f"{len(forbidden_rows)} 个禁写表出现行（夹具再生）")
 
     return {
         "ok": not violations,
@@ -169,6 +208,11 @@ def run_all() -> dict:
                 "ok": not unknown,
                 "unknown": unknown,
                 "skipped": cls_skip,
+            },
+            "forbidden_write_tables": {
+                "ok": not forbidden_rows,
+                "offenders": forbidden_rows,
+                "skipped": "",
             },
         },
     }
@@ -209,6 +253,7 @@ def main() -> int:
         "all_dbs_under_data": "2. 全部库集中在 data/",
         "catalog_matches_disk": "3. 联邦目录与磁盘一致",
         "catalog_classified": "4. 每个库已归类 data_class",
+        "forbidden_write_tables": "5. 禁写表保持 0 行",
     }
     for key, label in labels.items():
         r = result["rules"][key]
@@ -235,6 +280,8 @@ def main() -> int:
         print(f"    目录含已不存在: {p}  → 重跑 scan_db_catalog.py")
     for p in result["rules"]["catalog_classified"]["unknown"][:20]:
         print(f"    未归类: {p}  → 补 scan_db_catalog.classify()")
+    for p in result["rules"]["forbidden_write_tables"]["offenders"][:20]:
+        print(f"    禁写表有行: {p}  → 按 ADR-052 归档流程清理（不要直接写该表）")
     return 1
 
 

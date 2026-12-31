@@ -441,7 +441,7 @@ docker compose -f docker-compose.monitoring.yml up -d
 | `data/training_locks/` | 训练锁文件                                  |
 | `data/ers_downloads/`  | ERS 下载文件                                |
 
-> `database/` 目录当前已无 `.db`（2026-12-30 实测），历史副本已清理；备份产物不落在仓库内。
+> 回测数据唯一落点是 `backtest_history`（结果快照）；`quant_backtests` 是**归档禁写表**（保留空表 + 外键引用，ADR-057 D1 Step 3 起写方法物理封死，`db_layout_check` 第 5 条守零行）。 `database/` 目录当前已无 `.db`（2026-12-30 实测），历史副本已清理；备份产物不落在仓库内。
 
 核心数据库清单见 [docs/database/db-inventory.md](docs/database/db-inventory.md)。
 

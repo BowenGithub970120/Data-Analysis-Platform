@@ -42,16 +42,47 @@ def app_manifest_routers(app_dir: Path) -> list[str]:
     manifest = app_dir / "app.yaml"
     if not manifest.is_file():
         return []
+    text = manifest.read_text(encoding="utf-8", errors="ignore")
     try:
         import yaml
 
-        data = yaml.safe_load(manifest.read_text(encoding="utf-8", errors="ignore")) or {}
-    except Exception:  # noqa: BLE001 - manifest 解析失败不应让门禁误判
+        data = yaml.safe_load(text) or {}
+        routers = data.get("routers") or []
+        if isinstance(routers, str):
+            return [routers]
+        return [str(r) for r in routers]
+    except ImportError:
+        # 无 PyYAML → 走**零依赖**解析（pre-commit / CI 的 python 未必带 PyYAML）
+        return _parse_routers_text(text)
+
+
+def _parse_routers_text(text: str) -> list[str]:
+    """零依赖解析 app.yaml 的 routers 声明（支持内联与块状两种写法）。"""
+    match = re.search(r"^routers://s*//[(.*?)//]", text, re.M | re.S)
+    if match:
+        return re.findall(r"[A-Za-z0-9_.]+", match.group(1))
+    head = re.search(r"^routers:[ \t]*$", text, re.M)
+    if not head:
         return []
-    routers = data.get("routers") or []
-    if isinstance(routers, str):
-        return [routers]
-    return [str(r) for r in routers]
+    out: list[str] = []
+    for line in text[head.end() :].splitlines():
+        stripped = line.strip()
+        if not stripped:
+            continue
+        if stripped.startswith("-"):
+            item = stripped[1:].strip()
+            # app.yaml 的实际写法是 ``- module: <dotted.path>``（YAML 列表的字典项）
+            if item.startswith("module:"):
+                item = item.split(":", 1)[1].strip().strip("'\"")
+            else:
+                item = item.strip("'\"")
+            if item:
+                out.append(item)
+            continue
+        # 遇到下一个键（形如 ``key:``）即结束
+        if re.match(r"^[A-Za-z_][\w-]*\s*:", stripped):
+            break
+    return out
 
 
 def has_router_def(app_dir: Path) -> bool:

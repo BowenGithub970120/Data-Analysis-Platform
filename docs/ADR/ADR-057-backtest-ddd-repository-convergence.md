@@ -262,3 +262,31 @@ D2 需要 owner **显式书面放宽**以下四项，缺一不可启动：`AC-A4
 - **Step 3（停旧写）**：DDD 写端点已被 D3 封 410 → 本步实为「清理残留写代码」（`SQLAlchemyBacktestRepository` 的 save/delete/update_status 与 D3 门禁注释的清理），等 Step 2 观测窗口（3 天）到期后执行。
 - **Step 4（删旧路径 / 出口清点）**：删 DDD 写路径代码、`quant_backtests` 表级「禁写」注释、 `db_layout_check` 纳入该表、README/PRD 同步。
 - **跨 app 契约测试试点**（ADR-049）：与本步同批推进，目标 app = `market_insight`。
+
+### Step 3/4 执行结果（2026-12-31）
+
+> **窗口说明**：ADR 原要求 Step 2 → Step 3 之间留独立观测窗口（3 天，owner 定）。owner 于 2026-12-31 指示「都处理完」→ **窗口未满即提前执行**。补偿措施：① Step 2 已有端点级证据（`GET /api/backtest/` 返回 2 条真实回测、total=2）；② 写路径物理封死 + 禁写表零行门禁（夹具再生会被立刻发现）；③ 若切读侧出现异常，回退只需把 `get_backtest_query_handler` 的注入换回 `SQLAlchemyBacktestRepository`（一行）。
+
+**Step 3 · 停旧写（物理封死，而非仅靠门禁）**
+
+- `SQLAlchemyBacktestRepository.save / delete / update_status` 全部改为抛 `NotImplementedError`（旧实现保留为 `_*_legacy` 供 diff 追溯）→ **即便有人绕过 D3 的 410 门禁直接调仓储，也写不进第二处真相源**（R-08 根治点）。
+- 既有 6 个覆盖 ORM 写路径的用例改为断言「写路径已死 + 完全未触碰数据库」。
+- `db_layout_check.py` 新增**第 5 条规则「禁写表保持 0 行」**：`quant_backtests` 出现行即判定夹具再生 → 阻断（`FORBIDDEN_WRITE_TABLES` 清单，当前 1 库 1 表）。
+
+**Step 4 · 出口全量清点（120 处引用）**
+
+| 面 | 引用数 | 处置 |
+| --- | --- | --- |
+| 生产代码 | 48 | 全部为注释/ORM 模型/迁移定义；**无任何生产写路径**（写方法已封死） |
+| 迁移 | 11 | 表定义 + 6 个索引 + 2 个外键（`quant_backtest_comparisons` 等引用它）→ **表保留** |
+| 脚本 | 30 | `audit_backtest_dual_track.py` 是**双轨对拍工具** → 保留；其余为注释/清理脚本 |
+| 测试 | 4 | 契约锁与注释 → 保留（锁「禁写」这一事实） |
+
+**明确不做的事（避免制造新的债）**
+
+- **不删表、不删 ORM 模型**：迁移里有外键与 6 个索引，ADR-052 要求保留空表；删表会让「外键指向不存在的表」这种问题在全新部署上炸开。
+- **不删迁移 SQL 里的建表语句**：迁移是**逐字捕获实库**的真源，改它会让 `migrations/runner.py` 的 checksum 机制把「内容变了」当狼来了。
+- **不删 D3 的 410 门禁与 6 条路由**：它们是既有 REST 契约的一部分（前端可能仍在调），Step 4 的验收标准是「全仓无指向该表的**写路径**」，已达成（写方法物理封死）。
+- **不删 `audit_backtest_dual_track.py`**：它是本 ADR 的对拍工具，删了就没法再验证双轨。
+
+**验收**：出口清点证据 `d1-step34-exit-audit-2026-12-31.json`（桌面批次目录）； `db_layout_check` 第 5 条实测 ✅；全量回归 nodeid 对照见 `docs/NEXT.md`。

@@ -92,6 +92,19 @@ class SQLAlchemyBacktestRepository(BacktestRepository):
         return next(get_db())
 
     def save(self, backtest: Backtest) -> Backtest:
+        """写路径已物理封死（ADR-057 D1 Step 3「停旧写」，2026-12-31）。
+
+        回测写入的唯一落点是 ``backtest_history``（生产活路径 ``POST /api/backtrader/run``）；
+        本仓储对应的 ``quant_backtests`` 是**归档空表**（A6 已清 0 行）。
+        D3 已把这 4 个写端点封成 410，此处再把写方法封死 → **即便有人绕过 D3 门禁
+        直接调仓储，也写不进第二处真相源**（R-08 的根治点）。
+        读方法仍保留（读侧已切到 ``HistoryBacktestReadRepository``，此处的读仅供
+        command handler 构造与历史兼容）。
+        """
+        raise NotImplementedError("ADR-057 D1：回测写入已收敛到 backtest_history；quant_backtests 为归档禁写表")
+
+    def _save_legacy(self, backtest: Backtest) -> Backtest:
+        """旧实现（保留供 diff 追溯，**不可达**：调用已封死）。"""
         db = self._get_db()
         if backtest.id:
             model = db.query(BacktestModel).filter(BacktestModel.id == backtest.id).first()
@@ -148,6 +161,10 @@ class SQLAlchemyBacktestRepository(BacktestRepository):
         return [_to_entity(m) for m in items], total
 
     def delete(self, backtest_id: int) -> bool:
+        """禁写表不允许删除（ADR-057 D1 Step 3）。"""
+        raise NotImplementedError("ADR-057 D1：quant_backtests 为归档禁写表；如需清理历史行请走 ADR-052 的归档流程")
+
+    def _delete_legacy(self, backtest_id: int) -> bool:
         db = self._get_db()
         model = db.query(BacktestModel).filter(BacktestModel.id == backtest_id).first()
         if not model:
@@ -157,6 +174,10 @@ class SQLAlchemyBacktestRepository(BacktestRepository):
         return True
 
     def update_status(self, backtest_id: int, status: BacktestStatus) -> bool:
+        """禁写表不允许改状态（ADR-057 D1 Step 3）。"""
+        raise NotImplementedError("ADR-057 D1：quant_backtests 为归档禁写表，回测状态只存在于 backtest_history")
+
+    def _update_status_legacy(self, backtest_id: int, status: BacktestStatus) -> bool:
         db = self._get_db()
         model = db.query(BacktestModel).filter(BacktestModel.id == backtest_id).first()
         if not model:

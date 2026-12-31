@@ -130,3 +130,9 @@
 3. ~~数据孤岛：`database/` 根目录历史残留空壳~~ → 整体迁 `data/`，联邦目录接管。
 4. **RLS**：本地 SQLite 无 RLS，RLS 仅在 Supabase PostgreSQL 端生效 —— PostgreSQL 从未接线（ADR-034），即**本地与容器两边都没有 RLS**。
 5. **最大库**：`market_prices.db` + `mooket_products.db` 合计约 1GB —— 仍是写入热点。
+
+## ⛔ 归档禁写表（ADR-057 D1，2026-12-31）
+
+| 表 | 库 | 状态 | 说明 |
+| --- | --- | --- | --- |
+| `quant_backtests` | `app/unified.db` | **禁写（保留空表）** | 回测写入的唯一落点是 `backtest_history`；本表是 A6 归档后的空表，迁移里有 6 个索引 + 2 个外键引用它，故保留。DDD 仓储的写方法已物理封死（抛 `NotImplementedError`），`db_layout_check` 第 5 条「禁写表保持 0 行」防夹具再生。 |
