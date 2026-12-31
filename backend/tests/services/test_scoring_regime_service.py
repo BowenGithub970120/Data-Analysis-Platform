@@ -18,14 +18,14 @@ import pytest
 
 
 class TestScoringService:
-    """Tests for backend.src.apps.backtest.infrastructure.scoring_service.ScoringService."""
+    """Tests for backend.src.apps.backtest.application.scoring_port.ScoringService."""
 
     @pytest.fixture()
     def svc(self):
-        with patch("backend.src.apps.backtest.infrastructure.scoring_service.StrategyScoringService") as MockScorer:
+        with patch("backend.src.apps.backtest.application.scoring_port.StrategyScoringService") as MockScorer:
             MockScorer.return_value.score_result.return_value = {"score": 0.85}
             MockScorer.return_value.rank_results.return_value = [{"rank": 1}]
-            from backend.src.apps.backtest.infrastructure.scoring_service import ScoringService
+            from backend.src.apps.backtest.application.scoring_port import ScoringService
 
             service = ScoringService()
             return service, MockScorer
@@ -33,7 +33,7 @@ class TestScoringService:
     @pytest.mark.asyncio
     async def test_score_result_success(self, svc):
         service, _ = svc
-        with patch("backend.src.apps.backtest.infrastructure.scoring_service._scoring_service") as mock_global:
+        with patch("backend.src.apps.backtest.application.scoring_port._scoring_service") as mock_global:
             mock_global.score_result.return_value = {"score": 0.9}
             result = await service.score_result("u1", {"backtestResult": {"sharpe": 1.5}})
         assert result["code"] == 0
@@ -52,7 +52,7 @@ class TestScoringService:
     @pytest.mark.asyncio
     async def test_score_result_exception_returns_error(self, svc):
         service, _ = svc
-        with patch("backend.src.apps.backtest.infrastructure.scoring_service._scoring_service") as mock_global:
+        with patch("backend.src.apps.backtest.application.scoring_port._scoring_service") as mock_global:
             mock_global.score_result.side_effect = ValueError("bad input")
             result = await service.score_result("u1", {})
         assert result["code"] == 1
@@ -61,7 +61,7 @@ class TestScoringService:
     @pytest.mark.asyncio
     async def test_rank_results_success(self, svc):
         service, _ = svc
-        with patch("backend.src.apps.backtest.infrastructure.scoring_service._scoring_service") as mock_global:
+        with patch("backend.src.apps.backtest.application.scoring_port._scoring_service") as mock_global:
             mock_global.rank_results.return_value = [{"rank": 1}, {"rank": 2}]
             result = await service.rank_results("u1", {"items": [{}, {}]})
         assert result["code"] == 0
@@ -70,7 +70,7 @@ class TestScoringService:
     @pytest.mark.asyncio
     async def test_rank_results_empty_items(self, svc):
         service, _ = svc
-        with patch("backend.src.apps.backtest.infrastructure.scoring_service._scoring_service") as mock_global:
+        with patch("backend.src.apps.backtest.application.scoring_port._scoring_service") as mock_global:
             mock_global.rank_results.return_value = []
             result = await service.rank_results("u1", {})
         assert result["code"] == 0
@@ -79,7 +79,7 @@ class TestScoringService:
     @pytest.mark.asyncio
     async def test_rank_results_exception(self, svc):
         service, _ = svc
-        with patch("backend.src.apps.backtest.infrastructure.scoring_service._scoring_service") as mock_global:
+        with patch("backend.src.apps.backtest.application.scoring_port._scoring_service") as mock_global:
             mock_global.rank_results.side_effect = RuntimeError("crash")
             result = await service.rank_results("u1", {"items": []})
         assert result["code"] == 1

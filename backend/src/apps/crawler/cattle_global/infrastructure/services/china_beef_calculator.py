@@ -120,7 +120,7 @@ def calculate_year(
 ) -> YearCalculated:
     """计算单个年度的所有派生值"""
     # 从 config 读取逐年理论淘汰比率（延迟导入避免循环依赖）
-    from backend.src.apps.crawler.cattle_global.infrastructure.services.china_industry_config import (
+    from backend.src.apps.crawler.cattle_global.infrastructure.services.china_beef_config import (
         THEORETICAL_CULL_RATES,
     )
 

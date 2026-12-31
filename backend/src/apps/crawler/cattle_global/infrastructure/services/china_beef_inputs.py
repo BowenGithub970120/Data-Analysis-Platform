@@ -555,7 +555,7 @@ def apply_forecast_growth(
     Returns:
         dict[str, YearInput]: 更新后的混合数据源（原地修改 + 返回引用）
     """
-    from backend.src.apps.crawler.cattle_global.infrastructure.services.china_industry_config import (
+    from backend.src.apps.crawler.cattle_global.infrastructure.services.china_beef_config import (
         FORECAST_GROWTH_RATES,
     )
 
@@ -783,7 +783,7 @@ def get_inputs_with_usda_overrides() -> dict[str, YearInput]:
     # ── Phase 2.5: 胴体重覆盖（从可配置参数 CARCASS_WEIGHTS） ──
     # CARCASS_WEIGHTS 对所有年份提供逐年手动值，
     # 覆盖 BASE_INPUTS 硬编码和 USDA 数据中可能存在的胴体重。
-    from backend.src.apps.crawler.cattle_global.infrastructure.services.china_industry_config import (
+    from backend.src.apps.crawler.cattle_global.infrastructure.services.china_beef_config import (
         CARCASS_WEIGHTS,
     )
 
@@ -840,7 +840,7 @@ def get_inputs_with_usda_overrides() -> dict[str, YearInput]:
     last_forecast: str = forecast_years[-1]  # "2029"
     if last_forecast in hybrid:
         last_inp = hybrid[last_forecast]
-        from backend.src.apps.crawler.cattle_global.infrastructure.services.china_industry_config import (
+        from backend.src.apps.crawler.cattle_global.infrastructure.services.china_beef_config import (
             FORECAST_GROWTH_RATES,
         )
 

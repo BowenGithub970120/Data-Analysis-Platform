@@ -1,29 +1,34 @@
-// 利润分析模块公共样式
+// 利润分析模块公共样式（步骤表单 / 预览区块共用，保持与系统其它菜单一致的克制风格）
 
-// 表单区块样式
+// 表单区块：中性卡片，仅一层细边线，不使用侧边色条与渐变底色
 .form-section {
-  padding: 20px;
-  margin-bottom: 24px;
-  background: var(--el-fill-color-light);
-  border-left: 4px solid var(--el-color-primary);
+  padding: 18px 20px 4px;
+  margin-bottom: 14px;
+  background: var(--default-box-color);
+  border: 1px solid var(--default-border);
   border-radius: 8px;
+
+  // 数字输入框默认居中，与其它表单控件不一致，统一左对齐
+  :deep(.el-input-number .el-input__inner) {
+    text-align: left;
+  }
 }
 
-// 区块标题样式
+// 区块标题：小字号 + 中性图标 + 细分隔线
 .section-title {
   display: flex;
-  gap: 8px;
+  gap: 6px;
   align-items: center;
-  padding-bottom: 12px;
+  padding-bottom: 10px;
   margin-bottom: 16px;
-  font-size: 16px;
+  font-size: 13.5px;
   font-weight: 600;
-  color: var(--el-text-color-primary);
-  border-bottom: 2px solid var(--el-border-color);
+  color: var(--art-gray-900);
+  border-bottom: 1px solid var(--default-border);
 
   i {
-    font-size: 20px;
-    color: var(--el-color-primary);
+    font-size: 14px;
+    color: var(--art-gray-400);
   }
 }
 
@@ -32,13 +37,14 @@
   display: flex;
   gap: 4px;
   align-items: center;
-  margin-top: 4px;
-  font-size: 12px;
-  color: var(--el-text-color-secondary);
+  margin-top: 6px;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--art-gray-500);
 
   i {
-    font-size: 14px;
-    color: var(--el-color-info);
+    font-size: 12px;
+    color: var(--art-gray-400);
   }
 }
 

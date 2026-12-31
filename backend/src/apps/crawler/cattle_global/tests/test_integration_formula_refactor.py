@@ -38,7 +38,7 @@ from backend.src.apps.crawler.cattle_global.infrastructure.services.china_beef_c
 from backend.src.apps.crawler.cattle_global.infrastructure.services.china_beef_inputs import (
     get_inputs_with_usda_overrides,
 )
-from backend.src.apps.crawler.cattle_global.infrastructure.services.china_industry_config import (
+from backend.src.apps.crawler.cattle_global.infrastructure.services.china_beef_config import (
     FORECAST_GROWTH_RATES,
     THEORETICAL_CULL_RATES,
 )

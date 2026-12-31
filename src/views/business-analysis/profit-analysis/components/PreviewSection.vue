@@ -11,287 +11,298 @@
 
   <!-- 预览内容 -->
   <div v-else class="preview-section">
-    <div class="preview-title">
-      <i class="ri-eye-line"></i>
-      <span>数据预览与校验</span>
-    </div>
-
-    <ElAlert
-      v-if="validationErrors.length > 0"
-      type="error"
-      :closable="false"
-      class="validation-alert"
-    >
-      <template #title>
-        <div class="alert-title">请完善以下必填项：</div>
-      </template>
-      <ul class="error-list">
+    <!-- 校验状态条：一行紧凑提示，替代整块告警卡片 -->
+    <div class="status-bar" :class="validationErrors.length > 0 ? 'is-warn' : 'is-ok'">
+      <div class="status-line">
+        <i
+          :class="validationErrors.length > 0 ? 'ri-error-warning-line' : 'ri-checkbox-circle-line'"
+        ></i>
+        <span>{{
+          validationErrors.length > 0
+            ? '待完善 ' + validationErrors.length + ' 项必填'
+            : '全部必填项已完善'
+        }}</span>
+      </div>
+      <ul v-if="validationErrors.length > 0" class="status-list">
         <li v-for="(error, index) in validationErrors" :key="index">{{ error }}</li>
       </ul>
-    </ElAlert>
+    </div>
 
     <!-- 录入字段 -->
-    <div class="preview-section-title">
-      <i class="ri-edit-line"></i>
-      <span>录入字段</span>
-    </div>
-    <div class="preview-grid">
-      <div class="preview-card">
-        <div class="card-title">基础信息</div>
-        <div class="card-content">
-          <div class="info-row"
-            ><span>厂号：</span><strong>{{ form.goods.factoryNumber || '-' }}</strong></div
-          >
-          <div class="info-row"
-            ><span>品类：</span><strong>{{ form.goods.category || '-' }}</strong></div
-          >
-          <div class="info-row"
-            ><span>来源国家：</span><strong>{{ form.supplier.country || '-' }}</strong></div
-          >
-          <div class="info-row"
-            ><span>预计到港日期：</span
-            ><strong>{{ formatDate(form.goods.arrivalDate) }}</strong></div
-          >
-          <div class="info-row"
-            ><span>合同重量：</span
-            ><strong>{{ form.purchase.contractWeight || '-' }} 吨</strong></div
-          >
-          <div class="info-row"
-            ><span>入库日期：</span><strong>{{ formatDate(form.goods.warehouseDate) }}</strong></div
-          >
-          <div class="info-row"
-            ><span>结算日期：</span><strong>{{ formatDate(form.settlement.date) }}</strong></div
-          >
-          <div class="info-row"
-            ><span>资金考核费率：</span
-            ><strong>{{ form.settlement.fundAssessmentRate || '-' }}%</strong></div
-          >
-          <div v-if="form.customs?.clearanceFee" class="info-row"
-            ><span>清关费：</span><strong>{{ form.customs.clearanceFee }} 元</strong></div
-          >
-        </div>
+    <section class="preview-group">
+      <div class="group-head">
+        <span class="group-title"><i class="ri-edit-line"></i>录入字段</span>
+        <span class="group-desc">核对各步骤已填写的数据</span>
       </div>
+      <div class="preview-grid">
+        <div class="preview-card">
+          <div class="card-title"><i class="ri-information-line"></i>基础信息</div>
+          <div class="info-row">
+            <span class="info-label">厂号</span>
+            <strong class="info-value">{{ form.goods.factoryNumber || '-' }}</strong>
+          </div>
+          <div class="info-row">
+            <span class="info-label">品类</span>
+            <strong class="info-value">{{ form.goods.category || '-' }}</strong>
+          </div>
+          <div class="info-row">
+            <span class="info-label">来源国家</span>
+            <strong class="info-value">{{ form.supplier.country || '-' }}</strong>
+          </div>
+          <div class="info-row">
+            <span class="info-label">预计到港日期</span>
+            <strong class="info-value">{{ formatDate(form.goods.arrivalDate) }}</strong>
+          </div>
+          <div class="info-row">
+            <span class="info-label">合同重量</span>
+            <strong class="info-value">{{ form.purchase.contractWeight || '-' }} 吨</strong>
+          </div>
+          <div class="info-row">
+            <span class="info-label">入库日期</span>
+            <strong class="info-value">{{ formatDate(form.goods.warehouseDate) }}</strong>
+          </div>
+          <div class="info-row">
+            <span class="info-label">结算日期</span>
+            <strong class="info-value">{{ formatDate(form.settlement.date) }}</strong>
+          </div>
+          <div class="info-row">
+            <span class="info-label">资金考核费率</span>
+            <strong class="info-value">{{ form.settlement.fundAssessmentRate || '-' }}%</strong>
+          </div>
+          <div v-if="form.customs?.clearanceFee" class="info-row">
+            <span class="info-label">清关费</span>
+            <strong class="info-value">{{ form.customs.clearanceFee }} 元</strong>
+          </div>
+        </div>
 
-      <div class="preview-card">
-        <div class="card-title">采购成本</div>
-        <div class="card-content">
-          <div class="info-row"
-            ><span>采购单价：</span><strong>{{ form.purchase.unitPrice || '-' }} 外币</strong></div
-          >
-          <div class="info-row"
-            ><span>合同金额：</span><strong>{{ calculateContractAmount() }} 外币</strong></div
-          >
-          <div class="info-row"
-            ><span>付款环节：</span><strong>{{ form.payments.length }} 次</strong></div
-          >
-          <div class="info-row"
-            ><span>付款比例：</span
-            ><strong :class="{ 'text-danger': remainingRatio !== 0 }"
+        <div class="preview-card">
+          <div class="card-title"><i class="ri-shopping-cart-line"></i>采购成本</div>
+          <div class="info-row">
+            <span class="info-label">采购单价</span>
+            <strong class="info-value">{{ form.purchase.unitPrice || '-' }} 外币</strong>
+          </div>
+          <div class="info-row">
+            <span class="info-label">合同金额</span>
+            <strong class="info-value">{{ calculateContractAmount() }} 外币</strong>
+          </div>
+          <div class="info-row">
+            <span class="info-label">付款环节</span>
+            <strong class="info-value">{{ form.payments.length }} 次</strong>
+          </div>
+          <div class="info-row">
+            <span class="info-label">付款比例</span>
+            <strong class="info-value" :class="{ 'text-danger': remainingRatio !== 0 }"
               >{{ 100 - remainingRatio }}%</strong
-            ></div
-          >
-        </div>
-      </div>
-
-      <div class="preview-card">
-        <div class="card-title">付款明细</div>
-        <div class="card-content">
-          <div v-for="(payment, index) in form.payments" :key="index" class="payment-item">
-            <div class="payment-header">第 {{ index + 1 }} 次付款</div>
-            <div class="info-row"
-              ><span>时间：</span><strong>{{ formatDate(payment.time) }}</strong></div
-            >
-            <div class="info-row"
-              ><span>比例：</span><strong>{{ payment.ratio || '-' }}%</strong></div
-            >
-            <div class="info-row"
-              ><span>汇率：</span><strong>{{ payment.exchangeRate || '-' }}</strong></div
-            >
-            <div class="info-row"
-              ><span>使用优惠汇率：</span
-              ><strong>{{ payment.useDiscountSpread ? '是' : '否' }}</strong></div
-            >
-            <div class="info-row"
-              ><span>银行：</span><strong>{{ payment.bank || '-' }}</strong></div
-            >
-            <div class="info-row"
-              ><span>手续费是否支付：</span
-              ><strong>{{ payment.handlingFeePaid === false ? '否' : '是' }}</strong></div
-            >
-            <div class="info-row"
-              ><span>电报费是否支付：</span
-              ><strong>{{ payment.telegramFeePaid === false ? '否' : '是' }}</strong></div
-            >
-            <div v-if="payment.otherFees" class="info-row"
-              ><span>其他手续费：</span><strong>{{ payment.otherFees }} 元</strong></div
             >
           </div>
         </div>
-      </div>
 
-      <div class="preview-card">
-        <div class="card-title">税款与仓储</div>
-        <div class="card-content">
-          <div class="info-row"
-            ><span>税款支付日期：</span><strong>{{ formatDate(form.tax.paymentDate) }}</strong></div
-          >
-          <div v-if="form.tax.stampPurchasePaid" class="info-row"
-            ><span>印花税(采购)：</span><strong class="text-success">将参与计算</strong></div
-          >
-          <div v-if="form.tax.stampSalesPaid" class="info-row"
-            ><span>印花税(销售)：</span><strong class="text-success">将参与计算</strong></div
-          >
-          <div class="info-row"
-            ><span>仓储单价：</span
-            ><strong>{{ form.warehouse.unitPrice || '-' }} 元/吨/天</strong></div
-          >
-          <div class="info-row"
-            ><span>出入库费：</span><strong>{{ form.warehouse.inOutFee || '-' }} 元/吨</strong></div
-          >
+        <div class="preview-card">
+          <div class="card-title"><i class="ri-bank-card-line"></i>付款明细</div>
+          <div v-for="(payment, index) in form.payments" :key="index" class="detail-group">
+            <div class="detail-title">第 {{ index + 1 }} 次付款</div>
+            <div class="info-row">
+              <span class="info-label">时间</span>
+              <strong class="info-value">{{ formatDate(payment.time) }}</strong>
+            </div>
+            <div class="info-row">
+              <span class="info-label">比例</span>
+              <strong class="info-value">{{ payment.ratio || '-' }}%</strong>
+            </div>
+            <div class="info-row">
+              <span class="info-label">汇率</span>
+              <strong class="info-value">{{ payment.exchangeRate || '-' }}</strong>
+            </div>
+            <div class="info-row">
+              <span class="info-label">使用优惠汇率</span>
+              <strong class="info-value">{{ payment.useDiscountSpread ? '是' : '否' }}</strong>
+            </div>
+            <div class="info-row">
+              <span class="info-label">银行</span>
+              <strong class="info-value">{{ payment.bank || '-' }}</strong>
+            </div>
+            <div class="info-row">
+              <span class="info-label">手续费是否支付</span>
+              <strong class="info-value">{{
+                payment.handlingFeePaid === false ? '否' : '是'
+              }}</strong>
+            </div>
+            <div class="info-row">
+              <span class="info-label">电报费是否支付</span>
+              <strong class="info-value">{{
+                payment.telegramFeePaid === false ? '否' : '是'
+              }}</strong>
+            </div>
+            <div v-if="payment.otherFees" class="info-row">
+              <span class="info-label">其他手续费</span>
+              <strong class="info-value">{{ payment.otherFees }} 元</strong>
+            </div>
+          </div>
         </div>
-      </div>
 
-      <div class="preview-card">
-        <div class="card-title">销售信息</div>
-        <div class="card-content">
-          <div class="info-row"
-            ><span>业务模式：</span
-            ><strong>{{ form.sales.businessMode === 'self' ? '自营' : '代理' }}</strong></div
-          >
-          <div v-if="form.sales.businessMode === 'self'" class="info-row"
-            ><span>销售单价：</span><strong>{{ form.sales.unitPrice || '-' }} RMB/吨</strong></div
-          >
-          <div class="info-row"
-            ><span>销售品类：</span
-            ><strong>{{ form.sales.category || form.goods.category || '-' }}</strong></div
-          >
-          <div class="info-row"
-            ><span>收款环节：</span><strong>{{ form.sales.receipts.length }} 次</strong></div
-          >
+        <div class="preview-card">
+          <div class="card-title"><i class="ri-percent-line"></i>税款与仓储</div>
           <div class="info-row">
-            <span>收款比例合计：</span>
-            <strong :class="{ 'text-warning': remainingReceiptRatio !== 0 }"
+            <span class="info-label">税款支付日期</span>
+            <strong class="info-value">{{ formatDate(form.tax.paymentDate) }}</strong>
+          </div>
+          <div v-if="form.tax.stampPurchasePaid" class="info-row">
+            <span class="info-label">印花税(采购)</span>
+            <strong class="info-value text-success">将参与计算</strong>
+          </div>
+          <div v-if="form.tax.stampSalesPaid" class="info-row">
+            <span class="info-label">印花税(销售)</span>
+            <strong class="info-value text-success">将参与计算</strong>
+          </div>
+          <div class="info-row">
+            <span class="info-label">仓储单价</span>
+            <strong class="info-value">{{ form.warehouse.unitPrice || '-' }} 元/吨/天</strong>
+          </div>
+          <div class="info-row">
+            <span class="info-label">出入库费</span>
+            <strong class="info-value">{{ form.warehouse.inOutFee || '-' }} 元/吨</strong>
+          </div>
+        </div>
+
+        <div class="preview-card">
+          <div class="card-title"><i class="ri-store-2-line"></i>销售信息</div>
+          <div class="info-row">
+            <span class="info-label">业务模式</span>
+            <strong class="info-value">{{
+              form.sales.businessMode === 'self' ? '自营' : '代理'
+            }}</strong>
+          </div>
+          <div v-if="form.sales.businessMode === 'self'" class="info-row">
+            <span class="info-label">销售单价</span>
+            <strong class="info-value">{{ form.sales.unitPrice || '-' }} RMB/吨</strong>
+          </div>
+          <div class="info-row">
+            <span class="info-label">销售品类</span>
+            <strong class="info-value">{{
+              form.sales.category || form.goods.category || '-'
+            }}</strong>
+          </div>
+          <div class="info-row">
+            <span class="info-label">收款环节</span>
+            <strong class="info-value">{{ form.sales.receipts.length }} 次</strong>
+          </div>
+          <div class="info-row">
+            <span class="info-label">收款比例合计</span>
+            <strong class="info-value" :class="{ 'text-warning': remainingReceiptRatio !== 0 }"
               >{{ 100 - remainingReceiptRatio }}%</strong
             >
           </div>
           <div v-if="remainingReceiptRatio !== 0" class="info-row">
-            <span class="text-info">提示：</span>
-            <span class="text-info">收款比例不强制要求100%</span>
+            <span class="info-label">提示</span>
+            <span class="info-value text-info">收款比例不强制要求100%</span>
           </div>
         </div>
-      </div>
 
-      <div class="preview-card">
-        <div class="card-title">收款明细</div>
-        <div class="card-content">
-          <div v-for="(receipt, index) in form.sales.receipts" :key="index" class="payment-item">
-            <div class="payment-header">第 {{ index + 1 }} 次收款</div>
-            <div class="info-row"
-              ><span>比例：</span><strong>{{ receipt.depositRatio || '-' }}%</strong></div
-            >
-            <div class="info-row"
-              ><span>汇率：</span><strong>{{ receipt.depositExchangeRate || '-' }}</strong></div
-            >
-            <div class="info-row"
-              ><span>日期：</span><strong>{{ formatDate(receipt.depositDate) }}</strong></div
-            >
-            <div v-if="receipt.depositBank" class="info-row"
-              ><span>银行：</span><strong>{{ receipt.depositBank }}</strong></div
-            >
+        <div class="preview-card">
+          <div class="card-title"><i class="ri-wallet-3-line"></i>收款明细</div>
+          <div v-for="(receipt, index) in form.sales.receipts" :key="index" class="detail-group">
+            <div class="detail-title">第 {{ index + 1 }} 次收款</div>
+            <div class="info-row">
+              <span class="info-label">比例</span>
+              <strong class="info-value">{{ receipt.depositRatio || '-' }}%</strong>
+            </div>
+            <div class="info-row">
+              <span class="info-label">汇率</span>
+              <strong class="info-value">{{ receipt.depositExchangeRate || '-' }}</strong>
+            </div>
+            <div class="info-row">
+              <span class="info-label">日期</span>
+              <strong class="info-value">{{ formatDate(receipt.depositDate) }}</strong>
+            </div>
+            <div v-if="receipt.depositBank" class="info-row">
+              <span class="info-label">银行</span>
+              <strong class="info-value">{{ receipt.depositBank }}</strong>
+            </div>
           </div>
         </div>
       </div>
-    </div>
+    </section>
 
     <!-- 匹配字段 -->
-    <div class="preview-section-title matched-section">
-      <i class="ri-database-2-line"></i>
-      <span>数据库匹配字段</span>
-      <ElTag type="info" size="small">自动获取</ElTag>
-    </div>
-    <div class="preview-grid">
-      <div class="preview-card matched-card">
-        <div class="card-title">税率信息</div>
-        <div class="card-content">
+    <section class="preview-group">
+      <div class="group-head">
+        <span class="group-title"><i class="ri-database-2-line"></i>数据库匹配字段</span>
+        <span class="group-desc"
+          >按国别、品类等条件自动匹配<ElTag type="info" size="small">自动获取</ElTag></span
+        >
+      </div>
+      <div class="preview-grid">
+        <div class="preview-card">
+          <div class="card-title"><i class="ri-percent-line"></i>税率信息</div>
           <div class="info-row">
-            <span>关税率：</span>
-            <strong class="matched-value">{{
+            <span class="info-label">关税率</span>
+            <strong class="info-value">{{
               matchedData.tariffRate ? (matchedData.tariffRate * 100).toFixed(2) + '%' : '加载中...'
             }}</strong>
           </div>
           <div class="info-row">
-            <span>增值税率：</span>
-            <strong class="matched-value">{{
+            <span class="info-label">增值税率</span>
+            <strong class="info-value">{{
               matchedData.vatRate ? (matchedData.vatRate * 100).toFixed(2) + '%' : '加载中...'
             }}</strong>
           </div>
           <div class="info-row">
-            <span>匹配依据：</span>
-            <span class="match-source"
-              >{{ form.supplier.country }} + {{ form.goods.category }}</span
-            >
+            <span class="info-label">匹配依据</span>
+            <span class="info-note">{{ form.supplier.country }} + {{ form.goods.category }}</span>
           </div>
         </div>
-      </div>
 
-      <div class="preview-card matched-card">
-        <div class="card-title">销售税率</div>
-        <div class="card-content">
+        <div class="preview-card">
+          <div class="card-title"><i class="ri-percent-line"></i>销售税率</div>
           <div class="info-row">
-            <span>销售税率：</span>
-            <strong class="matched-value">{{
+            <span class="info-label">销售税率</span>
+            <strong class="info-value">{{
               matchedData.salesVatRate
                 ? (matchedData.salesVatRate * 100).toFixed(2) + '%'
                 : '加载中...'
             }}</strong>
           </div>
           <div class="info-row">
-            <span>匹配依据：</span>
-            <span class="match-source">{{ form.sales.category || form.goods.category }}</span>
+            <span class="info-label">匹配依据</span>
+            <span class="info-note">{{ form.sales.category || form.goods.category }}</span>
           </div>
         </div>
-      </div>
 
-      <div class="preview-card matched-card">
-        <div class="card-title">付款汇总</div>
-        <div class="card-content">
+        <div class="preview-card">
+          <div class="card-title"><i class="ri-calculator-line"></i>付款汇总</div>
           <div class="info-row">
-            <span>付款金额（RMB）：</span>
-            <strong class="matched-value">{{ calculateTotalPaymentAmount() }} 元</strong>
+            <span class="info-label">付款金额（RMB）</span>
+            <strong class="info-value">{{ calculateTotalPaymentAmount() }} 元</strong>
           </div>
           <div class="info-row">
-            <span>资金考核费率（年化%）：</span>
-            <strong class="matched-value">{{ form.settlement.fundAssessmentRate || 0 }}%</strong>
+            <span class="info-label">资金考核费率（年化%）</span>
+            <strong class="info-value">{{ form.settlement.fundAssessmentRate || 0 }}%</strong>
           </div>
           <div class="info-row">
-            <span>手续费合计：</span>
-            <strong class="matched-value">{{ calculateTotalHandlingFee() }} 元</strong>
+            <span class="info-label">手续费合计</span>
+            <strong class="info-value">{{ calculateTotalHandlingFee() }} 元</strong>
           </div>
           <div class="info-row">
-            <span>电报费合计：</span>
-            <strong class="matched-value">{{ calculateTotalTelegramFee() }} 元</strong>
+            <span class="info-label">电报费合计</span>
+            <strong class="info-value">{{ calculateTotalTelegramFee() }} 元</strong>
           </div>
           <div class="info-row">
-            <span>其他手续费合计：</span>
-            <strong>{{ calculateTotalOtherFees() }} 元</strong>
+            <span class="info-label">其他手续费合计</span>
+            <strong class="info-value">{{ calculateTotalOtherFees() }} 元</strong>
           </div>
         </div>
       </div>
+    </section>
+
+    <!-- 匹配异常提示：与状态条同一套警告条样式 -->
+    <div v-if="matchedDataError" class="status-bar is-warn">
+      <div class="status-line">
+        <i class="ri-error-warning-line"></i>
+        <span>匹配数据获取异常</span>
+      </div>
+      <div class="status-desc">{{ matchedDataError }}</div>
+      <div class="status-desc">将使用默认值进行计算，可能影响结果准确性。</div>
     </div>
-
-    <ElAlert
-      v-if="matchedDataError"
-      type="warning"
-      :closable="false"
-      class="validation-alert"
-      style="margin-top: 20px"
-    >
-      <template #title>
-        <div class="alert-title">⚠️ 匹配数据获取异常</div>
-      </template>
-      <div>{{ matchedDataError }}</div>
-      <div style="margin-top: 8px; font-size: 12px">将使用默认值进行计算，可能影响结果准确性。</div>
-    </ElAlert>
   </div>
 </template>
 
@@ -379,23 +390,23 @@
 
 <style scoped lang="scss">
   .loading-matched-data {
-    padding: 40px;
+    padding: 32px 24px;
     text-align: center;
-    background: var(--el-fill-color-light);
-    border-radius: 12px;
+    background: var(--default-box-color);
+    border: 1px solid var(--default-border);
+    border-radius: 8px;
 
     .loading-text {
       display: flex;
-      gap: 8px;
+      gap: 6px;
       align-items: center;
       justify-content: center;
-      margin-top: 20px;
-      font-size: 15px;
-      font-weight: 500;
-      color: var(--el-color-primary);
+      margin-top: 16px;
+      font-size: 12.5px;
+      color: var(--art-gray-500);
 
       i {
-        font-size: 20px;
+        font-size: 14px;
       }
     }
   }
@@ -414,196 +425,199 @@
     }
   }
 
+  /* 预览区：只做纵向排布，视觉重量交给卡片本身 */
   .preview-section {
-    padding: 24px;
-    background: var(--el-fill-color-light);
-    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
   }
 
-  .preview-title {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-    margin-bottom: 20px;
-    font-size: 18px;
-    font-weight: 600;
-    color: var(--el-text-color-primary);
+  /* 状态条：一行紧凑提示，替代原来的大色块告警 */
+  .status-bar {
+    padding: 10px 14px;
+    font-size: 13px;
+    border: 1px solid var(--default-border);
+    border-radius: 8px;
 
-    i {
-      font-size: 24px;
-      color: var(--el-color-primary);
-    }
-  }
+    &.is-ok {
+      background: color-mix(in oklch, var(--state-success) 8%, transparent);
+      border-color: color-mix(in oklch, var(--state-success) 22%, transparent);
 
-  .preview-section-title {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-    padding-bottom: 8px;
-    margin: 24px 0 16px;
-    font-size: 16px;
-    font-weight: 600;
-    color: var(--el-text-color-primary);
-    border-bottom: 2px solid var(--el-border-color);
-
-    i {
-      font-size: 20px;
-      color: var(--el-color-primary);
+      .status-line {
+        color: var(--state-success);
+      }
     }
 
-    &.matched-section {
-      i {
-        color: var(--el-color-success);
+    &.is-warn {
+      background: color-mix(in oklch, var(--state-warning) 9%, transparent);
+      border-color: color-mix(in oklch, var(--state-warning) 24%, transparent);
+
+      .status-line {
+        color: var(--state-warning);
       }
     }
   }
 
-  .validation-alert {
-    margin-bottom: 20px;
+  .status-line {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    font-weight: 500;
 
-    .alert-title {
-      margin-bottom: 8px;
-      font-weight: 600;
+    i {
+      font-size: 14px;
     }
+  }
 
-    .error-list {
-      padding-left: 20px;
-      margin: 0;
+  .status-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 16px;
+    padding-left: 22px;
+    margin: 6px 0 0;
+    font-size: 12px;
+    line-height: 1.9;
+    color: var(--state-warning);
+  }
 
-      li {
-        margin: 4px 0;
-      }
+  .status-desc {
+    margin-top: 4px;
+    font-size: 12px;
+    line-height: 1.7;
+    color: var(--art-gray-600);
+  }
+
+  /* 分组标题行 */
+  .group-head {
+    display: flex;
+    gap: 10px;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+
+  .group-title {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--art-gray-900);
+
+    i {
+      font-size: 14px;
+      color: var(--art-gray-400);
     }
+  }
+
+  .group-desc {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    font-size: 11.5px;
+    color: var(--art-gray-500);
   }
 
   .preview-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-    gap: 16px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
   }
 
+  /* 卡片：沿用 .form-section 的白底 + 单层细边线语言，无阴影无侧色条 */
   .preview-card {
-    padding: 20px;
-    background: var(--el-bg-color);
+    padding: 14px 16px;
+    background: var(--default-box-color);
+    border: 1px solid var(--default-border);
     border-radius: 8px;
-    box-shadow: var(--shadow-sm);
-    transition: all 0.3s ease;
+  }
 
-    &:hover {
-      box-shadow: var(--shadow-md);
-      transform: translateY(-2px);
-    }
+  .card-title {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    padding-bottom: 8px;
+    margin-bottom: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--art-gray-900);
+    border-bottom: 1px solid var(--default-border);
 
-    &.matched-card {
-      background: linear-gradient(135deg, var(--art-color) 0%, var(--art-gray-100) 100%);
-      border-left: 4px solid var(--el-color-success);
-    }
-
-    .card-title {
-      padding-bottom: 12px;
-      margin-bottom: 16px;
-      font-size: 16px;
-      font-weight: 600;
-      color: var(--el-color-primary);
-      border-bottom: 2px solid var(--el-border-color);
-    }
-
-    .card-content {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .info-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
+    i {
       font-size: 14px;
-
-      span {
-        color: var(--el-text-color-secondary);
-      }
-
-      strong {
-        font-weight: 600;
-        color: var(--el-text-color-primary);
-
-        &.matched-value {
-          font-weight: 700;
-          color: var(--el-color-success);
-        }
-
-        &.calculated-value {
-          font-weight: 700;
-          color: var(--el-color-warning);
-        }
-      }
-
-      .match-source {
-        font-size: 12px;
-        font-style: italic;
-        color: var(--el-color-info);
-      }
-
-      &.total-row {
-        padding-top: 8px;
-        margin-top: 8px;
-        font-weight: 600;
-        border-top: 1px dashed var(--el-border-color);
-
-        span {
-          font-weight: 600;
-          color: var(--el-text-color-primary);
-        }
-
-        strong {
-          font-size: 15px;
-          color: var(--el-color-primary);
-        }
-      }
+      color: var(--art-gray-400);
     }
+  }
 
-    .payment-item {
-      padding: 12px;
-      margin-bottom: 8px;
-      background: var(--el-fill-color-lighter);
-      border-radius: 6px;
+  /* 键值行：两端对齐，数字等宽右对齐，行间不加分隔线 */
+  .info-row {
+    display: flex;
+    gap: 12px;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 4px 0;
+    font-size: 12.5px;
+  }
 
-      &:last-child {
-        margin-bottom: 0;
-      }
+  .info-label {
+    flex: 0 0 auto;
+    color: var(--art-gray-500);
+  }
 
-      .payment-header {
-        padding-bottom: 6px;
-        margin-bottom: 8px;
-        font-weight: 600;
-        color: var(--el-color-primary);
-        border-bottom: 1px dashed var(--el-border-color);
-      }
-    }
+  .info-value {
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: var(--art-gray-900);
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+
+  .info-note {
+    font-size: 11.5px;
+    color: var(--art-gray-500);
+    text-align: right;
+  }
+
+  /* 明细：小号分组标题 + 上方虚线，替代原来的嵌套色块 */
+  .detail-group + .detail-group {
+    margin-top: 2px;
+  }
+
+  .detail-title {
+    padding-top: 10px;
+    margin-bottom: 2px;
+    font-size: 12px;
+    color: var(--art-gray-500);
+    border-top: 1px dashed var(--default-border);
   }
 
   .text-danger {
-    color: var(--el-color-danger) !important;
+    color: var(--state-error);
   }
 
   .text-warning {
-    color: var(--el-color-warning) !important;
-  }
-
-  .text-info {
-    font-size: 13px;
-    color: var(--el-color-info) !important;
+    color: var(--state-warning);
   }
 
   .text-success {
-    font-weight: 600;
-    color: var(--el-color-success) !important;
+    color: var(--state-success);
   }
 
-  @media (max-width: ($breakpoint-md - 1px)) {
+  .text-info {
+    font-size: 11.5px;
+    color: var(--art-gray-500);
+  }
+
+  @media (width < 1200px) {
     .preview-grid {
-      grid-template-columns: 1fr;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (width < 768px) {
+    .preview-grid,
+    .status-list {
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 </style>

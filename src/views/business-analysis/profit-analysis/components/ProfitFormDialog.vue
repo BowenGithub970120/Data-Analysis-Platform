@@ -595,13 +595,12 @@
 </script>
 
 <style scoped lang="scss">
-  .profit-dialog {
-    :deep(.el-dialog__body) {
-      padding: 0;
-    }
-  }
+  /* 弹窗根节点（.el-dialog）由 Teleport 渲染到 body，不带本组件 scoped 属性，
+     其尺寸与三段式布局统一放在文件末尾的全局样式块中 */
 
   .loading-container {
+    flex: 1;
+    min-width: 0;
     padding: 40px;
     text-align: center;
 
@@ -615,9 +614,11 @@
   /* 三栏骨架：步骤轨 / 内容 / 实时测算 */
   .dialog-body {
     display: grid;
+    flex: 1;
+    grid-template-rows: minmax(0, 1fr);
     grid-template-columns: 196px minmax(0, 1fr) 272px;
-    min-height: 520px;
-    max-height: 72vh;
+    min-height: 0;
+    overflow: hidden;
   }
 
   /* 左栏：竖向步骤轨 */
@@ -625,8 +626,10 @@
     display: flex;
     flex-direction: column;
     gap: 2px;
+    min-height: 0;
     padding: 18px 12px;
     overflow-y: auto;
+    overscroll-behavior: contain;
     background: var(--art-gray-100);
     border-right: 1px solid var(--default-border);
   }
@@ -725,8 +728,10 @@
   /* 中栏：内容区 */
   .pane {
     min-width: 0;
+    min-height: 0;
     padding: 20px 22px 16px;
     overflow-y: auto;
+    overscroll-behavior: contain;
   }
 
   .pane-head {
@@ -783,8 +788,10 @@
     display: flex;
     flex-direction: column;
     gap: 12px;
+    min-height: 0;
     padding: 18px 16px;
     overflow-y: auto;
+    overscroll-behavior: contain;
     background: var(--art-gray-100);
     border-left: 1px solid var(--default-border);
   }
@@ -930,6 +937,39 @@
 
     .estimate-side {
       display: none;
+    }
+  }
+</style>
+<style lang="scss">
+  /* 非 scoped：ElDialog 通过 Teleport 渲染到 body，根节点 .el-dialog 不携带本组件的
+     data-v 属性，因此弹窗自身的定高与三段式布局只能写成全局样式。
+     .profit-dialog 为唯一类名，作用范围仅限本弹窗，不会外溢到其它页面。 */
+  .el-dialog.profit-dialog {
+    display: flex;
+    flex-direction: column;
+    height: 90vh;
+    padding: 0;
+    margin: 5vh auto 0;
+    overflow: hidden;
+
+    .el-dialog__header {
+      flex: none;
+      padding: 16px 48px 16px 20px;
+      margin: 0;
+      border-bottom: 1px solid var(--default-border);
+    }
+
+    .el-dialog__body {
+      display: flex;
+      flex: 1;
+      min-height: 0;
+      padding: 0;
+    }
+
+    .el-dialog__footer {
+      flex: none;
+      padding: 12px 20px;
+      border-top: 1px solid var(--default-border);
     }
   }
 </style>
