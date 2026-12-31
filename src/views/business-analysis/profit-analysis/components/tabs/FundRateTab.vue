@@ -11,6 +11,18 @@
           <span>持有天数</span>
           <b>{{ costTotalDays }} 天</b>
         </div>
+        <div v-if="totalCost" class="fund-hero__stat">
+          <span>资金占用</span>
+          <b>{{ totalCost }}</b>
+        </div>
+        <div v-if="fundRevenue" class="fund-hero__stat">
+          <span>资金收益</span>
+          <b>{{ fundRevenue }}</b>
+        </div>
+        <div v-if="assessmentRate !== null && assessmentRate !== undefined" class="fund-hero__stat">
+          <span>考核费率</span>
+          <b>{{ assessmentRate }}%</b>
+        </div>
         <div class="fund-hero__stat">
           <span>分析区间</span>
           <b>{{ costStartDate }} – {{ costEndDate }}</b>
@@ -21,8 +33,13 @@
     <div class="analysis-verdict" :class="rateTone === 'is-down' ? 'is-warn' : 'is-ok'">
       <i :class="rateTone === 'is-down' ? 'ri-error-warning-line' : 'ri-checkbox-circle-line'"></i>
       <span>
-        资金利润率 <b>{{ currentRate }}%</b>（年化），覆盖 <b>{{ costTotalDays }}</b> 天持有期；区间
-        {{ costStartDate }} – {{ costEndDate }}
+        资金利润率 <b>{{ currentRate }}%</b>（年化），覆盖
+        <b>{{ costTotalDays }}</b> 天持有期<template v-if="rateGap !== null">
+          ，<b
+            >{{ rateGap >= 0 ? '高于' : '低于' }}考核费率
+            {{ Math.abs(rateGap).toFixed(2) }} 个百分点</b
+          ></template
+        >；区间 {{ costStartDate }} – {{ costEndDate }}
       </span>
     </div>
 
@@ -59,7 +76,20 @@
     costTotalDays: number
     currentRate: string
     currentRateClass: string
+    /** 以下为可选展示字段：父级未传时整块不渲染 */
+    totalCost?: string
+    fundRevenue?: string
+    assessmentRate?: number | null
   }>()
+
+  /** 与考核费率的差值：仅做减法用于文案，不参与其它计算 */
+  const rateGap = computed(() => {
+    const rate = Number(_props.currentRate)
+    const base = Number(_props.assessmentRate)
+    if (_props.assessmentRate === null || _props.assessmentRate === undefined) return null
+    if (!Number.isFinite(rate) || !Number.isFinite(base)) return null
+    return rate - base
+  })
 
   /** 正负色：沿用现有 currentRateClass 判定，不新增计算 */
   const rateTone = computed(() => {

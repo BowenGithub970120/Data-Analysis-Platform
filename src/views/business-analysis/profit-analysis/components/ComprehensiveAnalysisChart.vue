@@ -62,6 +62,9 @@
               :cost-total-days="costTotalDays"
               :current-rate="currentRate"
               :current-rate-class="currentRateClass"
+              :total-cost="totalCost"
+              :fund-revenue="fundRevenue"
+              :assessment-rate="fundAssessmentRate"
             />
           </ElTabPane>
 
@@ -191,6 +194,12 @@
   const calculationDateLabel = computed(() => props.businessData?.calculationDateDisplay || '-')
 
   const holdingDaysLabel = computed(() => props.businessData?.holdingPeriodDays || '-')
+
+  /** 资金考核费率：仅从原始表单透出，供 Hero 展示与对照，不参与计算 */
+  const fundAssessmentRate = computed(() => {
+    const rate = props.businessData?._formData?.settlement?.fundAssessmentRate
+    return typeof rate === 'number' ? rate : null
+  })
 
   const businessModeLabel = computed(() => {
     const mode = props.businessData?.businessMode
