@@ -37,6 +37,9 @@ METRICS_EMPTY: dict[str, Any] = {
     "alpha": None,
     "beta": None,
     "information_ratio": None,
+    # positive_day_ratio 是「日收益 > 0 的占比」的明确名字；win_rate 保留为兼容别名，
+    # 它与引擎层的「交易胜率」（盈利笔数 / 总笔数）同名不同义，前端一律用新名字。
+    "positive_day_ratio": None,
     "win_rate": None,
     "avg_win": None,
     "avg_loss": None,
@@ -198,6 +201,7 @@ def compute_perf_stats(
                 "volatility": volatility,
                 "downside_volatility": _safe(downside_volatility),
                 "tail_ratio": _safe(tail_ratio),
+                "positive_day_ratio": _safe((returns > 0).mean()),
                 "win_rate": _safe((returns > 0).mean()),
                 "avg_win": _safe(returns[returns > 0].mean() if (returns > 0).any() else None),
                 "avg_loss": _safe(returns[returns < 0].mean() if (returns < 0).any() else None),
@@ -290,6 +294,7 @@ def _compute_builtin(returns, benchmark_returns, risk_free, periods) -> dict[str
         "alpha": None,
         "beta": None,
         "information_ratio": None,
+        "positive_day_ratio": _safe((r > 0).mean()),
         "win_rate": _safe((r > 0).mean()),
         "avg_win": _safe(r[r > 0].mean() if (r > 0).any() else None),
         "avg_loss": _safe(r[r < 0].mean() if (r < 0).any() else None),

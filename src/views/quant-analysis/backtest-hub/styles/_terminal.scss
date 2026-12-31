@@ -595,3 +595,227 @@
     }
   }
 }
+
+// ── 参数优化面板：V3 终端风收敛（结构/功能不变，只改视觉密度） ──────────
+// 旧样式是玻璃拟态 + 渐变 + 999px 胶囊 + 大圆角 + 大阴影，与结果区四视图
+// 的平面细线风格冲突。此处统一到 --qa-space-* / --radius-* / --qa-font-*。
+.backtest-hub .bh-tab-stack--optimization {
+  gap: var(--qa-space-3);
+
+  .bh-result-section,
+  .bh-opt-panel,
+  .bh-opt-progress,
+  .bh-optimizer-preview,
+  .bh-optimizer-visual,
+  .bh-optimizer-explain,
+  .bh-explain-card,
+  .bh-best-metric,
+  .bh-explain-copy {
+    background: var(--art-gray-100);
+    background-image: none;
+    backdrop-filter: none;
+    border: 1px solid var(--art-gray-300);
+    border-radius: var(--radius-sm);
+    box-shadow: none;
+  }
+
+  .bh-opt-panel,
+  .bh-optimizer-preview,
+  .bh-optimizer-visual,
+  .bh-optimizer-explain,
+  .bh-opt-progress {
+    margin-top: var(--qa-space-3);
+  }
+
+  .bh-result-section__header,
+  .bh-opt-panel__header,
+  .bh-explain-card__head {
+    padding: var(--qa-space-2) var(--qa-space-3);
+    border-bottom: 1px solid var(--art-gray-300);
+  }
+
+  .bh-result-section__title,
+  .bh-opt-panel__title,
+  .bh-explain-card__head h4 {
+    font-size: var(--qa-font-md);
+    font-weight: 600;
+    color: var(--text-main);
+  }
+
+  .bh-opt-panel__desc,
+  .bh-explain-card__head p,
+  .bh-optimizer-card__head p,
+  .bh-sensitivity-row__meta p {
+    font-size: var(--qa-font-xs);
+    color: var(--text-muted);
+    text-transform: none;
+    letter-spacing: 0;
+  }
+
+  .bh-result-meta-tag,
+  .bh-opt-chip,
+  .bh-explain-badge,
+  .bh-best-param-pill,
+  .bh-driver-tag {
+    padding: var(--qa-space-1) var(--qa-space-2);
+    font-size: var(--qa-font-xs);
+    font-weight: 500;
+    color: var(--text-sub);
+    background: color-mix(in srgb, var(--el-color-primary) 8%, transparent);
+    border: 1px solid var(--art-gray-300);
+    border-radius: var(--radius-sm);
+  }
+
+  .bh-driver-tag.is-positive {
+    color: var(--state-error);
+    background: color-mix(in srgb, var(--state-error) 10%, transparent);
+  }
+
+  .bh-driver-tag.is-risk {
+    color: var(--state-warning);
+    background: color-mix(in srgb, var(--state-warning) 12%, transparent);
+  }
+
+  // 参数搜索空间：紧凑卡片，去渐变与阴影
+  .bh-opt-panel__grid {
+    gap: var(--qa-space-3);
+  }
+
+  .bh-optimizer-card {
+    padding: var(--qa-space-3);
+    background: var(--art-gray-100);
+    background-image: none;
+    border: 1px solid var(--art-gray-300);
+    border-radius: var(--radius-sm);
+    box-shadow: none;
+  }
+
+  .bh-optimizer-card__head {
+    margin-bottom: var(--qa-space-2);
+  }
+
+  .bh-optimizer-card__head strong {
+    font-size: var(--qa-font-sm);
+    color: var(--text-main);
+  }
+
+  .bh-optimizer-field label {
+    font-size: var(--qa-font-xs);
+    color: var(--text-sub);
+    letter-spacing: 0;
+  }
+
+  .bh-optimizer-field :deep(.el-input-number .el-input__wrapper),
+  .bh-optimizer-field :deep(.el-select .el-select__wrapper),
+  .bh-optimizer-field :deep(.el-input .el-input__wrapper) {
+    min-height: 32px;
+    border-radius: var(--radius-sm);
+  }
+
+  .bh-optimizer-card__foot {
+    padding-top: var(--qa-space-2);
+    margin-top: var(--qa-space-2);
+    font-size: var(--qa-font-xs);
+    color: var(--text-muted);
+    border-top: 1px solid var(--art-gray-300);
+  }
+
+  // 统计条与按钮：细线分格、等宽数字、32px 控件
+  .bh-optimizer-actions {
+    padding: var(--qa-space-2) var(--qa-space-3);
+    background: var(--art-gray-100);
+    border: 1px solid var(--art-gray-300);
+    border-radius: var(--radius-sm);
+  }
+
+  .bh-optimizer-stats {
+    font-family: var(--quant-font-mono);
+    font-size: var(--qa-font-xs);
+    font-variant-numeric: tabular-nums;
+    color: var(--text-muted);
+  }
+
+  .bh-optimizer-stats strong,
+  .bh-opt-progress__header strong,
+  .bh-best-metric strong,
+  .bh-sensitivity-score,
+  .bh-best-param-pill strong {
+    font-family: var(--quant-font-mono);
+    font-variant-numeric: tabular-nums;
+    color: var(--text-main);
+  }
+
+  .bh-optimizer-actions__buttons .el-button {
+    height: 32px;
+    padding: 0 var(--qa-space-3);
+  }
+
+  .bh-optimizer-preview--ghost,
+  .bh-explain-card--hero {
+    background: var(--art-gray-100);
+    background-image: none;
+  }
+
+  .bh-explain-grid {
+    gap: var(--qa-space-3);
+  }
+
+  .bh-explain-card {
+    padding: var(--qa-space-3);
+  }
+
+  .bh-explain-card__head {
+    margin-bottom: var(--qa-space-2);
+  }
+
+  .bh-best-metric {
+    padding: var(--qa-space-2);
+  }
+
+  .bh-best-metric strong {
+    margin-top: var(--qa-space-1);
+    font-size: var(--qa-font-xl);
+  }
+
+  .bh-best-combo__params,
+  .bh-driver-tags {
+    margin-top: var(--qa-space-2);
+  }
+
+  .bh-explain-copy {
+    padding: var(--qa-space-2);
+    margin-top: var(--qa-space-2);
+  }
+
+  // 表格：行高压缩、细线分隔、表头与数字等宽
+  .el-table {
+    font-size: var(--qa-font-xs);
+  }
+
+  .el-table th.el-table__cell,
+  .el-table td.el-table__cell {
+    padding: var(--qa-space-1) var(--qa-space-2);
+    border-bottom: 1px solid var(--art-gray-300);
+  }
+
+  .el-table .cell {
+    font-family: var(--quant-font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .bh-inline-actions {
+    gap: var(--qa-space-1);
+  }
+}
+
+@media (width <= 768px) {
+  .backtest-hub .bh-tab-stack--optimization {
+    .bh-optimizer-actions__buttons {
+      width: 100%;
+    }
+
+    .bh-explain-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}

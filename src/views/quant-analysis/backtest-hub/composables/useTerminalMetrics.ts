@@ -325,7 +325,7 @@ export function useTerminalMetrics(
         metrics: [
           pick('偏度', p?.skewness, null, l.skewness, (v) => ratio(v)),
           pick('峰度（超额）', p?.kurtosis, null, l.kurtosis, (v) => ratio(v)),
-          pick('上涨日占比', null, null, l.upDays, (v) => pct(v, 1)),
+          pick('上涨日占比', p?.positive_day_ratio, null, l.upDays, (v) => pct(v, 1)),
           pick('最长连跌', null, null, l.maxNegStreak, (v) => `${Math.round(v)} 交易日`),
           pick('跟踪误差', null, null, l.trackErr, (v) => pct(v)),
           pick('统计区间', null, null, l.days, (v) => `${Math.round(v)} 交易日`)

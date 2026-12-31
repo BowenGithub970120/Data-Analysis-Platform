@@ -54,7 +54,7 @@ export const ALL_METRIC_ITEMS: Array<MetricItem & { higherBetter: boolean | null
   { key: 'alpha', label: 'Alpha', format: 'pct', higherBetter: true },
   { key: 'beta', label: 'Beta', format: 'num2', higherBetter: null },
   { key: 'information_ratio', label: '信息比率', format: 'num2', higherBetter: true },
-  { key: 'win_rate', label: '胜率', format: 'pct', higherBetter: true },
+  { key: 'win_rate', label: '上涨日占比', format: 'pct', higherBetter: true },
   { key: 'avg_win', label: '平均盈利', format: 'pct', higherBetter: true },
   { key: 'avg_loss', label: '平均亏损', format: 'pct', higherBetter: false },
   { key: 'skewness', label: '偏度', format: 'num2', higherBetter: null },

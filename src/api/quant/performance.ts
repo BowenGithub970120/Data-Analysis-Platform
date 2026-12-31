@@ -43,6 +43,9 @@ export interface PerfMetrics {
   alpha: number | null
   beta: number | null
   information_ratio: number | null
+  /** 日收益 > 0 的占比（上涨日占比）；与引擎「交易胜率」不是同一指标 */
+  positive_day_ratio?: number | null
+  /** @deprecated 兼容旧后端：绩效层 win_rate 实为上涨日占比，请用 positive_day_ratio */
   win_rate: number | null
   avg_win: number | null
   avg_loss: number | null
@@ -140,6 +143,7 @@ export interface AttributionAnalysisResult {
     information_ratio: number
     turnover_drag: number
     commission_cost: number
+    decomposition?: string
   }
   waterfall?: Array<{ name: string; value: number }>
   waterfall_chart?: EChartsCoreOption

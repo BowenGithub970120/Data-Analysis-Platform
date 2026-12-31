@@ -45,16 +45,18 @@ def compute_attribution_analysis(
             benchmark_total = float((1 + aligned_b).prod() - 1)
             beta_component = beta * benchmark_total
 
-    residual_alpha = total_return - beta_component - turnover_drag
+    # 分解口径：总收益 = 市场Beta贡献 + Alpha残差 - 换手拖累。
+    # Alpha 残差必须是「未扣成本的毛残差」；若在此预先扣掉 turnover_drag，
+    # 再把「换手拖累」单列成一根柱，各项之和会变成「总收益 - 2×换手拖累」。
+    residual_alpha = total_return - beta_component + turnover_drag
 
     waterfall = [
-        {"name": "总收益", "value": round(total_return, 6)},
+        {"name": "总收益", "value": round(total_return, 6), "is_total": True},
         {"name": "市场Beta贡献", "value": round(beta_component, 6)},
         {"name": "Alpha残差", "value": round(residual_alpha, 6)},
         {"name": "换手拖累", "value": round(-turnover_drag, 6)},
     ]
-    if commission_cost:
-        waterfall.append({"name": "手续费(绝对额)", "value": round(-commission_cost, 2)})
+    # commission_cost 是绝对额，与收益率的分解量纲不同，只留在 summary，不进瀑布。
 
     return {
         "summary": {
@@ -65,6 +67,7 @@ def compute_attribution_analysis(
             "information_ratio": round(info_ratio, 6),
             "turnover_drag": round(turnover_drag, 6),
             "commission_cost": round(commission_cost, 2),
+            "decomposition": "总收益 = 市场Beta贡献 + Alpha残差 - 换手拖累（Alpha残差为未扣成本毛残差）",
         },
         "waterfall": waterfall,
         "waterfall_chart": {
