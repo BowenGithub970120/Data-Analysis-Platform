@@ -3,15 +3,12 @@
 from typing import TYPE_CHECKING
 
 from ..domain.repositories import (
-    BreakEvenScenarioRepository,
     BusinessRecordRepository,
     DraftRepository,
 )
 from .queries import (
-    GetBreakEvenScenarioQuery,
     GetBusinessRecordQuery,
     GetDraftQuery,
-    ListBreakEvenScenariosQuery,
     ListBusinessRecordsQuery,
 )
 
@@ -59,25 +56,3 @@ class DraftQueryHandler:
         """处理获取草稿"""
         draft = self._draft_repo.get_draft(query.user_id)
         return {"data": draft.to_dict() if draft else None}
-
-
-class BreakEvenQueryHandler:
-    """盈亏平衡查询处理器"""
-
-    def __init__(self, scenario_repo: BreakEvenScenarioRepository):
-        self._scenario_repo = scenario_repo
-
-    def handle_list_scenarios(self, query: ListBreakEvenScenariosQuery) -> dict:
-        """处理查询方案列表"""
-        scenarios = self._scenario_repo.list_scenarios(query.user_id)
-        return {
-            "data": [s.to_dict() for s in scenarios],
-            "success": True,
-        }
-
-    def handle_get_scenario(self, query: GetBreakEvenScenarioQuery) -> dict:
-        """处理获取单个方案"""
-        scenario = self._scenario_repo.get_scenario(query.user_id, query.scenario_id)
-        if not scenario:
-            return {"success": False, "error": "方案不存在", "code": 404}
-        return {"data": scenario.to_dict(), "success": True}

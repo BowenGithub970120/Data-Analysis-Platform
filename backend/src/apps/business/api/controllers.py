@@ -5,7 +5,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from backend.src.shared.core.auth import get_current_user
-from backend.src.shared.core.permissions import require_perm
+from backend.src.shared.core.permissions import _collect_role_codes, require_perm
 
 from ..application.command_handlers import (
     BusinessCommandHandler,
@@ -41,12 +41,12 @@ _ADMIN_ROLE_CODES = {"R_SUPER", "R_ADMIN"}
 
 
 def _is_admin(user: dict[str, Any]) -> bool:
-    """判断是否为管理员"""
-    app_meta = user.get("app_metadata", {})
-    role = app_meta.get("role", "") if isinstance(app_meta, dict) else ""
-    if not role:
-        role = user.get("role", "") or ""
-    return bool(role.strip() in _ADMIN_ROLE_CODES)
+    """判断是否为管理员。
+
+    复用权限模块的 ``_collect_role_codes``（统一读取 role/role_code/app_metadata.role/
+    app_metadata.iam_roles），避免本模块另起一套角色提取逻辑导致 R_ADMIN 被误判为非管理员。
+    """
+    return bool(_collect_role_codes(user) & _ADMIN_ROLE_CODES)
 
 
 def _get_business_repos():
@@ -91,7 +91,7 @@ def list_business_records(
 
 
 @router.post("/records")
-@require_perm("business:business:add")
+@require_perm("business-analysis:profit-analysis:add")
 def create_business_record(
     data: BusinessRecordCreate,
     _user: dict[str, Any] = Depends(get_current_user),
@@ -115,7 +115,7 @@ def create_business_record(
 
 
 @router.put("/records/{record_id}")
-@require_perm("business:business:edit")
+@require_perm("business-analysis:profit-analysis:edit")
 def update_business_record(
     record_id: int,
     data: BusinessRecordUpdate,
@@ -150,7 +150,7 @@ def update_business_record(
 
 
 @router.delete("/records/{record_id}")
-@require_perm("business:business:delete")
+@require_perm("business-analysis:profit-analysis:delete")
 def delete_business_record(
     record_id: int,
     _user: dict[str, Any] = Depends(get_current_user),
@@ -199,7 +199,7 @@ def get_draft(
 
 
 @router.post("/draft")
-@require_perm("business:draft:save")
+@require_perm("business-analysis:profit-analysis:save")
 def save_draft(
     data: DraftSave,
     _user: dict[str, Any] = Depends(get_current_user),
@@ -222,7 +222,7 @@ def save_draft(
 
 
 @router.delete("/draft")
-@require_perm("business:draft:delete")
+@require_perm("business-analysis:profit-analysis:delete")
 def delete_draft(
     _user: dict[str, Any] = Depends(get_current_user),
 ):

@@ -3,7 +3,7 @@
 from abc import ABC, abstractmethod
 from typing import Any
 
-from ..domain.entities import BreakEvenScenario, BusinessRecord, Draft
+from ..domain.entities import BusinessRecord, Draft
 
 
 class BusinessRecordRepository(ABC):
@@ -58,33 +58,4 @@ class DraftRepository(ABC):
     @abstractmethod
     def delete_draft(self, user_id: str) -> None:
         """删除草稿"""
-        ...
-
-
-class BreakEvenScenarioRepository(ABC):
-    """盈亏平衡方案仓储接口"""
-
-    @abstractmethod
-    def list_scenarios(self, user_id: str) -> list[BreakEvenScenario]:
-        """获取方案列表"""
-        ...
-
-    @abstractmethod
-    def get_scenario(self, user_id: str, scenario_id: str) -> BreakEvenScenario | None:
-        """获取单个方案"""
-        ...
-
-    @abstractmethod
-    def create_scenario(self, scenario: BreakEvenScenario) -> str:
-        """创建方案"""
-        ...
-
-    @abstractmethod
-    def update_scenario(self, user_id: str, scenario_id: str, data: dict[str, Any]) -> None:
-        """更新方案"""
-        ...
-
-    @abstractmethod
-    def delete_scenario(self, user_id: str, scenario_id: str) -> None:
-        """删除方案"""
         ...

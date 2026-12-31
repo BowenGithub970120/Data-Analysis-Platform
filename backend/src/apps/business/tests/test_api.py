@@ -35,7 +35,11 @@ class TestAPIEndpoints:
     @pytest.fixture
     async def client(self):
         from backend.main import app
+        from backend.src.shared.testing.schema import ensure_test_schema
 
+        # 同 test_api_contract.py：契约冒烟要打进 handler，而 handler 会查库；
+        # 测试进程数据根被重定向到临时空目录，须先建表（幂等）。
+        ensure_test_schema()
         transport = ASGITransport(app=app)
         async with AsyncClient(transport=transport, base_url="http://test") as ac:
             yield ac

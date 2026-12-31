@@ -1,7 +1,6 @@
 """Business Domain Entity Tests"""
 
 from backend.src.apps.business.domain.entities import (
-    BreakEvenScenario,
     BusinessRecord,
     Draft,
 )
@@ -103,65 +102,3 @@ class TestDraft:
         assert result["userId"] == "user123"
         assert result["email"] == "test@example.com"
         assert result["currentStep"] == 1
-
-
-class TestBreakEvenScenario:
-    """BreakEvenScenario 聚合根测试"""
-
-    def test_create_scenario(self):
-        """测试创建盈亏平衡方案"""
-        scenario = BreakEvenScenario(
-            id="test-id",
-            user_id="user123",
-            name="测试方案",
-            params={"unit_price": 50000, "quantity": 28},
-        )
-
-        assert scenario.id == "test-id"
-        assert scenario.user_id == "user123"
-        assert scenario.name == "测试方案"
-        assert scenario.params == {"unit_price": 50000, "quantity": 28}
-
-    def test_update_params(self):
-        """测试更新参数"""
-        scenario = BreakEvenScenario(
-            id="test-id",
-            user_id="user123",
-            params={"unit_price": 50000},
-        )
-
-        original_time = scenario.updated_at
-        scenario.update_params({"unit_price": 60000, "quantity": 30})
-
-        assert scenario.params == {"unit_price": 60000, "quantity": 30}
-        assert scenario.updated_at >= original_time
-
-    def test_save_results(self):
-        """测试保存计算结果"""
-        scenario = BreakEvenScenario(
-            id="test-id",
-            user_id="user123",
-        )
-
-        results = {"total_cost": 1500000, "break_even_point": 25.5}
-        scenario.save_results(results)
-
-        assert scenario.results == results
-
-    def test_to_dict(self):
-        """测试转换为字典"""
-        scenario = BreakEvenScenario(
-            id="test-id",
-            user_id="user123",
-            name="测试方案",
-            params={"unit_price": 50000},
-            results={"total_cost": 1500000},
-        )
-
-        result = scenario.to_dict()
-
-        assert result["id"] == "test-id"
-        assert result["userId"] == "user123"
-        assert result["name"] == "测试方案"
-        assert result["params"] == {"unit_price": 50000}
-        assert result["results"] == {"total_cost": 1500000}

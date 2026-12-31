@@ -50,31 +50,3 @@ class DeleteDraftCommand:
     """删除草稿命令"""
 
     user_id: str
-
-
-@dataclass
-class CreateBreakEvenScenarioCommand:
-    """创建盈亏平衡方案命令"""
-
-    user_id: str
-    name: str
-    params: dict[str, Any]
-
-
-@dataclass
-class UpdateBreakEvenScenarioCommand:
-    """更新盈亏平衡方案命令"""
-
-    user_id: str
-    scenario_id: str
-    name: str | None = None
-    params: dict[str, Any] | None = None
-    results: dict[str, Any] | None = None
-
-
-@dataclass
-class DeleteBreakEvenScenarioCommand:
-    """删除盈亏平衡方案命令"""
-
-    user_id: str
-    scenario_id: str

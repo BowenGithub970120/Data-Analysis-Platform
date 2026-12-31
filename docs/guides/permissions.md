@@ -242,12 +242,13 @@ market-analysis:overview:export      导出
 #### business-analysis（经营分析）
 
 ```
-business-analysis:profit-analysis:add    新增
-business-analysis:profit-analysis:edit   编辑
-business-analysis:profit-analysis:delete 删除
-business-analysis:profit-analysis:export 导出
-business-analysis:profit-analysis:manage 管理
-business-analysis:profit-analysis:save   保存
+business-analysis:profit-analysis:add       新增
+business-analysis:profit-analysis:edit      编辑
+business-analysis:profit-analysis:delete    删除（含删除草稿）
+business-analysis:profit-analysis:export    导出（纯前端，无后端门禁）
+business-analysis:profit-analysis:analyze   分析（综合分析图表）
+business-analysis:profit-analysis:save      保存草稿（后端 POST /draft）
+business-analysis:profit-analysis:operation 操作列
 
 business-analysis:break-even-analysis:calculate 计算
 business-analysis:break-even-analysis:export    导出

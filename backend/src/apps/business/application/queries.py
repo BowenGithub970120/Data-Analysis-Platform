@@ -26,18 +26,3 @@ class GetDraftQuery:
     """获取草稿"""
 
     user_id: str
-
-
-@dataclass
-class ListBreakEvenScenariosQuery:
-    """查询盈亏平衡方案列表"""
-
-    user_id: str
-
-
-@dataclass
-class GetBreakEvenScenarioQuery:
-    """获取单个盈亏平衡方案"""
-
-    user_id: str
-    scenario_id: str

@@ -296,46 +296,42 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "method": "POST",
         "path": "/api/backtest/run",
     },
-    # ── business 域（业务管理） ──────────────────────────────────────────────
-    "business:business:add": {
-        "code": "business:business:add",
-        "domain": "business",
-        "resource": "business",
+    # ── business-analysis 域（经营分析） ─────────────────────────────────────
+    # ⚠️ 2026-12-31 全链路审查修正：domain 段采用**前端模块名**「business-analysis」，
+    # 与 quant-analysis 域同理——前端授权页写入 Supabase sys_role_button_permissions
+    # 的 button_key 就是 business-analysis:profit-analysis:*，后端 require_perm 必须
+    # 用同一套码才能命中授权数据（否则非超管用户写端点恒 403）。
+    "business-analysis:profit-analysis:add": {
+        "code": "business-analysis:profit-analysis:add",
+        "domain": "business-analysis",
+        "resource": "profit-analysis",
         "action": "add",
         "method": "POST",
-        "path": "/api/business",
+        "path": "/api/business/profit/records",
     },
-    "business:business:delete": {
-        "code": "business:business:delete",
-        "domain": "business",
-        "resource": "business",
-        "action": "delete",
-        "method": "DELETE",
-        "path": "/api/business",
-    },
-    "business:business:edit": {
-        "code": "business:business:edit",
-        "domain": "business",
-        "resource": "business",
+    "business-analysis:profit-analysis:edit": {
+        "code": "business-analysis:profit-analysis:edit",
+        "domain": "business-analysis",
+        "resource": "profit-analysis",
         "action": "edit",
         "method": "PUT",
-        "path": "/api/business",
+        "path": "/api/business/profit/records/{record_id}",
     },
-    "business:draft:delete": {
-        "code": "business:draft:delete",
-        "domain": "business",
-        "resource": "draft",
+    "business-analysis:profit-analysis:delete": {
+        "code": "business-analysis:profit-analysis:delete",
+        "domain": "business-analysis",
+        "resource": "profit-analysis",
         "action": "delete",
         "method": "DELETE",
-        "path": "/api/business/draft",
+        "path": "/api/business/profit/records/{record_id}",
     },
-    "business:draft:save": {
-        "code": "business:draft:save",
-        "domain": "business",
-        "resource": "draft",
+    "business-analysis:profit-analysis:save": {
+        "code": "business-analysis:profit-analysis:save",
+        "domain": "business-analysis",
+        "resource": "profit-analysis",
         "action": "save",
         "method": "POST",
-        "path": "/api/business/draft",
+        "path": "/api/business/profit/draft",
     },
     # ── code_generator 域（代码生成器） ──────────────────────────────────────
     "code_generator:api:add": {
@@ -1030,6 +1026,10 @@ PERM_ROLE_GRANTS: dict[str, set[str]] = {
         "quant-analysis:strategy:version",
         "quant-analysis:strategy:backtest",
         "quant-analysis:strategy:export",
+        "business-analysis:profit-analysis:add",
+        "business-analysis:profit-analysis:edit",
+        "business-analysis:profit-analysis:delete",
+        "business-analysis:profit-analysis:save",
     },
     "R_ADMIN": {
         "quant-analysis:strategy:add",
@@ -1039,6 +1039,10 @@ PERM_ROLE_GRANTS: dict[str, set[str]] = {
         "quant-analysis:strategy:version",
         "quant-analysis:strategy:backtest",
         "quant-analysis:strategy:export",
+        "business-analysis:profit-analysis:add",
+        "business-analysis:profit-analysis:edit",
+        "business-analysis:profit-analysis:delete",
+        "business-analysis:profit-analysis:save",
     },
 }
 

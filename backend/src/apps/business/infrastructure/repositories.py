@@ -15,6 +15,7 @@
 """
 
 import ast
+import json
 import sqlite3
 from datetime import datetime
 from pathlib import Path
@@ -22,21 +23,19 @@ from typing import Any
 
 
 def _safe_deserialize(value: str | None) -> dict:
-    """安全反序列化存储的 dict 字符串（Python repr 格式）。
+    """安全反序列化存储的 dict 字符串。
 
-    优先尝试 ast.literal_eval（安全解析 Python 字面量），
-    失败时回退到 json.loads 兼容 JSON 格式。
+    新数据统一用 JSON 存储（json.dumps），优先 json.loads；历史遗留数据曾用
+    Python repr（str(dict)）存储，json 解析失败时回退 ast.literal_eval 兼容读取。
     """
     if not value:
         return {}
     try:
-        return ast.literal_eval(value)
-    except (ValueError, SyntaxError):
-        import json as _json
-
+        return json.loads(value)
+    except (json.JSONDecodeError, TypeError):
         try:
-            return _json.loads(value)
-        except (_json.JSONDecodeError, TypeError):
+            return ast.literal_eval(value)
+        except (ValueError, SyntaxError):
             return {}
 
 
@@ -67,6 +66,9 @@ class SQLiteBusinessRecordRepository(BusinessRecordRepository):
     def __init__(self) -> None:
         self._conn = sqlite3.connect(self._DB_DIR / "profit_analysis.db", check_same_thread=False)
         self._conn.row_factory = sqlite3.Row
+        # 统一 WAL + busy_timeout，缓解并发写锁（项目数据库规范）
+        self._conn.execute("PRAGMA journal_mode=WAL")
+        self._conn.execute("PRAGMA busy_timeout=5000")
         # Schema is owned by migrations/app/profit_analysis (applied via
         # `python -m backend.src.db.migrations.runner --db data/app/profit_analysis.db --apply`).
         # Inline CREATE TABLE removed in C3 consolidation.
@@ -158,7 +160,7 @@ class SQLiteBusinessRecordRepository(BusinessRecordRepository):
                 record.user_id,
                 record.user_email,
                 record.user_name,
-                str(record.business_data),
+                json.dumps(record.business_data, ensure_ascii=False),
                 record.create_time.isoformat(),
                 record.update_time.isoformat(),
             ),
@@ -171,7 +173,7 @@ class SQLiteBusinessRecordRepository(BusinessRecordRepository):
         cursor = self._conn.cursor()
         cursor.execute(
             "UPDATE business_records SET businessData = ?, updateTime = ? WHERE id = ?",
-            (str(data), datetime.now().isoformat(), record_id),
+            (json.dumps(data, ensure_ascii=False), datetime.now().isoformat(), record_id),
         )
         self._conn.commit()
 
@@ -190,6 +192,9 @@ class SQLiteDraftRepository(DraftRepository):
     def __init__(self) -> None:
         self._conn = sqlite3.connect(self._DB_DIR / "profit_analysis.db", check_same_thread=False)
         self._conn.row_factory = sqlite3.Row
+        # 统一 WAL + busy_timeout，缓解并发写锁（项目数据库规范）
+        self._conn.execute("PRAGMA journal_mode=WAL")
+        self._conn.execute("PRAGMA busy_timeout=5000")
         # Schema is owned by migrations/app/profit_analysis (applied via
         # `python -m backend.src.db.migrations.runner --db data/app/profit_analysis.db --apply`).
         # Inline CREATE TABLE removed in C3 consolidation.
@@ -221,7 +226,7 @@ class SQLiteDraftRepository(DraftRepository):
             (
                 draft.user_id,
                 draft.email,
-                str(draft.draft_data),
+                json.dumps(draft.draft_data, ensure_ascii=False),
                 draft.current_step,
                 draft.update_time.isoformat(),
             ),

@@ -2,20 +2,16 @@
 
 from typing import TYPE_CHECKING
 
-from ..domain.entities import BreakEvenScenario, BusinessRecord, Draft
+from ..domain.entities import BusinessRecord, Draft
 from ..domain.repositories import (
-    BreakEvenScenarioRepository,
     BusinessRecordRepository,
     DraftRepository,
 )
 from .commands import (
-    CreateBreakEvenScenarioCommand,
     CreateBusinessRecordCommand,
-    DeleteBreakEvenScenarioCommand,
     DeleteBusinessRecordCommand,
     DeleteDraftCommand,
     SaveDraftCommand,
-    UpdateBreakEvenScenarioCommand,
     UpdateBusinessRecordCommand,
 )
 
@@ -76,41 +72,3 @@ class DraftCommandHandler:
         """处理删除草稿"""
         self._draft_repo.delete_draft(command.user_id)
         return {"message": "草稿已删除", "success": True}
-
-
-class BreakEvenCommandHandler:
-    """盈亏平衡命令处理器"""
-
-    def __init__(self, scenario_repo: BreakEvenScenarioRepository):
-        self._scenario_repo = scenario_repo
-
-    def handle_create_scenario(self, command: CreateBreakEvenScenarioCommand) -> dict:
-        """处理创建方案"""
-        import uuid
-
-        scenario = BreakEvenScenario(
-            id=str(uuid.uuid4()),
-            user_id=command.user_id,
-            name=command.name,
-            params=command.params,
-        )
-        scenario_id = self._scenario_repo.create_scenario(scenario)
-        return {"data": {"id": scenario_id}, "message": "创建成功", "success": True}
-
-    def handle_update_scenario(self, command: UpdateBreakEvenScenarioCommand) -> dict:
-        """处理更新方案"""
-        data = {}
-        if command.name is not None:
-            data["name"] = command.name
-        if command.params is not None:
-            data["params"] = command.params
-        if command.results is not None:
-            data["results"] = command.results
-
-        self._scenario_repo.update_scenario(command.user_id, command.scenario_id, data)
-        return {"message": "更新成功", "success": True}
-
-    def handle_delete_scenario(self, command: DeleteBreakEvenScenarioCommand) -> dict:
-        """处理删除方案"""
-        self._scenario_repo.delete_scenario(command.user_id, command.scenario_id)
-        return {"message": "删除成功", "success": True}
