@@ -3,7 +3,7 @@
   <ElTable
     ref="tableRef"
     v-loading="loading"
-    :data="tableData"
+    :data="pagedData"
     :border="isBorder"
     :stripe="isZebra"
     :size="tableSize"
@@ -392,10 +392,22 @@
       </template>
     </ElTableColumn>
   </ElTable>
+
+  <!-- 客户端分页：数据已全量加载，这里只做展示分页，搜索仍覆盖全部已加载记录 -->
+  <div v-if="tableData.length > pageSize" class="profit-pagination">
+    <ElPagination
+      v-model:current-page="currentPage"
+      v-model:page-size="pageSize"
+      :page-sizes="[20, 50, 100]"
+      :total="tableData.length"
+      layout="total, sizes, prev, pager, next, jumper"
+      background
+    />
+  </div>
 </template>
 
 <script setup lang="ts">
-  import { ref, computed } from 'vue'
+  import { ref, computed, watch } from 'vue'
   import type { ComponentSize } from '@/utils/element'
   import AuthButton from '@/components/AuthButton.vue'
 
@@ -432,6 +444,24 @@
   /** 表格 ref，通过 defineExpose 暴露给父组件 */
   const tableRef = ref()
 
+  /** 客户端分页状态 */
+  const currentPage = ref(1)
+  const pageSize = ref(20)
+
+  /** 当前页数据 */
+  const pagedData = computed(() => {
+    const start = (currentPage.value - 1) * pageSize.value
+    return props.tableData.slice(start, start + pageSize.value)
+  })
+
+  // 数据变化（搜索/刷新/日期重算）后回到第一页，避免停留在越界页码
+  watch(
+    () => props.tableData,
+    () => {
+      currentPage.value = 1
+    }
+  )
+
   /** 获取列的显示状态 */
   const getColumnVisible = computed(() => (prop: string): boolean => {
     const col = props.columnChecks.find((c) => c.prop === prop)
@@ -455,6 +485,12 @@
   .text-danger {
     font-weight: 600;
     color: var(--art-error);
+  }
+
+  .profit-pagination {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 12px;
   }
 
   // 确保表头背景样式正确应用

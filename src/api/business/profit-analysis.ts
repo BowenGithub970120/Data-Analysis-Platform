@@ -75,7 +75,6 @@ export interface BusinessRecord {
   updateTime?: string
   createdAt?: string
   updatedAt?: string
-  roleCode?: string
   [key: string]: unknown
 }
 
@@ -84,13 +83,6 @@ export interface BusinessListParams {
   pageSize?: number
   keyword?: string
   userId?: string
-  isAdmin?: boolean
-  roleCode?: string
-}
-
-export interface BusinessOpContext {
-  userId?: string
-  roleCode?: string
 }
 
 function pickBusinessData(data: Partial<BusinessRecord>): Record<string, unknown> {
@@ -99,16 +91,17 @@ function pickBusinessData(data: Partial<BusinessRecord>): Record<string, unknown
 
 export async function fetchBusinessList(
   params: BusinessListParams = {}
-): Promise<{ success: boolean; data: BusinessRecord[] }> {
+): Promise<{ success: boolean; data: BusinessRecord[]; total: number }> {
   const query: Record<string, string> = {}
   if (params.page) query.page = String(params.page)
   if (params.pageSize) query.pageSize = String(params.pageSize)
   if (params.keyword) query.keyword = params.keyword
   if (params.userId) query.user_id = params.userId
-  if (params.roleCode) query.role_code = params.roleCode
 
   const json: Record<string, unknown> = await _raw.get('/records', query)
-  return { success: true, data: (json.records ?? json.data ?? json.list ?? []) as BusinessRecord[] }
+  const data = (json.records ?? json.data ?? json.list ?? []) as BusinessRecord[]
+  const total = typeof json.total === 'number' ? json.total : data.length
+  return { success: true, data, total }
 }
 
 export async function createBusiness(
@@ -126,22 +119,15 @@ export async function createBusiness(
 
 export async function updateBusiness(
   id: string | number,
-  data: Partial<BusinessRecord>,
-  context: BusinessOpContext = {}
+  data: Partial<BusinessRecord>
 ): Promise<{ success: boolean; data: BusinessRecord }> {
   const payload = {
-    business_data: pickBusinessData(data),
-    user_id: data.userId ?? context.userId,
-    role_code: data.roleCode ?? context.roleCode
+    business_data: pickBusinessData(data)
   }
   const json: Record<string, unknown> = await _raw.put(`/records/${id}`, payload)
   return { success: true, data: (json.data ?? json) as BusinessRecord }
 }
 
-export async function deleteBusiness(
-  id: string | number,
-  context: BusinessOpContext = {}
-): Promise<void> {
-  const query = context.userId ? `?user_id=${encodeURIComponent(context.userId)}` : ''
-  await _raw.del(`/records/${id}${query}`)
+export async function deleteBusiness(id: string | number): Promise<void> {
+  await _raw.del(`/records/${id}`)
 }

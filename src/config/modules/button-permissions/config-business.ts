@@ -25,11 +25,6 @@ export const BUSINESS_ANALYSIS_BUTTON_PERMISSION_MODULES: UnifiedButtonPermissio
             label: '导出',
             icon: 'ri:download-line'
           },
-          {
-            key: 'business-analysis:profit-analysis:manage',
-            label: '管理',
-            icon: 'ri:settings-line'
-          },
           { key: 'business-analysis:profit-analysis:save', label: '保存', icon: 'ri:save-line' }
         ]
       },

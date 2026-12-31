@@ -1,222 +1,206 @@
+<!-- 目标利润反算结果 - 目标/达成对比 + 建议方案 + 收益明细 + 验证表 -->
 <template>
   <div v-if="result" class="result-section">
-    <div v-if="result.success" class="result-success">
-      <div class="result-header">
-        <i class="ri-checkbox-circle-line"></i>
-        <span>反算成功</span>
-        <el-tag :type="getStatusType(result.status) as any" size="small">{{
-          getStatusText(result.status)
-        }}</el-tag>
-      </div>
+    <div v-if="result.success" class="result-stack">
+      <!-- 概览：目标 vs 达成 + 建议方案 -->
+      <section class="r-card">
+        <div class="result-header">
+          <span class="badge badge--success">
+            <i class="ri-checkbox-circle-line"></i>
+            反算成功
+          </span>
+          <h3 class="result-title">{{
+            isMultiVariable ? '多变量优化 · 坐标下降' : '单变量数值求解'
+          }}</h3>
+          <ElTag :type="resolveTagType(result.status)" size="small">{{
+            getStatusText(result.status)
+          }}</ElTag>
+          <span class="spacer"></span>
+          <span class="header-meta">
+            迭代 {{ result.solverInfo?.iterations ?? 0 }} 次 · 耗时
+            {{ (result.solverInfo?.elapsedTime ?? 0).toFixed(2) }} ms
+          </span>
+        </div>
 
-      <div v-if="!isMultiVariable" class="result-main">
-        <div class="result-price">
-          <div class="price-label">{{ singleVariableLabel }}</div>
-          <div class="price-value"
-            >{{ formatNumber(singleVariableValue) }} {{ singleVariableUnit }}</div
-          >
+        <div class="target-row">
+          <div class="target-card">
+            <div class="target-label">{{ targetMeta.label }}</div>
+            <div class="target-value">
+              {{ formatNumber(targetMeta.target) }}
+              <small>{{ targetMeta.unit }}</small>
+            </div>
+          </div>
+          <div class="target-card target-card--hit">
+            <div class="target-label">优化后达成</div>
+            <div class="target-value">
+              {{ formatNumber(targetMeta.value) }}
+              <small>{{ targetMeta.unit }}</small>
+            </div>
+            <ElProgress
+              class="target-bar"
+              :percentage="achievementPercent"
+              :show-text="false"
+              :stroke-width="6"
+            />
+          </div>
         </div>
-      </div>
 
-      <div v-else class="result-multi">
-        <div class="multi-header">
-          <i class="ri-trophy-line"></i>
-          <span>建议收费方案</span>
+        <div class="scheme">
+          <template v-if="isMultiVariable">
+            <div v-if="result.calculatedClientServiceFeeRate !== undefined" class="scheme-card">
+              <div class="scheme-label"><i class="ri-percent-line"></i>客户服务费率</div>
+              <div class="scheme-value">
+                {{ formatNumber(result.calculatedClientServiceFeeRate) }}
+                <small>% 年化</small>
+              </div>
+            </div>
+            <div
+              v-if="result.calculatedClientWarehouseUnitPrice !== undefined"
+              class="scheme-card scheme-card--p2"
+            >
+              <div class="scheme-label"><i class="ri-building-2-line"></i>客户仓储单价</div>
+              <div class="scheme-value">
+                {{ formatNumber(result.calculatedClientWarehouseUnitPrice) }}
+                <small>元/吨/天</small>
+              </div>
+            </div>
+            <div
+              v-if="result.calculatedClientInOutFee !== undefined"
+              class="scheme-card scheme-card--p3"
+            >
+              <div class="scheme-label"><i class="ri-truck-line"></i>客户出入库费</div>
+              <div class="scheme-value">
+                {{ formatNumber(result.calculatedClientInOutFee) }}
+                <small>元/吨</small>
+              </div>
+            </div>
+            <div
+              v-if="result.calculatedClientOtherFees !== undefined"
+              class="scheme-card scheme-card--p4"
+            >
+              <div class="scheme-label"><i class="ri-file-list-3-line"></i>客户其他费用</div>
+              <div class="scheme-value">
+                {{ formatNumber(result.calculatedClientOtherFees) }}
+                <small>元</small>
+              </div>
+            </div>
+          </template>
+          <div v-else class="scheme-card">
+            <div class="scheme-label"
+              ><i class="ri-price-tag-3-line"></i>{{ singleVariableLabel }}</div
+            >
+            <div class="scheme-value">
+              {{ formatNumber(singleVariableValue) }}
+              <small>{{ singleVariableUnit }}</small>
+            </div>
+          </div>
         </div>
-        <div class="multi-grid">
-          <div v-if="result.calculatedClientServiceFeeRate !== undefined" class="multi-item">
-            <div class="item-icon"><i class="ri-percent-line"></i></div>
-            <div class="item-content">
-              <div class="item-label">客户服务费率</div>
-              <div class="item-value"
-                >{{ formatNumber(result.calculatedClientServiceFeeRate) }}%</div
-              >
-              <div class="item-desc">年化费率</div>
-            </div>
-          </div>
-          <div v-if="result.calculatedClientWarehouseUnitPrice !== undefined" class="multi-item">
-            <div class="item-icon"><i class="ri-building-2-line"></i></div>
-            <div class="item-content">
-              <div class="item-label">客户仓储单价</div>
-              <div class="item-value">{{
-                formatNumber(result.calculatedClientWarehouseUnitPrice)
-              }}</div>
-              <div class="item-desc">元/吨/天</div>
-            </div>
-          </div>
-          <div v-if="result.calculatedClientInOutFee !== undefined" class="multi-item">
-            <div class="item-icon"><i class="ri-truck-line"></i></div>
-            <div class="item-content">
-              <div class="item-label">客户出入库费</div>
-              <div class="item-value">{{ formatNumber(result.calculatedClientInOutFee) }}</div>
-              <div class="item-desc">元/吨</div>
-            </div>
-          </div>
-          <div v-if="result.calculatedClientOtherFees !== undefined" class="multi-item">
-            <div class="item-icon"><i class="ri-file-list-3-line"></i></div>
-            <div class="item-content">
-              <div class="item-label">客户其他费用</div>
-              <div class="item-value">{{ formatNumber(result.calculatedClientOtherFees) }}</div>
-              <div class="item-desc">元</div>
-            </div>
-          </div>
-        </div>
-      </div>
+      </section>
 
-      <div v-if="isAgentMode && result.verification" class="revenue-details">
-        <div class="details-header">
-          <i class="ri-money-cny-box-line"></i>
-          <span>收益明细</span>
+      <!-- 收益明细：单行指标带 -->
+      <section v-if="isAgentMode && result.verification" class="r-card">
+        <div class="result-header">
+          <h3 class="result-title">收益明细</h3>
+          <span class="spacer"></span>
+          <span class="header-meta">单位：元</span>
         </div>
-        <div class="details-grid">
-          <div class="detail-card">
-            <div class="card-icon service-fee"><i class="ri-service-line"></i></div>
-            <div class="card-content">
-              <div class="card-label">服务费收益</div>
-              <div class="card-value">{{
-                formatNumber(result.verification.clientServiceFeeRevenue)
-              }}</div>
-              <div class="card-unit">元</div>
+        <div class="revenue-grid">
+          <div class="revenue-cell">
+            <div class="revenue-label">服务费收益</div>
+            <div class="revenue-value">
+              {{ formatNumber(result.verification?.clientServiceFeeRevenue) }}
             </div>
           </div>
-          <div class="detail-card">
-            <div class="card-icon warehouse"><i class="ri-building-2-line"></i></div>
-            <div class="card-content">
-              <div class="card-label">仓储费收益</div>
-              <div class="card-value">{{
-                formatNumber(result.verification.warehouseFeesRevenue)
-              }}</div>
-              <div class="card-unit">元</div>
+          <div class="revenue-cell">
+            <div class="revenue-label">仓储费收益</div>
+            <div class="revenue-value">
+              {{ formatNumber(result.verification?.warehouseFeesRevenue) }}
             </div>
           </div>
-          <div class="detail-card">
-            <div class="card-icon other"><i class="ri-file-list-line"></i></div>
-            <div class="card-content">
-              <div class="card-label">其他费收益</div>
-              <div class="card-value">{{ formatNumber(result.verification.otherFeesRevenue) }}</div>
-              <div class="card-unit">元</div>
+          <div class="revenue-cell">
+            <div class="revenue-label">其他费收益</div>
+            <div class="revenue-value">{{
+              formatNumber(result.verification?.otherFeesRevenue)
+            }}</div>
+          </div>
+          <div class="revenue-cell">
+            <div class="revenue-label">汇率优惠</div>
+            <div class="revenue-value">
+              {{ formatNumber(result.verification?.exchangeRateBenefit) }}
             </div>
           </div>
-          <div class="detail-card">
-            <div class="card-icon exchange"><i class="ri-exchange-dollar-line"></i></div>
-            <div class="card-content">
-              <div class="card-label">汇率优惠</div>
-              <div class="card-value">{{
-                formatNumber(result.verification.exchangeRateBenefit)
-              }}</div>
-              <div class="card-unit">元</div>
-            </div>
-          </div>
-          <div class="detail-card total">
-            <div class="card-icon"><i class="ri-funds-box-line"></i></div>
-            <div class="card-content">
-              <div class="card-label">总收益</div>
-              <div class="card-value">{{ formatNumber(result.verification.totalRevenue) }}</div>
-              <div class="card-unit">元</div>
-            </div>
+          <div class="revenue-cell is-total">
+            <div class="revenue-label">总收益</div>
+            <div class="revenue-value">{{ formatNumber(result.verification?.totalRevenue) }}</div>
           </div>
         </div>
-      </div>
+      </section>
 
-      <div class="result-details">
-        <div class="details-title">
-          <i class="ri-check-double-line"></i>
-          <span>验证结果</span>
+      <!-- 验证结果：目标 / 达成 / 差异 / 状态 -->
+      <section class="r-card">
+        <div class="result-header">
+          <h3 class="result-title">验证结果</h3>
+          <span class="spacer"></span>
         </div>
-        <div class="detail-item">
-          <span>净利润：</span>
-          <strong
-            :class="
-              getValueClass(
-                result.verification?.netProfit ?? 0,
-                targets.netProfit,
-                reverseMode === 'netProfit'
-              )
-            "
-          >
-            {{ formatNumber(result.verification?.netProfit ?? 0) }} 元
-          </strong>
-        </div>
-        <div class="detail-item">
-          <span>净利率：</span>
-          <strong
-            :class="
-              getValueClass(
-                result.verification?.profitRate ?? 0,
-                targets.profitRate,
-                reverseMode === 'profitRate'
-              )
-            "
-          >
-            {{ formatNumber(result.verification?.profitRate ?? 0) }}%
-          </strong>
-        </div>
-        <div class="detail-item">
-          <span>资金利润率：</span>
-          <strong
-            :class="
-              getValueClass(
-                result.verification?.fundProfitRate ?? 0,
-                targets.fundProfitRate,
-                reverseMode === 'fundProfitRate'
-              )
-            "
-          >
-            {{ formatNumber(result.verification?.fundProfitRate ?? 0) }}%
-          </strong>
-        </div>
-        <div class="detail-item">
-          <span>单吨利润：</span>
-          <strong>{{ formatNumber(result.verification?.profitPerTon ?? 0) }} 元/吨</strong>
-        </div>
-        <div class="detail-item">
-          <span>迭代次数：</span>
-          <strong
-            >{{ result.solverInfo?.iterations ?? 0 }} {{ isMultiVariable ? '轮' : '次' }}</strong
-          >
-        </div>
-        <div class="detail-item">
-          <span>计算耗时：</span>
-          <strong
-            >{{
-              result.solverInfo?.elapsedTime ? result.solverInfo.elapsedTime.toFixed(2) : '0'
-            }}
-            ms</strong
-          >
-        </div>
-        <div v-if="result.phaseTimings" class="detail-item detail-item--timings">
-          <span>阶段耗时：</span>
-          <strong>
-            建模 {{ result.phaseTimings.setup?.toFixed(1) || '0.0' }} ms · 搜索
-            {{
-              (result.phaseTimings.search ?? result.phaseTimings.mainOptimization)?.toFixed(1) ||
-              '0.0'
-            }}
-            ms · 验证 {{ result.phaseTimings.verification?.toFixed(1) || '0.0' }} ms · 约束
-            {{ result.phaseTimings.constraints?.toFixed(1) || '0.0' }} ms
-            <template v-if="result.phaseTimings.multipleOptima !== undefined">
-              · 多解 {{ result.phaseTimings.multipleOptima.toFixed(1) }} ms
-            </template>
-          </strong>
-        </div>
-      </div>
+        <table class="verify-table">
+          <thead>
+            <tr>
+              <th>指标</th>
+              <th>目标值</th>
+              <th>达成值</th>
+              <th>差异</th>
+              <th>状态</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="row in verifyRows" :key="row.key">
+              <td>{{ row.label }}</td>
+              <td>{{ formatTarget(row) }}</td>
+              <td>{{ formatAchieved(row) }}</td>
+              <td :class="rowClass(row)">{{ formatDelta(row) }}</td>
+              <td :class="rowClass(row)">{{ rowStatusText(row) }}</td>
+            </tr>
+          </tbody>
+        </table>
+        <p v-if="result.phaseTimings" class="verify-meta">
+          阶段耗时：建模 {{ result.phaseTimings.setup?.toFixed(1) || '0.0' }} ms · 搜索
+          {{
+            (result.phaseTimings.search ?? result.phaseTimings.mainOptimization)?.toFixed(1) ||
+            '0.0'
+          }}
+          ms · 验证 {{ result.phaseTimings.verification?.toFixed(1) || '0.0' }} ms · 约束
+          {{ result.phaseTimings.constraints?.toFixed(1) || '0.0' }} ms
+          <template v-if="result.phaseTimings.multipleOptima !== undefined">
+            · 多解 {{ result.phaseTimings.multipleOptima.toFixed(1) }} ms
+          </template>
+        </p>
+      </section>
 
-      <div v-if="result.multipleOptima && result.multipleOptima.length > 1" class="multiple-optima">
-        <div class="optima-header">
-          <i class="ri-list-check-2"></i>
-          <span>备选方案（共 {{ result.multipleOptima.length }} 个）</span>
+      <!-- 约束检查 -->
+      <section v-if="result.constraintChecks && result.constraintChecks.length > 0" class="r-card">
+        <h3 class="card-title"><i class="ri-shield-check-line"></i>约束检查</h3>
+        <div v-for="(check, index) in result.constraintChecks" :key="index" class="check-item">
+          <i :class="getCheckIcon(check.status)"></i>
+          <span>{{ check.message }}</span>
         </div>
+      </section>
+
+      <!-- 备选方案 -->
+      <section v-if="result.multipleOptima && result.multipleOptima.length > 1" class="r-card">
+        <h3 class="card-title">
+          <i class="ri-list-check-2"></i>备选方案（共 {{ result.multipleOptima.length }} 个）
+        </h3>
         <div
           v-for="(opt, idx) in result.multipleOptima"
           :key="idx"
           class="optima-item"
-          :class="{ 'optima-recommended': idx === 0 }"
+          :class="{ 'is-recommended': idx === 0 }"
         >
-          <div class="optima-badge">
+          <div class="optima-head">
             <i :class="idx === 0 ? 'ri-star-fill' : 'ri-bookmark-line'"></i>
             <span>{{ idx === 0 ? '推荐' : '方案' + (idx + 1) }}</span>
           </div>
-          <div class="optima-values">
+          <div class="optima-line">
             <span v-if="opt.values.clientServiceFeeRate !== undefined"
               >服务费率 {{ formatNumber(opt.values.clientServiceFeeRate) }}%</span
             >
@@ -230,58 +214,45 @@
               >其他费用 {{ formatNumber(opt.values.clientOtherFees) }} 元</span
             >
           </div>
-          <div class="optima-metrics">
+          <div class="optima-line">
             <span>净利率 {{ formatNumber(opt.verification?.profitRate) }}%</span>
             <span>净利润 {{ formatNumber(opt.verification?.netProfit) }} 元</span>
             <span class="optima-priority">优先度 {{ (opt.dominance * 100).toFixed(1) }}%</span>
           </div>
         </div>
-      </div>
-
-      <div
-        v-if="result.constraintChecks && result.constraintChecks.length > 0"
-        class="constraints-check"
-      >
-        <div class="check-title">
-          <i class="ri-shield-check-line"></i>
-          <span>约束检查</span>
-        </div>
-        <div v-for="(check, index) in result.constraintChecks" :key="index" class="check-item">
-          <i :class="getCheckIcon(check.status)"></i>
-          <span>{{ check.message }}</span>
-        </div>
-      </div>
+      </section>
 
       <div class="result-actions">
-        <el-button type="primary" size="large" @click="$emit('apply')">
+        <ElButton type="primary" size="large" @click="$emit('apply')">
           <i class="ri-check-line"></i>准备应用
-        </el-button>
-        <el-button size="large" @click="$emit('reset')">
+        </ElButton>
+        <ElButton size="large" @click="$emit('reset')">
           <i class="ri-refresh-line"></i>重新计算
-        </el-button>
+        </ElButton>
       </div>
     </div>
 
     <div v-else class="result-error">
       <div class="result-header">
-        <i class="ri-error-warning-line"></i>
-        <span>反算失败</span>
-        <el-tag type="danger" size="small">{{ getStatusText(result.status) }}</el-tag>
+        <span class="badge badge--error"><i class="ri-error-warning-line"></i>反算失败</span>
+        <h3 class="result-title">{{ getStatusText(result.status) }}</h3>
       </div>
       <div class="error-message">
         <i class="ri-information-line"></i>
         <span>{{ result.message }}</span>
       </div>
       <div class="error-actions">
-        <el-button type="primary" @click="$emit('reset')">
+        <ElButton type="primary" @click="$emit('reset')">
           <i class="ri-refresh-line"></i>重新尝试
-        </el-button>
+        </ElButton>
       </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+  import { computed } from 'vue'
+
   interface ReverseResult {
     success?: boolean
     status?: string
@@ -307,7 +278,16 @@
     fundProfitRate: number
   }
 
-  defineProps<{
+  interface VerifyRow {
+    key: string
+    label: string
+    mode: string
+    percent: boolean
+    target: number | null
+    value: number | undefined
+  }
+
+  const props = defineProps<{
     result: ReverseResult | null
     isMultiVariable: boolean
     isAgentMode: boolean
@@ -329,455 +309,541 @@
     (e: 'apply'): void
     (e: 'reset'): void
   }>()
+
+  type ElTagType = 'primary' | 'success' | 'info' | 'warning' | 'danger'
+
+  /** 把 getStatusType 返回的字符串收敛为 ElTag 允许的枚举，避免 any 逃逸（ADR-003） */
+  function resolveTagType(status: unknown): ElTagType {
+    switch (props.getStatusType(status)) {
+      case 'primary':
+        return 'primary'
+      case 'success':
+        return 'success'
+      case 'warning':
+        return 'warning'
+      case 'danger':
+        return 'danger'
+      default:
+        return 'info'
+    }
+  }
+
+  /** 当前反算模式对应的目标值与达成值（并排卡使用） */
+  const targetMeta = computed(() => {
+    const verification = props.result?.verification
+    switch (props.reverseMode) {
+      case 'profitRate':
+        return {
+          label: '目标净利率',
+          unit: '%',
+          target: props.targets.profitRate,
+          value: verification?.profitRate ?? 0
+        }
+      case 'fundProfitRate':
+        return {
+          label: '目标资金利润率',
+          unit: '%',
+          target: props.targets.fundProfitRate,
+          value: verification?.fundProfitRate ?? 0
+        }
+      default:
+        return {
+          label: '目标净利润',
+          unit: '元',
+          target: props.targets.netProfit,
+          value: verification?.netProfit ?? 0
+        }
+    }
+  })
+
+  /** 达成进度：仅用于展示，不参与命中判定 */
+  const achievementPercent = computed(() => {
+    const { target, value } = targetMeta.value
+    if (!target || target <= 0) return 0
+    return Math.max(0, Math.min(100, Math.round((value / target) * 100)))
+  })
+
+  const verifyRows = computed<VerifyRow[]>(() => {
+    const verification = props.result?.verification
+    return [
+      {
+        key: 'netProfit',
+        label: '净利润（元）',
+        mode: 'netProfit',
+        percent: false,
+        target: props.targets.netProfit,
+        value: verification?.netProfit
+      },
+      {
+        key: 'profitRate',
+        label: '净利率',
+        mode: 'profitRate',
+        percent: true,
+        target: props.targets.profitRate,
+        value: verification?.profitRate
+      },
+      {
+        key: 'fundProfitRate',
+        label: '资金利润率（年化）',
+        mode: 'fundProfitRate',
+        percent: true,
+        target: props.targets.fundProfitRate,
+        value: verification?.fundProfitRate
+      },
+      {
+        key: 'profitPerTon',
+        label: '单吨利润（元/吨）',
+        mode: 'profitPerTon',
+        percent: false,
+        target: null,
+        value: verification?.profitPerTon
+      }
+    ]
+  })
+
+  /** 只有当前反算模式的指标才有目标值，其余仅作参考 */
+  function rowTarget(row: VerifyRow) {
+    return row.target !== null && row.mode === props.reverseMode ? row.target : null
+  }
+
+  /** 命中判定沿用外部传入的 getValueClass，不在此处新写规则 */
+  function rowValueClass(row: VerifyRow) {
+    const target = rowTarget(row)
+    if (target === null) return ''
+    return props.getValueClass(row.value ?? 0, target, true)
+  }
+
+  function rowClass(row: VerifyRow) {
+    return rowValueClass(row) || 'is-reference'
+  }
+
+  function rowStatusText(row: VerifyRow) {
+    if (rowTarget(row) === null) return '参考'
+    return rowValueClass(row) === 'value-match' ? '命中' : '未命中'
+  }
+
+  function formatWithUnit(value: number, percent: boolean) {
+    return props.formatNumber(value) + (percent ? '%' : '')
+  }
+
+  function formatTarget(row: VerifyRow) {
+    const target = rowTarget(row)
+    return target === null ? '—' : formatWithUnit(target, row.percent)
+  }
+
+  function formatAchieved(row: VerifyRow) {
+    return row.value === undefined ? '—' : formatWithUnit(row.value, row.percent)
+  }
+
+  function formatDelta(row: VerifyRow) {
+    const target = rowTarget(row)
+    if (target === null || row.value === undefined) return '—'
+    const delta = row.value - target
+    return (delta > 0 ? '+' : '') + props.formatNumber(delta)
+  }
 </script>
 
 <style scoped lang="scss">
   .result-section {
     margin-top: 32px;
-    animation: fadeIn 0.5s ease-in-out;
+    animation: result-in 0.35s ease;
+  }
 
-    @keyframes fadeIn {
-      from {
-        opacity: 0;
-        transform: translateY(20px);
+  @keyframes result-in {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .result-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .r-card {
+    padding: 16px 18px;
+    background: var(--default-box-color);
+    border: 1px solid var(--default-border);
+    border-radius: 8px;
+  }
+
+  .result-header {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 14px;
+
+    .result-title {
+      margin: 0;
+      font-size: 14.5px;
+      font-weight: 600;
+      color: var(--art-gray-900);
+    }
+
+    .spacer {
+      flex: 1;
+    }
+
+    .header-meta {
+      font-size: 11.5px;
+      font-variant-numeric: tabular-nums;
+      color: var(--art-gray-400);
+    }
+  }
+
+  .badge {
+    display: inline-flex;
+    gap: 5px;
+    align-items: center;
+    height: 22px;
+    padding: 0 9px;
+    font-size: 11.5px;
+    border-radius: 999px;
+
+    &.badge--success {
+      color: var(--state-success);
+      background: color-mix(in oklch, var(--art-success) 16%, transparent);
+    }
+
+    &.badge--error {
+      color: var(--state-error);
+      background: color-mix(in oklch, var(--art-error) 14%, transparent);
+    }
+  }
+
+  /* 目标 vs 达成 */
+  .target-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 16px;
+  }
+
+  .target-card {
+    padding: 14px 16px;
+    background: var(--art-gray-100);
+    border: 1px solid var(--default-border);
+    border-radius: 8px;
+
+    .target-label {
+      font-size: 12px;
+      color: var(--art-gray-600);
+    }
+
+    .target-value {
+      margin-top: 6px;
+      font-size: 22px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--art-gray-900);
+      letter-spacing: -0.4px;
+
+      small {
+        margin-left: 4px;
+        font-size: 12px;
+        font-weight: 400;
+        color: var(--art-gray-400);
       }
+    }
+  }
 
-      to {
-        opacity: 1;
-        transform: translateY(0);
+  .target-card--hit {
+    background: color-mix(in oklch, var(--art-success) 8%, var(--default-box-color));
+    border-color: color-mix(in oklch, var(--art-success) 35%, transparent);
+
+    .target-value {
+      color: var(--state-success);
+    }
+
+    :deep(.el-progress-bar__inner) {
+      background: var(--art-success);
+    }
+  }
+
+  .target-bar {
+    margin-top: 12px;
+  }
+
+  /* 建议方案变量卡 */
+  .scheme {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .scheme-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 13px 14px;
+    overflow: hidden;
+    background: var(--default-box-color);
+    border: 1px solid var(--default-border);
+    border-radius: 8px;
+
+    &::before {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: 3px;
+      content: '';
+      background: var(--art-primary);
+    }
+
+    &.scheme-card--p2::before {
+      background: var(--art-success);
+    }
+
+    &.scheme-card--p3::before {
+      background: var(--art-warning);
+    }
+
+    &.scheme-card--p4::before {
+      background: var(--art-secondary);
+    }
+
+    .scheme-label {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      font-size: 12px;
+      color: var(--art-gray-600);
+    }
+
+    .scheme-value {
+      font-size: 20px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--art-gray-900);
+      letter-spacing: -0.3px;
+
+      small {
+        margin-left: 4px;
+        font-size: 11.5px;
+        font-weight: 400;
+        color: var(--art-gray-400);
+      }
+    }
+  }
+
+  /* 收益明细指标带 */
+  .revenue-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .revenue-cell {
+    padding: 11px 12px;
+    background: var(--art-gray-100);
+    border: 1px solid var(--default-border);
+    border-radius: 6px;
+
+    .revenue-label {
+      font-size: 11.5px;
+      color: var(--art-gray-600);
+    }
+
+    .revenue-value {
+      margin-top: 5px;
+      font-size: 15px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--art-gray-900);
+    }
+
+    &.is-total {
+      background: color-mix(in oklch, var(--art-primary) 10%, transparent);
+      border-color: color-mix(in oklch, var(--art-primary) 32%, transparent);
+
+      .revenue-value {
+        color: var(--el-color-primary-text);
+      }
+    }
+  }
+
+  /* 验证结果表 */
+  .verify-table {
+    width: 100%;
+    font-size: 12.5px;
+    border-collapse: collapse;
+
+    th {
+      padding: 8px 10px;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--art-gray-600);
+      text-align: left;
+      background: var(--art-gray-100);
+      border-bottom: 1px solid var(--default-border);
+    }
+
+    td {
+      padding: 9px 10px;
+      font-variant-numeric: tabular-nums;
+      color: var(--art-gray-700);
+      border-bottom: 1px solid var(--default-border);
+    }
+
+    tr:last-child td {
+      border-bottom: 0;
+    }
+  }
+
+  .value-match {
+    font-weight: 600;
+    color: var(--state-success);
+  }
+
+  .value-mismatch {
+    font-weight: 600;
+    color: var(--state-error);
+  }
+
+  .is-reference {
+    color: var(--art-gray-400);
+  }
+
+  .verify-meta {
+    margin: 10px 0 0;
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
+    color: var(--art-gray-400);
+  }
+
+  /* 约束检查 / 备选方案 */
+  .card-title {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin: 0 0 12px;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--art-gray-900);
+
+    i {
+      color: var(--art-gray-500);
+    }
+  }
+
+  .check-item {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    padding: 4px 0;
+    font-size: 12.5px;
+    color: var(--art-gray-700);
+  }
+
+  .check-pass {
+    color: var(--state-success);
+  }
+
+  .check-warning {
+    color: var(--state-warning);
+  }
+
+  .check-fail {
+    color: var(--state-error);
+  }
+
+  .optima-item {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 14px;
+    margin-bottom: 8px;
+    background: var(--art-gray-100);
+    border: 1px solid var(--default-border);
+    border-radius: 8px;
+
+    &:last-child {
+      margin-bottom: 0;
+    }
+
+    &.is-recommended {
+      background: color-mix(in oklch, var(--art-primary) 8%, transparent);
+      border-color: color-mix(in oklch, var(--art-primary) 32%, transparent);
+    }
+
+    .optima-head {
+      display: flex;
+      gap: 4px;
+      align-items: center;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--art-gray-900);
+
+      i {
+        color: var(--art-warning);
       }
     }
 
-    .result-success {
-      overflow: hidden;
-      border: 2px solid var(--el-color-success);
-      border-radius: 12px;
-      box-shadow: 0 4px 16px var(--art-success);
+    .optima-line {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 12.5px;
+      color: var(--art-gray-600);
+    }
 
-      .result-header {
-        display: flex;
-        gap: 12px;
-        align-items: center;
-        padding: 16px 20px;
-        font-weight: 600;
-        color: var(--el-color-success);
-        background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+    .optima-priority {
+      font-weight: 600;
+      color: var(--el-color-primary-text);
+    }
+  }
 
-        i {
-          font-size: 24px;
-        }
+  .result-actions {
+    display: flex;
+    gap: 12px;
+    justify-content: flex-end;
+    padding: 14px 18px;
+    background: var(--default-box-color);
+    border: 1px solid var(--default-border);
+    border-radius: 8px;
+  }
 
-        span {
-          flex: 1;
-        }
-      }
+  /* 失败态 */
+  .result-error {
+    padding: 16px 18px;
+    background: var(--default-box-color);
+    border: 1px solid color-mix(in oklch, var(--art-error) 35%, transparent);
+    border-radius: 8px;
 
-      .result-main {
-        padding: 32px;
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    .error-message {
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+      padding: 4px 0 16px;
+      font-size: 13px;
+      color: var(--art-gray-700);
 
-        .result-price {
-          color: white;
-          text-align: center;
-
-          .price-label {
-            margin-bottom: 12px;
-            font-size: 15px;
-            letter-spacing: 0.5px;
-            opacity: 0.95;
-          }
-
-          .price-value {
-            font-size: 42px;
-            font-weight: 700;
-            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
-            letter-spacing: 1px;
-          }
-        }
-      }
-
-      .result-multi {
-        padding: 24px;
-        background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
-
-        .multi-header {
-          display: flex;
-          gap: 8px;
-          align-items: center;
-          margin-bottom: 20px;
-          font-size: 16px;
-          font-weight: 600;
-
-          i {
-            font-size: 22px;
-            color: #f59e0b;
-          }
-        }
-
-        .multi-grid {
-          display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-          gap: 16px;
-
-          .multi-item {
-            display: flex;
-            gap: 12px;
-            padding: 16px;
-            background: var(--el-bg-color);
-            border: 2px solid var(--el-border-color-light);
-            border-radius: var(--radius-lg);
-            transition: all 0.3s;
-
-            &:hover {
-              border-color: var(--el-color-primary);
-              box-shadow: 0 4px 12px var(--art-primary);
-              transform: translateY(-2px);
-            }
-
-            .item-icon {
-              display: flex;
-              flex-shrink: 0;
-              align-items: center;
-              justify-content: center;
-              width: 48px;
-              height: 48px;
-              background: linear-gradient(
-                135deg,
-                var(--el-color-primary-light-9) 0%,
-                var(--el-color-primary-light-8) 100%
-              );
-              border-radius: var(--radius-lg);
-
-              i {
-                font-size: 24px;
-                color: var(--el-color-primary);
-              }
-            }
-
-            .item-content {
-              flex: 1;
-              min-width: 0;
-
-              .item-label {
-                margin-bottom: 4px;
-                font-size: 13px;
-                color: var(--el-text-color-secondary);
-              }
-
-              .item-value {
-                margin-bottom: 2px;
-                font-size: 20px;
-                font-weight: 700;
-                color: var(--el-text-color-primary);
-                word-break: break-all;
-              }
-
-              .item-desc {
-                font-size: 12px;
-                color: var(--el-text-color-placeholder);
-              }
-            }
-          }
-        }
-      }
-
-      .revenue-details {
-        padding: 24px;
-        background: var(--art-gray-100);
-        border-top: 1px solid var(--el-border-color-lighter);
-
-        .details-header {
-          display: flex;
-          gap: 8px;
-          align-items: center;
-          margin-bottom: 16px;
-          font-size: 16px;
-          font-weight: 600;
-
-          i {
-            font-size: 20px;
-            color: var(--art-success);
-          }
-        }
-
-        .details-grid {
-          display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-          gap: 12px;
-
-          .detail-card {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            padding: 16px;
-            background: var(--el-bg-color);
-            border: 1px solid var(--el-border-color-light);
-            border-radius: 8px;
-            transition: all 0.3s;
-
-            &:hover {
-              box-shadow: var(--shadow-sm);
-              transform: translateY(-2px);
-            }
-
-            .card-icon {
-              display: flex;
-              align-items: center;
-              justify-content: center;
-              width: 40px;
-              height: 40px;
-              margin-bottom: 8px;
-              border-radius: 50%;
-
-              i {
-                font-size: 20px;
-                color: white;
-              }
-
-              &.service-fee {
-                background: var(--art-primary, #3b82f6);
-              }
-
-              &.warehouse {
-                background: var(--art-success);
-              }
-
-              &.other {
-                background: #8b5cf6;
-              }
-
-              &.exchange {
-                background: #f59e0b;
-              }
-            }
-
-            .card-content {
-              text-align: center;
-
-              .card-label {
-                margin-bottom: 4px;
-                font-size: 12px;
-                color: var(--el-text-color-secondary);
-              }
-
-              .card-value {
-                font-size: 18px;
-                font-weight: 700;
-                color: var(--el-text-color-primary);
-              }
-
-              .card-unit {
-                font-size: 11px;
-                color: var(--el-text-color-placeholder);
-              }
-            }
-
-            &.total {
-              background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
-              border-color: #93c5fd;
-
-              .card-value {
-                color: #2563eb;
-              }
-            }
-          }
-        }
-      }
-
-      .result-details {
-        padding: 20px 24px;
-        border-top: 1px solid var(--el-border-color-lighter);
-
-        .details-title {
-          display: flex;
-          gap: 8px;
-          align-items: center;
-          margin-bottom: 12px;
-          font-size: 15px;
-          font-weight: 600;
-
-          i {
-            font-size: 18px;
-            color: var(--el-color-primary);
-          }
-        }
-
-        .detail-item {
-          display: flex;
-          align-items: center;
-          padding: 8px 0;
-          font-size: 14px;
-
-          span {
-            min-width: 100px;
-            color: var(--el-text-color-secondary);
-          }
-
-          strong {
-            margin-left: 8px;
-            color: var(--el-text-color-primary);
-          }
-
-          .value-match {
-            color: var(--el-color-success);
-          }
-
-          .value-mismatch {
-            color: var(--el-color-warning);
-          }
-        }
-      }
-
-      .multiple-optima {
-        padding: 20px 24px;
-        border-top: 1px solid var(--el-border-color-lighter);
-
-        .optima-header {
-          display: flex;
-          gap: 8px;
-          align-items: center;
-          margin-bottom: 12px;
-          font-size: 15px;
-          font-weight: 600;
-
-          i {
-            font-size: 18px;
-            color: #8b5cf6;
-          }
-        }
-
-        .optima-item {
-          display: flex;
-          flex-direction: column;
-          gap: 8px;
-          padding: 12px 16px;
-          margin-bottom: 8px;
-          background: var(--art-gray-100);
-          border: 1px solid var(--el-border-color-light);
-          border-radius: 8px;
-
-          &.optima-recommended {
-            background: var(--el-color-warning-light-9);
-            border-color: var(--el-color-warning);
-
-            html.dark & {
-              background: rgb(245 158 11 / 15%);
-            }
-          }
-
-          .optima-badge {
-            display: flex;
-            gap: 4px;
-            align-items: center;
-            font-size: 13px;
-            font-weight: 600;
-
-            i {
-              color: #f59e0b;
-            }
-          }
-
-          .optima-values,
-          .optima-metrics {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 12px;
-            font-size: 13px;
-            color: var(--el-text-color-regular);
-
-            .optima-priority {
-              font-weight: 600;
-              color: #8b5cf6;
-            }
-          }
-        }
-      }
-
-      .constraints-check {
-        padding: 16px 24px;
-        border-top: 1px solid var(--el-border-color-lighter);
-
-        .check-title {
-          display: flex;
-          gap: 8px;
-          align-items: center;
-          margin-bottom: 8px;
-          font-size: 14px;
-          font-weight: 600;
-
-          i {
-            color: var(--el-color-success);
-          }
-        }
-
-        .check-item {
-          display: flex;
-          gap: 6px;
-          align-items: center;
-          padding: 4px 0;
-          font-size: 13px;
-          color: var(--el-text-color-regular);
-        }
-      }
-
-      .result-actions {
-        display: flex;
-        gap: 12px;
-        justify-content: center;
-        padding: 20px;
-        background: var(--art-gray-100);
-        border-top: 1px solid var(--el-border-color-lighter);
+      i {
+        margin-top: 2px;
+        color: var(--state-warning);
       }
     }
 
-    .result-error {
-      overflow: hidden;
-      border: 2px solid var(--el-color-danger);
-      border-radius: 12px;
+    .error-actions {
+      display: flex;
+      gap: 12px;
+      justify-content: flex-end;
+    }
+  }
 
-      .result-header {
-        display: flex;
-        gap: 12px;
-        align-items: center;
-        padding: 16px 20px;
-        font-weight: 600;
-        color: var(--el-color-danger);
-        background: var(--el-color-danger-light-9);
-
-        html.dark & {
-          background: rgb(239 68 68 / 12%);
-        }
-
-        i {
-          font-size: 24px;
-        }
-
-        span {
-          flex: 1;
-        }
-      }
-
-      .error-message {
-        display: flex;
-        gap: 8px;
-        align-items: flex-start;
-        padding: 20px 24px;
-        font-size: 14px;
-        color: var(--el-text-color-regular);
-
-        i {
-          margin-top: 2px;
-          color: var(--el-color-warning);
-        }
-      }
-
-      .error-actions {
-        display: flex;
-        gap: 12px;
-        justify-content: center;
-        padding: 16px;
-        background: var(--art-gray-100);
-      }
+  @media (width <= 1180px) {
+    .revenue-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
     }
   }
 </style>

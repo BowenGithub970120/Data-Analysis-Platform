@@ -105,8 +105,6 @@ export const AUTH_MARK_META: Record<
   },
   'business-analysis:profit-analysis': {
     extraActions: {
-      import: { label: '导入', icon: 'ri:upload-line' },
-      'export-detail': { label: '导出明细', icon: 'ri:download-line' },
       operation: { label: '操作列', icon: 'ri:menu-line' }
     }
   },

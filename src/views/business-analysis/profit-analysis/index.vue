@@ -24,14 +24,14 @@
                 placeholder="搜索厂号、品类..."
                 clearable
                 class="profit-search-input"
-                @clear="handleSearch"
-                @keyup.enter="handleSearch"
+                @clear="applySearch"
+                @keyup.enter="applySearch"
               >
                 <template #prefix>
                   <ArtSvgIcon icon="ri:search-line" />
                 </template>
               </ElInput>
-              <ElButton v-ripple type="primary" plain @click="handleSearch">
+              <ElButton v-ripple type="primary" plain @click="applySearch">
                 <ArtSvgIcon icon="ri:search-line" class="mr-1" />
                 搜索
               </ElButton>
@@ -200,6 +200,8 @@
   const loading = ref(false)
   const activeTab = ref('submitted')
   const searchKeyword = ref('')
+  // 已生效的搜索关键字：输入框只改 searchKeyword，点击「搜索」/回车/清空才生效
+  const appliedKeyword = ref('')
   const exportDialogVisible = ref(false)
   const selectedAnalysisRow = ref<AnalysisRow | null>(null)
   const calculationDate = ref(new Date())
@@ -213,10 +215,10 @@
     return col ? (col.visible ?? col.checked ?? true) : true
   }
 
-  // 过滤后的表格数据
+  // 过滤后的表格数据（基于已生效关键字）
   const filteredTableData = computed(() => {
-    if (!searchKeyword.value) return tableData.value
-    const keyword = searchKeyword.value.toLowerCase()
+    if (!appliedKeyword.value) return tableData.value
+    const keyword = appliedKeyword.value.toLowerCase()
     return tableData.value.filter((item: AnalysisRow) => {
       const row = item as Partial<BusinessRecord>
       return (
@@ -274,19 +276,22 @@
   const loadBusinessList = async (silent = false) => {
     loading.value = true
     try {
-      const params: { userId?: string; roleCode?: string } = {}
-      const roles = userStore.info.roles || []
-      const roleCode = roles.find((r: string) => r === 'R_SUPER' || r === 'R_ADMIN')
-      if (roleCode) params.roleCode = roleCode
-      if (currentUser.value.userId != null) params.userId = String(currentUser.value.userId)
-      if (!roleCode && !currentUser.value.userId) {
+      if (currentUser.value.userId == null) {
         loading.value = false
         if (!silent) ElMessage.warning('用户信息未加载，请刷新页面')
         return
       }
-
-      const response = await fetchBusinessList(params)
+      // 一次性拉取全量，配合表格内客户端分页；记录量超过上限时显式告警而非静默截断
+      const response = await fetchBusinessList({
+        userId: String(currentUser.value.userId),
+        pageSize: 5000
+      })
       if (response && response.success) {
+        if (response.total > response.data.length) {
+          ElMessage.warning(
+            `共 ${response.total} 条记录，当前仅加载前 ${response.data.length} 条，请缩小范围后重试`
+          )
+        }
         tableData.value = response.data
           // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
           .map(mapBusinessRow as any)
@@ -447,8 +452,10 @@
     selectedAnalysisRow.value = null
   }
 
-  // 搜索（computed 已处理）
-  const handleSearch = () => {}
+  // 执行搜索：把输入框内容提交为生效关键字（过滤由 computed 完成）
+  const applySearch = () => {
+    appliedKeyword.value = searchKeyword.value.trim()
+  }
 
   // 打开导出对话框
   const handleExportDialog = () => {

@@ -24,7 +24,7 @@ export const businessAnalysisRoutes: AppRouteRecord = {
         roles: ['R_SUPER', 'R_ADMIN'],
         pageWrapperClass: 'is-full-width',
         authMark: 'business-analysis:profit-analysis',
-        authActions: ['import', 'export-detail', 'operation'],
+        authActions: ['analyze', 'operation'],
         order: 2.1
       }
     },

@@ -1,0 +1,1669 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>利润分析 · 新建业务 & 优化结果 交互设计稿 v1</title>
+    <style>
+      :root {
+        --primary: oklch(0.7 0.23 260);
+        --primary-strong: oklch(0.58 0.23 260);
+        --primary-soft: color-mix(in oklch, var(--primary) 10%, transparent);
+        --primary-line: color-mix(in oklch, var(--primary) 32%, transparent);
+        --success: oklch(0.58 0.15 166.1);
+        --success-soft: color-mix(in oklch, oklch(0.78 0.17 166.1) 16%, transparent);
+        --warning: oklch(0.62 0.13 75.5);
+        --warning-soft: color-mix(in oklch, oklch(0.88 0.14 75.5) 22%, transparent);
+        --error: oklch(0.57 0.16 25.3);
+        --error-soft: color-mix(in oklch, oklch(0.83 0.15 25.3) 18%, transparent);
+        --g50: #f9fafb;
+        --g100: #f2f4f5;
+        --g200: #e6eaeb;
+        --g300: #dbdfe1;
+        --g400: #949eb7;
+        --g500: #7987a1;
+        --g600: #4d5875;
+        --g700: #383853;
+        --g900: #2b2b40;
+        --page: #eef1f5;
+        --panel: #ffffff;
+        --panel-2: #f7f9fb;
+        --border: rgba(0, 0, 0, 0.08);
+        --border-strong: rgba(0, 0, 0, 0.14);
+        --shadow-lg: 0 24px 60px -24px rgba(20, 24, 40, 0.38), 0 2px 8px rgba(20, 24, 40, 0.06);
+        --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.05);
+        --r-sm: 4px;
+        --r-md: 6px;
+        --r-lg: 8px;
+        --r-xl: 12px;
+        --font:
+          'Inter', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', -apple-system, sans-serif;
+        --mono: 'JetBrains Mono', 'SF Mono', Consolas, monospace;
+      }
+      [data-theme='dark'] {
+        --g50: #1e2026;
+        --g100: #22252c;
+        --g200: #2a2e36;
+        --g300: #343945;
+        --g400: #73738c;
+        --g500: #8b8fa8;
+        --g600: #a9aec4;
+        --g700: #d7dae6;
+        --g900: #eef0f6;
+        --page: #15171b;
+        --panel: #1d2026;
+        --panel-2: #20242b;
+        --border: rgba(255, 255, 255, 0.08);
+        --border-strong: rgba(255, 255, 255, 0.16);
+        --shadow-lg: 0 24px 60px -24px rgba(0, 0, 0, 0.8), 0 2px 8px rgba(0, 0, 0, 0.4);
+        --primary-soft: color-mix(in oklch, var(--primary) 18%, transparent);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        font-family: var(--font);
+        background: var(--page);
+        color: var(--g700);
+        font-size: 14px;
+        line-height: 1.5;
+        -webkit-font-smoothing: antialiased;
+        padding: 0 0 72px;
+      }
+      .num {
+        font-variant-numeric: tabular-nums;
+        font-feature-settings: 'tnum';
+      }
+
+      /* ── 稿头皮 ───────────────────────────────── */
+      .spec-bar {
+        position: sticky;
+        top: 0;
+        z-index: 30;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        padding: 0 28px;
+        height: 56px;
+        background: color-mix(in oklch, var(--panel) 88%, transparent);
+        backdrop-filter: blur(12px);
+        border-bottom: 1px solid var(--border);
+      }
+      .spec-bar h1 {
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--g900);
+        margin: 0;
+        letter-spacing: 0.2px;
+      }
+      .spec-bar .dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--primary);
+      }
+      .spec-tag {
+        font-size: 12px;
+        color: var(--g500);
+        padding: 2px 8px;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+      }
+      .spec-actions {
+        margin-left: auto;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .switch {
+        display: flex;
+        background: var(--panel-2);
+        border: 1px solid var(--border);
+        border-radius: var(--r-md);
+        padding: 2px;
+      }
+      .switch button {
+        border: 0;
+        background: transparent;
+        color: var(--g500);
+        font-size: 12px;
+        font-family: var(--font);
+        padding: 5px 12px;
+        border-radius: var(--r-sm);
+        cursor: pointer;
+        transition: 0.15s;
+      }
+      .switch button[aria-selected='true'] {
+        background: var(--panel);
+        color: var(--g900);
+        box-shadow: var(--shadow-sm);
+      }
+      .ghost-btn {
+        height: 30px;
+        padding: 0 12px;
+        font-size: 12px;
+        font-family: var(--font);
+        cursor: pointer;
+        color: var(--g600);
+        background: var(--panel);
+        border: 1px solid var(--border-strong);
+        border-radius: var(--r-md);
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .ghost-btn:hover {
+        border-color: var(--primary-line);
+        color: var(--primary-strong);
+      }
+
+      /* ── 舞台 ─────────────────────────────────── */
+      .stage {
+        padding: 28px;
+        max-width: 1520px;
+        margin: 0 auto;
+      }
+      .case {
+        display: none;
+      }
+      .case.is-active {
+        display: block;
+      }
+      .case-head {
+        display: flex;
+        align-items: flex-end;
+        gap: 12px;
+        margin: 4px 0 18px;
+      }
+      .case-head h2 {
+        font-size: 18px;
+        margin: 0;
+        color: var(--g900);
+        font-weight: 600;
+      }
+      .case-head p {
+        margin: 0;
+        font-size: 12.5px;
+        color: var(--g500);
+      }
+
+      /* ── 弹窗骨架 ─────────────────────────────── */
+      .dialog {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: var(--r-xl);
+        box-shadow: var(--shadow-lg);
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+      }
+      .dlg-head {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 16px 20px;
+        border-bottom: 1px solid var(--border);
+        background: var(--panel);
+      }
+      .dlg-mark {
+        width: 32px;
+        height: 32px;
+        border-radius: var(--r-lg);
+        display: grid;
+        place-items: center;
+        background: var(--primary-soft);
+        color: var(--primary-strong);
+        flex: none;
+      }
+      .dlg-title {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+      }
+      .dlg-title strong {
+        font-size: 15px;
+        color: var(--g900);
+        font-weight: 600;
+        letter-spacing: 0.2px;
+      }
+      .dlg-title span {
+        font-size: 12px;
+        color: var(--g500);
+      }
+      .dlg-head-right {
+        margin-left: auto;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .autosave {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;
+        color: var(--g500);
+      }
+      .autosave i {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--success);
+        display: block;
+      }
+      .icon-btn {
+        width: 28px;
+        height: 28px;
+        border-radius: var(--r-md);
+        border: 1px solid transparent;
+        background: transparent;
+        color: var(--g500);
+        display: grid;
+        place-items: center;
+        cursor: pointer;
+      }
+      .icon-btn:hover {
+        background: var(--panel-2);
+        color: var(--g700);
+      }
+
+      .dlg-body {
+        display: grid;
+        grid-template-columns: 196px minmax(0, 1fr) 272px;
+        min-height: 520px;
+        align-items: stretch;
+      }
+
+      /* 左侧竖向步骤 */
+      .rail {
+        border-right: 1px solid var(--border);
+        background: var(--panel-2);
+        padding: 18px 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .rail-label {
+        font-size: 11px;
+        letter-spacing: 0.6px;
+        text-transform: uppercase;
+        color: var(--g400);
+        padding: 0 8px 10px;
+      }
+      .rail-item {
+        position: relative;
+        display: flex;
+        gap: 10px;
+        padding: 10px 8px;
+        border-radius: var(--r-lg);
+        cursor: pointer;
+        color: var(--g600);
+      }
+      .rail-item:hover {
+        background: color-mix(in oklch, var(--primary) 5%, transparent);
+      }
+      .rail-item .idx {
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        flex: none;
+        display: grid;
+        place-items: center;
+        font-size: 11px;
+        font-weight: 600;
+        background: var(--panel);
+        color: var(--g500);
+        border: 1px solid var(--border-strong);
+        font-variant-numeric: tabular-nums;
+      }
+      .rail-item.done .idx {
+        background: var(--success-soft);
+        border-color: transparent;
+        color: var(--success);
+      }
+      .rail-item.active {
+        background: var(--panel);
+        box-shadow: var(--shadow-sm);
+      }
+      .rail-item.active .idx {
+        background: var(--primary);
+        border-color: transparent;
+        color: #fff;
+      }
+      .rail-item.active .rail-text strong {
+        color: var(--g900);
+      }
+      .rail-text {
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+        min-width: 0;
+      }
+      .rail-text strong {
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--g600);
+      }
+      .rail-text em {
+        font-size: 11px;
+        font-style: normal;
+        color: var(--g400);
+      }
+      .rail-item.active::after {
+        content: '';
+        position: absolute;
+        left: -12px;
+        top: 10px;
+        bottom: 10px;
+        width: 2px;
+        background: var(--primary);
+        border-radius: 2px;
+      }
+
+      /* 中部内容 */
+      .pane {
+        padding: 20px 22px 8px;
+        min-width: 0;
+      }
+      .pane-head {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 16px;
+      }
+      .pane-head h3 {
+        margin: 0;
+        font-size: 15px;
+        color: var(--g900);
+        font-weight: 600;
+      }
+      .pane-head .hint {
+        font-size: 12px;
+        color: var(--g500);
+      }
+      .pane-head .spacer {
+        flex: 1;
+      }
+      .link-btn {
+        border: 0;
+        background: transparent;
+        color: var(--primary-strong);
+        font-size: 12px;
+        cursor: pointer;
+        font-family: var(--font);
+        padding: 0;
+      }
+      .link-btn:hover {
+        text-decoration: underline;
+      }
+
+      .card {
+        border: 1px solid var(--border);
+        border-radius: var(--r-lg);
+        background: var(--panel);
+        padding: 14px 16px 16px;
+        margin-bottom: 14px;
+      }
+      .card-head {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 12px;
+      }
+      .card-head h4 {
+        margin: 0;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--g700);
+      }
+      .card-head .line {
+        flex: 1;
+        height: 1px;
+        background: var(--border);
+      }
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        height: 20px;
+        padding: 0 8px;
+        border-radius: 999px;
+        font-size: 11px;
+        color: var(--primary-strong);
+        background: var(--primary-soft);
+      }
+      .chip.warn {
+        color: var(--warning);
+        background: var(--warning-soft);
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px 16px;
+      }
+      .grid.two {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        min-width: 0;
+      }
+      .field label {
+        font-size: 12px;
+        color: var(--g500);
+      }
+      .field label .req {
+        color: var(--error);
+        margin-left: 2px;
+      }
+      .input {
+        height: 34px;
+        border: 1px solid var(--border-strong);
+        border-radius: var(--r-md);
+        background: var(--panel);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 0 10px;
+        font-size: 13px;
+        color: var(--g700);
+        transition: 0.15s;
+      }
+      .input:hover {
+        border-color: color-mix(in oklch, var(--primary) 40%, var(--border-strong));
+      }
+      .input.focus {
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px var(--primary-soft);
+      }
+      .input.invalid {
+        border-color: var(--error);
+        box-shadow: 0 0 0 3px var(--error-soft);
+      }
+      .input .val {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .input .suffix {
+        font-size: 11.5px;
+        color: var(--g400);
+        flex: none;
+      }
+      .input .caret {
+        color: var(--g400);
+        flex: none;
+      }
+      .err-msg {
+        font-size: 11.5px;
+        color: var(--error);
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      }
+
+      /* 付款计划小表 */
+      .mini-table {
+        border: 1px solid var(--border);
+        border-radius: var(--r-md);
+        overflow: hidden;
+      }
+      .mini-row {
+        display: grid;
+        grid-template-columns: 1.1fr 0.9fr 1fr 1fr 32px;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 12px;
+        font-size: 12.5px;
+        border-bottom: 1px solid var(--border);
+      }
+      .mini-row:last-child {
+        border-bottom: 0;
+      }
+      .mini-row.head {
+        background: var(--panel-2);
+        color: var(--g500);
+        font-size: 11.5px;
+      }
+      .mini-row .cell {
+        color: var(--g700);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .mini-row.head .cell {
+        color: var(--g500);
+      }
+      .row-del {
+        color: var(--g400);
+        cursor: pointer;
+        display: grid;
+        place-items: center;
+        border-radius: var(--r-sm);
+        height: 24px;
+      }
+      .row-del:hover {
+        color: var(--error);
+        background: var(--error-soft);
+      }
+      .add-row {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 8px 12px;
+        font-size: 12px;
+        color: var(--primary-strong);
+        cursor: pointer;
+        background: var(--panel-2);
+      }
+      .add-row:hover {
+        background: var(--primary-soft);
+      }
+
+      /* 右侧实时测算 */
+      .side {
+        border-left: 1px solid var(--border);
+        background: var(--panel-2);
+        padding: 18px 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .side-head {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;
+        color: var(--g500);
+      }
+      .kpi {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: var(--r-lg);
+        padding: 12px 14px;
+      }
+      .kpi .k {
+        font-size: 11.5px;
+        color: var(--g500);
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .kpi .v {
+        font-size: 20px;
+        font-weight: 600;
+        letter-spacing: -0.2px;
+        margin-top: 4px;
+        color: var(--g900);
+      }
+      .kpi .v.mono {
+        font-family: var(--mono);
+        font-size: 18px;
+      }
+      .kpi .sub {
+        font-size: 11.5px;
+        color: var(--g400);
+        margin-top: 2px;
+      }
+      .kpi.accent {
+        background: linear-gradient(180deg, var(--primary-soft), transparent 70%), var(--panel);
+        border-color: var(--primary-line);
+      }
+      .kpi.accent .v {
+        color: var(--primary-strong);
+      }
+      .delta {
+        font-size: 11px;
+        padding: 1px 6px;
+        border-radius: 999px;
+        margin-left: 6px;
+      }
+      .delta.up {
+        color: var(--success);
+        background: var(--success-soft);
+      }
+      .delta.down {
+        color: var(--error);
+        background: var(--error-soft);
+      }
+      .side-note {
+        font-size: 11.5px;
+        color: var(--g400);
+        line-height: 1.6;
+        margin-top: auto;
+      }
+
+      /* 底部操作栏 */
+      .dlg-foot {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 20px;
+        border-top: 1px solid var(--border);
+        background: var(--panel);
+      }
+      .foot-tips {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 11.5px;
+        color: var(--g400);
+        min-width: 0;
+      }
+      .foot-tips .sep {
+        width: 1px;
+        height: 12px;
+        background: var(--border-strong);
+      }
+      .foot-tips kbd {
+        font-family: var(--mono);
+        font-size: 10.5px;
+        padding: 1px 5px;
+        border-radius: 4px;
+        border: 1px solid var(--border-strong);
+        background: var(--panel-2);
+        color: var(--g500);
+      }
+      .foot-actions {
+        margin-left: auto;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .btn {
+        height: 34px;
+        padding: 0 16px;
+        border-radius: var(--r-md);
+        font-size: 13px;
+        font-family: var(--font);
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        border: 1px solid transparent;
+        transition: 0.15s;
+        white-space: nowrap;
+      }
+      .btn.primary {
+        background: var(--primary);
+        color: #fff;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+      }
+      .btn.primary:hover {
+        background: var(--primary-strong);
+      }
+      .btn.default {
+        background: var(--panel);
+        color: var(--g600);
+        border-color: var(--border-strong);
+      }
+      .btn.default:hover {
+        color: var(--primary-strong);
+        border-color: var(--primary-line);
+      }
+      .btn.text {
+        background: transparent;
+        color: var(--g600);
+        padding: 0 10px;
+      }
+      .btn.text:hover {
+        background: var(--panel-2);
+        color: var(--g900);
+      }
+      .btn.lg {
+        height: 38px;
+        padding: 0 20px;
+        font-size: 13.5px;
+      }
+      .btn.success {
+        background: var(--success);
+        color: #fff;
+      }
+
+      /* ── 优化结果 ─────────────────────────────── */
+      .result-wrap {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 300px;
+        gap: 16px;
+      }
+      .r-card {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: var(--r-lg);
+        padding: 16px 18px;
+      }
+      .r-head {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 14px;
+      }
+      .r-head h3 {
+        margin: 0;
+        font-size: 14.5px;
+        color: var(--g900);
+        font-weight: 600;
+      }
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        height: 22px;
+        padding: 0 9px;
+        border-radius: 999px;
+        font-size: 11.5px;
+      }
+      .badge.ok {
+        color: var(--success);
+        background: var(--success-soft);
+      }
+      .badge.info {
+        color: var(--primary-strong);
+        background: var(--primary-soft);
+      }
+      .badge.warn {
+        color: var(--warning);
+        background: var(--warning-soft);
+      }
+      .r-head .spacer {
+        margin-left: auto;
+      }
+
+      /* 目标 vs 达成 */
+      .target-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+        margin-bottom: 16px;
+      }
+      .tv {
+        background: var(--panel-2);
+        border: 1px solid var(--border);
+        border-radius: var(--r-lg);
+        padding: 14px 16px;
+      }
+      .tv .lb {
+        font-size: 12px;
+        color: var(--g500);
+      }
+      .tv .n {
+        font-family: var(--mono);
+        font-size: 22px;
+        font-weight: 600;
+        color: var(--g900);
+        margin-top: 6px;
+        letter-spacing: -0.4px;
+      }
+      .tv .n small {
+        font-size: 12px;
+        font-weight: 400;
+        color: var(--g400);
+        margin-left: 4px;
+        font-family: var(--font);
+      }
+      .tv.hit {
+        border-color: color-mix(in oklch, var(--success) 35%, transparent);
+        background: color-mix(in oklch, oklch(0.78 0.17 166.1) 8%, var(--panel));
+      }
+      .tv.hit .n {
+        color: var(--success);
+      }
+      .bar {
+        height: 6px;
+        border-radius: 999px;
+        background: var(--g200);
+        overflow: hidden;
+        margin-top: 12px;
+      }
+      .bar > span {
+        display: block;
+        height: 100%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, var(--primary), oklch(0.78 0.17 166.1));
+      }
+
+      /* 建议方案 */
+      .scheme {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+      .sv {
+        border: 1px solid var(--border);
+        border-radius: var(--r-lg);
+        padding: 13px 14px;
+        background: var(--panel);
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        position: relative;
+        overflow: hidden;
+      }
+      .sv::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 3px;
+        background: var(--primary);
+      }
+      .sv.p2::before {
+        background: oklch(0.78 0.17 166.1);
+      }
+      .sv.p3::before {
+        background: oklch(0.78 0.14 75.5);
+      }
+      .sv.p4::before {
+        background: oklch(0.72 0.12 300);
+      }
+      .sv .t {
+        font-size: 12px;
+        color: var(--g500);
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .sv .v {
+        font-family: var(--mono);
+        font-size: 20px;
+        font-weight: 600;
+        color: var(--g900);
+        letter-spacing: -0.3px;
+      }
+      .sv .v small {
+        font-size: 11.5px;
+        color: var(--g400);
+        font-family: var(--font);
+        font-weight: 400;
+        margin-left: 4px;
+      }
+      .sv .m {
+        font-size: 11.5px;
+        color: var(--g400);
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      /* 收益明细 */
+      .rev {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 10px;
+      }
+      .rv {
+        border: 1px solid var(--border);
+        border-radius: var(--r-md);
+        padding: 11px 12px;
+        background: var(--panel-2);
+      }
+      .rv .lb {
+        font-size: 11.5px;
+        color: var(--g500);
+        display: flex;
+        align-items: center;
+        gap: 5px;
+      }
+      .rv .n {
+        font-family: var(--mono);
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--g900);
+        margin-top: 5px;
+      }
+      .rv.total {
+        background: var(--primary-soft);
+        border-color: var(--primary-line);
+      }
+      .rv.total .n {
+        color: var(--primary-strong);
+      }
+
+      /* 验证表 */
+      table.verify {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 12.5px;
+      }
+      table.verify th {
+        text-align: left;
+        font-weight: 500;
+        color: var(--g500);
+        font-size: 11.5px;
+        padding: 8px 10px;
+        background: var(--panel-2);
+        border-bottom: 1px solid var(--border);
+      }
+      table.verify td {
+        padding: 9px 10px;
+        border-bottom: 1px solid var(--border);
+        color: var(--g700);
+      }
+      table.verify tr:last-child td {
+        border-bottom: 0;
+      }
+      table.verify td.n {
+        font-family: var(--mono);
+        font-variant-numeric: tabular-nums;
+      }
+      .ok-txt {
+        color: var(--success);
+        font-weight: 600;
+      }
+      .bad-txt {
+        color: var(--error);
+        font-weight: 600;
+      }
+
+      .r-side {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .apply-card {
+        background: linear-gradient(180deg, var(--primary-soft), transparent 60%), var(--panel);
+        border: 1px solid var(--primary-line);
+        border-radius: var(--r-lg);
+        padding: 16px;
+      }
+      .apply-card h4 {
+        margin: 0 0 6px;
+        font-size: 13.5px;
+        color: var(--g900);
+      }
+      .apply-card p {
+        margin: 0 0 14px;
+        font-size: 12px;
+        color: var(--g500);
+        line-height: 1.6;
+      }
+      .apply-card .btn {
+        width: 100%;
+        justify-content: center;
+      }
+      .apply-card .btn + .btn {
+        margin-top: 8px;
+      }
+      .meta-list {
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+      }
+      .meta-list .m {
+        display: flex;
+        justify-content: space-between;
+        font-size: 12px;
+        color: var(--g500);
+      }
+      .meta-list .m b {
+        color: var(--g700);
+        font-weight: 500;
+      }
+
+      /* 说明区 */
+      .notes {
+        margin-top: 26px;
+        border-top: 1px dashed var(--border-strong);
+        padding-top: 18px;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+      }
+      .note {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: var(--r-lg);
+        padding: 14px 16px;
+      }
+      .note h5 {
+        margin: 0 0 8px;
+        font-size: 12.5px;
+        color: var(--g900);
+        font-weight: 600;
+      }
+      .note ul {
+        margin: 0;
+        padding-left: 16px;
+        font-size: 12px;
+        color: var(--g500);
+        line-height: 1.85;
+      }
+      .note code {
+        font-family: var(--mono);
+        font-size: 11px;
+        background: var(--panel-2);
+        padding: 1px 4px;
+        border-radius: 4px;
+        color: var(--g600);
+      }
+
+      @media (max-width: 1180px) {
+        .dlg-body {
+          grid-template-columns: 176px minmax(0, 1fr);
+        }
+        .side {
+          display: none;
+        }
+        .result-wrap {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .rev {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="spec-bar">
+      <span class="dot"></span>
+      <h1>利润分析 · 交互设计稿 v1</h1>
+      <span class="spec-tag">经营分析 / profit-analysis</span>
+      <div class="spec-actions">
+        <div class="switch" role="tablist" aria-label="视图切换">
+          <button role="tab" aria-selected="true" data-case="form">新建业务弹窗</button>
+          <button role="tab" aria-selected="false" data-case="result">优化结果</button>
+        </div>
+        <button class="ghost-btn" id="themeBtn">切换暗色</button>
+      </div>
+    </div>
+
+    <div class="stage">
+      <!-- ══════════ 案例 A：新建业务弹窗 ══════════ -->
+      <section class="case is-active" id="case-form">
+        <div class="case-head">
+          <h2>新建业务弹窗</h2>
+          <p>五步向导 · 左侧竖向步骤轨 · 右侧实时测算常驻 · 底部快捷操作</p>
+        </div>
+
+        <div class="dialog">
+          <div class="dlg-head">
+            <div class="dlg-mark">
+              <svg
+                width="17"
+                height="17"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+              >
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+            </div>
+            <div class="dlg-title">
+              <strong>新建业务</strong>
+              <span>第 2 步 / 共 5 步 · 采购成本</span>
+            </div>
+            <div class="dlg-head-right">
+              <span class="autosave"><i></i>草稿已自动保存 12:31</span>
+              <button class="icon-btn" title="关闭">
+                <svg
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                >
+                  <path d="M18 6 6 18M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="dlg-body">
+            <!-- 步骤轨 -->
+            <nav class="rail">
+              <div class="rail-label">流程</div>
+              <div class="rail-item done">
+                <span class="idx">
+                  <svg
+                    width="11"
+                    height="11"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="3"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="m5 13 4 4L19 7" />
+                  </svg>
+                </span>
+                <span class="rail-text"><strong>基础信息</strong><em>厂号 · 品类 · 国别</em></span>
+              </div>
+              <div class="rail-item active">
+                <span class="idx">2</span>
+                <span class="rail-text"><strong>采购成本</strong><em>单价 · 付款计划</em></span>
+              </div>
+              <div class="rail-item">
+                <span class="idx">3</span>
+                <span class="rail-text"
+                  ><strong>税款与仓储</strong><em>关税 · 印花税 · 仓储</em></span
+                >
+              </div>
+              <div class="rail-item">
+                <span class="idx">4</span>
+                <span class="rail-text"><strong>销售信息</strong><em>售价 · 费用 · 收款</em></span>
+              </div>
+              <div class="rail-item">
+                <span class="idx">5</span>
+                <span class="rail-text"><strong>预览与提交</strong><em>核对 · 计算</em></span>
+              </div>
+            </nav>
+
+            <!-- 内容区 -->
+            <div class="pane">
+              <div class="pane-head">
+                <h3>采购成本</h3>
+                <span class="hint">外币金额按当日汇率折算为人民币</span>
+                <span class="spacer"></span>
+                <button class="link-btn">从最近记录带入</button>
+              </div>
+
+              <div class="card">
+                <div class="card-head">
+                  <h4>合同与货物</h4>
+                  <span class="line"></span>
+                  <span class="chip">合同重量 28.00 吨</span>
+                </div>
+                <div class="grid">
+                  <div class="field">
+                    <label>采购单价（外币）<span class="req">*</span></label>
+                    <div class="input focus"
+                      ><span class="val num">5,050.00</span><span class="suffix">USD/吨</span></div
+                    >
+                  </div>
+                  <div class="field">
+                    <label>合同重量（吨）<span class="req">*</span></label>
+                    <div class="input"
+                      ><span class="val num">28.00</span><span class="suffix">吨</span></div
+                    >
+                  </div>
+                  <div class="field">
+                    <label>采购汇率<span class="req">*</span></label>
+                    <div class="input"
+                      ><span class="val num">7.1280</span><span class="caret">▾</span></div
+                    >
+                  </div>
+                  <div class="field">
+                    <label>供应商国别</label>
+                    <div class="input"
+                      ><span class="val">巴西</span><span class="caret">▾</span></div
+                    >
+                  </div>
+                  <div class="field">
+                    <label>预计到港日期</label>
+                    <div class="input"
+                      ><span class="val num">2026/02/18</span><span class="caret">▾</span></div
+                    >
+                  </div>
+                  <div class="field">
+                    <label>采购预付比例</label>
+                    <div class="input invalid"
+                      ><span class="val num">60</span><span class="suffix">%</span></div
+                    >
+                    <span class="err-msg">
+                      <svg
+                        width="11"
+                        height="11"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                      >
+                        <circle cx="12" cy="12" r="9" />
+                        <path d="M12 8v4M12 16h.01" />
+                      </svg>
+                      预付与尾款比例之和需等于 100%
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="card-head">
+                  <h4>付款计划</h4>
+                  <span class="line"></span>
+                  <span class="chip warn">剩余比例 40%</span>
+                </div>
+                <div class="mini-table">
+                  <div class="mini-row head">
+                    <span class="cell">付款节点</span>
+                    <span class="cell">比例</span>
+                    <span class="cell">付款日期</span>
+                    <span class="cell">银行</span>
+                    <span></span>
+                  </div>
+                  <div class="mini-row">
+                    <span class="cell">预付款</span>
+                    <span class="cell num">60%</span>
+                    <span class="cell num">2026/01/06</span>
+                    <span class="cell">中国银行</span>
+                    <span class="row-del" title="删除">
+                      <svg
+                        width="13"
+                        height="13"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                        stroke-linecap="round"
+                      >
+                        <path d="M18 6 6 18M6 6l12 12" />
+                      </svg>
+                    </span>
+                  </div>
+                  <div class="mini-row">
+                    <span class="cell">尾款</span>
+                    <span class="cell num">40%</span>
+                    <span class="cell num">2026/02/20</span>
+                    <span class="cell">中国银行</span>
+                    <span class="row-del" title="删除">
+                      <svg
+                        width="13"
+                        height="13"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                        stroke-linecap="round"
+                      >
+                        <path d="M18 6 6 18M6 6l12 12" />
+                      </svg>
+                    </span>
+                  </div>
+                  <div class="add-row">
+                    <svg
+                      width="13"
+                      height="13"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                    >
+                      <path d="M12 5v14M5 12h14" />
+                    </svg>
+                    添加付款节点
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 实时测算 -->
+            <aside class="side">
+              <div class="side-head">
+                <svg
+                  width="13"
+                  height="13"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                >
+                  <path d="M3 3v18h18" />
+                  <path d="m7 14 4-4 3 3 5-6" />
+                </svg>
+                实时测算
+              </div>
+              <div class="kpi">
+                <div class="k">总成本（含资金成本）</div>
+                <div class="v mono">1,486,320</div>
+                <div class="sub">吨成本 53,082 / 吨</div>
+              </div>
+              <div class="kpi accent">
+                <div class="k">预估净利润<span class="delta up">+3.2%</span></div>
+                <div class="v mono">48,760</div>
+                <div class="sub">净利率 3.28% · 资金利润率 18.6%</div>
+              </div>
+              <div class="kpi">
+                <div class="k">保本销售单价</div>
+                <div class="v mono">53,750</div>
+                <div class="sub">含税 RMB/吨 · 低于此价即亏损</div>
+              </div>
+              <div class="side-note"
+                >测算基于当前步骤已填数据，后续步骤变更会实时刷新。缺少必填项时不参与计算。</div
+              >
+            </aside>
+          </div>
+
+          <div class="dlg-foot">
+            <div class="foot-tips">
+              <span><span style="color: var(--error)">*</span> 为必填项</span>
+              <span class="sep"></span>
+              <span
+                ><kbd>Ctrl</kbd>+<kbd>←</kbd> 上一步 <kbd>Ctrl</kbd>+<kbd>→</kbd> 下一步
+                <kbd>Ctrl</kbd>+<kbd>S</kbd> 存草稿</span
+              >
+            </div>
+            <div class="foot-actions">
+              <button class="btn text">保存草稿</button>
+              <button class="btn default">上一步</button>
+              <button class="btn primary">
+                下一步：税款与仓储
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="m9 18 6-6-6-6" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ══════════ 案例 B：优化结果 ══════════ -->
+      <section class="case" id="case-result">
+        <div class="case-head">
+          <h2>目标利润反算 · 优化结果</h2>
+          <p>目标达成对比前置 · 建议收费方案可视化 · 收益与验证同屏可核</p>
+        </div>
+
+        <div class="result-wrap">
+          <!-- 主区 -->
+          <div style="display: flex; flex-direction: column; gap: 14px; min-width: 0">
+            <div class="r-card">
+              <div class="r-head">
+                <span class="badge ok">
+                  <svg
+                    width="12"
+                    height="12"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="3"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="m5 13 4 4L19 7" />
+                  </svg>
+                  反算成功
+                </span>
+                <h3>多变量优化 · 坐标下降</h3>
+                <span class="badge info">4 个变量</span>
+                <span class="spacer"></span>
+                <span style="font-size: 11.5px; color: var(--g400)"
+                  >迭代 42 次 · 收敛 Δ&lt;0.01</span
+                >
+              </div>
+
+              <div class="target-row">
+                <div class="tv">
+                  <div class="lb">目标净利润</div>
+                  <div class="n">80,000.00 <small>元</small></div>
+                </div>
+                <div class="tv hit">
+                  <div class="lb">优化后达成</div>
+                  <div class="n">80,012.40 <small>元</small></div>
+                  <div class="bar"><span style="width: 100%"></span></div>
+                </div>
+              </div>
+
+              <div class="scheme">
+                <div class="sv">
+                  <div class="t">
+                    <svg
+                      width="12"
+                      height="12"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.8"
+                    >
+                      <path d="M19 5 5 19" />
+                      <circle cx="7" cy="7" r="2" />
+                      <circle cx="17" cy="17" r="2" />
+                    </svg>
+                    客户服务费率
+                  </div>
+                  <div class="v">4.82 <small>% 年化</small></div>
+                  <div class="m">当前 4.50% <span class="delta up">+0.32</span></div>
+                </div>
+                <div class="sv p2">
+                  <div class="t">
+                    <svg
+                      width="12"
+                      height="12"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.8"
+                    >
+                      <path d="M3 21h18M5 21V7l7-4 7 4v14" />
+                    </svg>
+                    客户仓储单价
+                  </div>
+                  <div class="v">2.35 <small>元/吨/天</small></div>
+                  <div class="m">当前 2.10 <span class="delta up">+0.25</span></div>
+                </div>
+                <div class="sv p3">
+                  <div class="t">
+                    <svg
+                      width="12"
+                      height="12"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.8"
+                    >
+                      <path d="M1 3h15v13H1zM16 8h4l3 3v5h-7" />
+                      <circle cx="5.5" cy="18.5" r="2" />
+                      <circle cx="18.5" cy="18.5" r="2" />
+                    </svg>
+                    客户出入库费
+                  </div>
+                  <div class="v">38.00 <small>元/吨</small></div>
+                  <div class="m">当前 35.00 <span class="delta up">+3.00</span></div>
+                </div>
+                <div class="sv p4">
+                  <div class="t">
+                    <svg
+                      width="12"
+                      height="12"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.8"
+                    >
+                      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                      <path d="M14 2v6h6" />
+                    </svg>
+                    客户其他费用
+                  </div>
+                  <div class="v">12,600 <small>元</small></div>
+                  <div class="m">当前 12,000 <span class="delta up">+600</span></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="r-card">
+              <div class="r-head">
+                <h3>收益明细</h3>
+                <span class="spacer"></span>
+                <span style="font-size: 11.5px; color: var(--g400)">单位：元</span>
+              </div>
+              <div class="rev">
+                <div class="rv"><div class="lb">服务费收益</div><div class="n">96,240</div></div>
+                <div class="rv"><div class="lb">仓储费收益</div><div class="n">12,180</div></div>
+                <div class="rv"><div class="lb">其他费收益</div><div class="n">4,320</div></div>
+                <div class="rv"><div class="lb">汇率优惠</div><div class="n">2,860</div></div>
+                <div class="rv total"><div class="lb">总收益</div><div class="n">115,600</div></div>
+              </div>
+            </div>
+
+            <div class="r-card">
+              <div class="r-head">
+                <h3>验证结果</h3>
+                <span class="badge ok">全部命中</span>
+              </div>
+              <table class="verify">
+                <thead>
+                  <tr><th>指标</th><th>目标值</th><th>达成值</th><th>差异</th><th>状态</th></tr>
+                </thead>
+                <tbody>
+                  <tr
+                    ><td>净利润</td><td class="n">80,000.00</td><td class="n">80,012.40</td
+                    ><td class="n ok-txt">+12.40</td><td class="ok-txt">命中</td></tr
+                  >
+                  <tr
+                    ><td>净利率</td><td class="n">5.38%</td><td class="n">5.38%</td
+                    ><td class="n ok-txt">0.00</td><td class="ok-txt">命中</td></tr
+                  >
+                  <tr
+                    ><td>资金利润率（年化）</td><td class="n">21.00%</td><td class="n">21.02%</td
+                    ><td class="n ok-txt">+0.02</td><td class="ok-txt">命中</td></tr
+                  >
+                  <tr
+                    ><td>资金成本</td><td class="n">—</td><td class="n">31,420.00</td
+                    ><td class="n">—</td><td style="color: var(--g400)">参考</td></tr
+                  >
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- 侧栏 -->
+          <aside class="r-side">
+            <div class="apply-card">
+              <h4>应用到表单</h4>
+              <p>将上述收费方案写回销售信息，生成一条新的业务记录。</p>
+              <button class="btn primary lg">应用并新建业务</button>
+              <button class="btn default">复制方案参数</button>
+            </div>
+
+            <div class="r-card">
+              <div class="r-head" style="margin-bottom: 10px"
+                ><h3 style="font-size: 13px">优化参数</h3></div
+              >
+              <div class="meta-list">
+                <div class="m"><span>业务模式</span><b>代理</b></div>
+                <div class="m"><span>反算目标</span><b>目标净利润</b></div>
+                <div class="m"><span>参与变量</span><b>4 项</b></div>
+                <div class="m"><span>约束条件</span><b>费率 ≤ 6%</b></div>
+                <div class="m"><span>求解方法</span><b>坐标下降</b></div>
+                <div class="m"><span>耗时</span><b>1.24s</b></div>
+              </div>
+            </div>
+
+            <div class="r-card" style="background: var(--panel-2)">
+              <div class="r-head" style="margin-bottom: 8px"
+                ><h3 style="font-size: 13px">备选方案</h3></div
+              >
+              <div style="display: flex; flex-direction: column; gap: 8px">
+                <div
+                  style="
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                    font-size: 12px;
+                  "
+                >
+                  <span style="color: var(--g500)">方案 A · 单变量（只调服务费率）</span>
+                  <button class="link-btn">查看</button>
+                </div>
+                <div
+                  style="
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                    font-size: 12px;
+                  "
+                >
+                  <span style="color: var(--g500)">方案 B · 费率 + 仓储</span>
+                  <button class="link-btn">查看</button>
+                </div>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- 设计说明 -->
+      <div class="notes">
+        <div class="note">
+          <h5>与现状的差异（弹窗）</h5>
+          <ul>
+            <li>横向数字步骤条 → <b>左侧竖向步骤轨</b>，带副标题与完成态，可点击跳转</li>
+            <li>新增 <b>右侧常驻实时测算</b>（总成本 / 净利润 / 保本价），填单过程即可判断盈亏</li>
+            <li
+              >底部原「提示 + 取消」→
+              <b>必填说明 + 快捷键 + 保存草稿 + 上一步 + 下一步</b> 三段式</li
+            >
+            <li>校验错误改为字段内联，不再依赖提交后统一提示</li>
+          </ul>
+        </div>
+        <div class="note">
+          <h5>与现状的差异（优化结果）</h5>
+          <ul>
+            <li>目标与达成值 <b>并排前置</b>，替代原先结果埋在明细列表里</li>
+            <li>建议方案由 4 列卡片改为 <b>带左侧色条的变量卡</b>，直接对比「当前 → 建议」</li>
+            <li>收益明细 5 项压缩为单行指标带，总收益高亮</li>
+            <li>验证结果升级为 <b>目标/达成/差异/状态</b> 四列可核对表格</li>
+          </ul>
+        </div>
+        <div class="note">
+          <h5>实现映射（Vue + Element Plus）</h5>
+          <ul>
+            <li>弹窗：<code>ElDialog</code> + 自定义三栏 grid（步骤轨 Con）</li>
+            <li
+              >输入：<code>ElInputNumber</code> / <code>ElSelect</code> /
+              <code>ElDatePicker</code>，单位用 <code>append</code> 槽</li
+            >
+            <li>付款计划：<code>ElTable</code> 行内编辑（沿用现有 payments 结构）</li>
+            <li>结果区：复用 <code>ReverseResult</code> 数据结构，仅替换视图层</li>
+          </ul>
+        </div>
+        <div class="note">
+          <h5>主题一致性</h5>
+          <ul>
+            <li
+              >主色 <code>oklch(0.7 0.23 260)</code>、灰阶 <code>art-gray-*</code>、圆角 4/6/8/12px
+              全部取自设计令牌</li
+            >
+            <li>数字统一 <code>tabular-nums</code>，金额用等宽字体对齐</li>
+            <li>暗色模式由同一套 CSS 变量切换，不写 <code>dark:</code> 覆盖</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const btns = [...document.querySelectorAll('.switch button')]
+      btns.forEach((b) =>
+        b.addEventListener('click', () => {
+          btns.forEach((x) => x.setAttribute('aria-selected', String(x === b)))
+          document.querySelectorAll('.case').forEach((c) => c.classList.remove('is-active'))
+          document.getElementById('case-' + b.dataset.case).classList.add('is-active')
+          window.scrollTo({ top: 0, behavior: 'smooth' })
+        })
+      )
+      const tb = document.getElementById('themeBtn')
+      tb.addEventListener('click', () => {
+        const dark = document.documentElement.dataset.theme === 'dark'
+        document.documentElement.dataset.theme = dark ? 'light' : 'dark'
+        tb.textContent = dark ? '切换暗色' : '切换亮色'
+      })
+    </script>
+  </body>
+</html>

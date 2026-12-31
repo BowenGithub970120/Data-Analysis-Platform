@@ -15,137 +15,155 @@
       <div class="loading-text">正在加载基础数据...</div>
     </div>
 
-    <!-- 表单内容 -->
-    <div v-else>
-      <!-- 进度指示器 -->
-      <div class="progress-indicator">
-        <div class="progress-steps">
-          <div
-            v-for="(step, index) in steps"
-            :key="index"
-            :class="['step-item', { active: currentStep >= index, completed: currentStep > index }]"
-            @click="handleStepClick(index)"
-          >
-            <div class="step-number">{{ index + 1 }}</div>
-            <div class="step-label">{{ step }}</div>
-          </div>
+    <div v-else class="dialog-body">
+      <!-- 左栏：竖向步骤轨 -->
+      <nav class="step-rail">
+        <div class="rail-label">流程</div>
+        <div
+          v-for="(step, index) in steps"
+          :key="step"
+          class="rail-item"
+          :class="{ 'is-done': currentStep > index, 'is-active': currentStep === index }"
+          @click="handleStepClick(index)"
+        >
+          <span class="rail-idx">
+            <i v-if="currentStep > index" class="ri-check-line"></i>
+            <template v-else>{{ index + 1 }}</template>
+          </span>
+          <span class="rail-text">
+            <strong>{{ step }}</strong>
+            <em>{{ stepHints[index] }}</em>
+          </span>
         </div>
+      </nav>
+
+      <!-- 中栏：步骤内容 -->
+      <div class="pane">
+        <div class="pane-head">
+          <h3>{{ steps[currentStep] }}</h3>
+          <span class="pane-hint">{{ stepHints[currentStep] }}</span>
+          <span class="pane-spacer"></span>
+          <span class="pane-counter">第 {{ currentStep + 1 }} 步 / 共 {{ steps.length }} 步</span>
+        </div>
+
+        <ElForm ref="formRef" :model="form" :rules="rules" label-position="top" class="profit-form">
+          <!-- 步骤1: 基础信息 -->
+          <div v-show="currentStep === 0" class="form-step">
+            <BasicInfoSection v-model:form="form" :countries="countries" :categories="categories" />
+          </div>
+
+          <!-- 步骤2: 采购成本 -->
+          <div v-show="currentStep === 1" class="form-step">
+            <PurchaseCostSection
+              v-model:form="form"
+              v-model:payments="form.payments"
+              :remaining-ratio="remainingRatio"
+              :banks="banks"
+            />
+          </div>
+
+          <!-- 步骤3: 税款与仓储 -->
+          <div v-show="currentStep === 2" class="form-step">
+            <TaxSection v-model:form="form" />
+            <WarehouseSection v-model:form="form" />
+          </div>
+
+          <!-- 步骤4: 销售信息 -->
+          <div v-show="currentStep === 3" class="form-step">
+            <SalesSection
+              v-model:form="form"
+              :categories="priceCategories"
+              :factory-codes="priceFactoryCodes"
+              :origins="priceOrigins"
+              :product-names="priceProductNames"
+              :banks="banks"
+              :first-payment="form.payments[0]"
+            />
+            <OtherSection v-model:form="form" />
+          </div>
+
+          <!-- 步骤5: 预览与提交 -->
+          <div v-show="currentStep === 4" class="form-step">
+            <PreviewSection
+              :form="form"
+              :validation-errors="validationErrors"
+              :loading-matched-data="loadingMatchedData"
+              :matched-data="matchedData"
+              :matched-data-error="matchedDataError"
+              :remaining-ratio="remainingRatio"
+              :remaining-receipt-ratio="remainingReceiptRatio"
+            />
+          </div>
+        </ElForm>
       </div>
 
-      <ElForm ref="formRef" :model="form" :rules="rules" label-position="top" class="profit-form">
-        <!-- 步骤1: 基础信息 -->
-        <div v-show="currentStep === 0" class="form-step">
-          <BasicInfoSection v-model:form="form" :countries="countries" :categories="categories" />
-          <div class="step-actions">
-            <ElButton type="primary" @click="nextStep">
-              下一步：采购成本
-              <i class="ri-arrow-right-line"></i>
-            </ElButton>
-          </div>
+      <!-- 右栏：实时测算 -->
+      <aside class="estimate-side">
+        <div class="side-head">
+          <i class="ri-line-chart-line"></i>
+          <span>实时测算</span>
         </div>
-
-        <!-- 步骤2: 采购成本 -->
-        <div v-show="currentStep === 1" class="form-step">
-          <PurchaseCostSection
-            v-model:form="form"
-            v-model:payments="form.payments"
-            :remaining-ratio="remainingRatio"
-            :banks="banks"
-          />
-          <div class="step-actions">
-            <ElButton @click="prevStep">
-              <i class="ri-arrow-left-line"></i>
-              上一步
-            </ElButton>
-            <ElButton type="primary" @click="nextStep">
-              下一步：税款与仓储
-              <i class="ri-arrow-right-line"></i>
-            </ElButton>
-          </div>
+        <div v-if="!estimate" class="side-pending">
+          <p class="pending-title">还差 {{ validationErrors.length }} 项必填，完成后自动测算</p>
+          <ul class="pending-list">
+            <li v-for="msg in validationErrors.slice(0, 4)" :key="msg">{{ msg }}</li>
+            <li v-if="validationErrors.length > 4">…</li>
+          </ul>
         </div>
-
-        <!-- 步骤3: 税款与仓储 -->
-        <div v-show="currentStep === 2" class="form-step">
-          <TaxSection v-model:form="form" />
-          <WarehouseSection v-model:form="form" />
-          <div class="step-actions">
-            <ElButton @click="prevStep">
-              <i class="ri-arrow-left-line"></i>
-              上一步
-            </ElButton>
-            <ElButton type="primary" @click="nextStep">
-              下一步：销售信息
-              <i class="ri-arrow-right-line"></i>
-            </ElButton>
+        <template v-else>
+          <div class="kpi-card">
+            <div class="kpi-label">总成本</div>
+            <div class="kpi-value">{{ estimate ? estimate.totalCost : '—' }}</div>
+            <div class="kpi-sub">含税费与资金占用成本</div>
           </div>
-        </div>
-
-        <!-- 步骤4: 销售信息 -->
-        <div v-show="currentStep === 3" class="form-step">
-          <SalesSection
-            v-model:form="form"
-            :categories="priceCategories"
-            :factory-codes="priceFactoryCodes"
-            :origins="priceOrigins"
-            :product-names="priceProductNames"
-            :banks="banks"
-            :first-payment="form.payments[0]"
-          />
-          <OtherSection v-model:form="form" />
-          <div class="step-actions">
-            <ElButton @click="prevStep">
-              <i class="ri-arrow-left-line"></i>
-              上一步
-            </ElButton>
-            <ElButton type="primary" @click="nextStep">
-              下一步：预览与提交
-              <i class="ri-arrow-right-line"></i>
-            </ElButton>
+          <div class="kpi-card kpi-card--accent">
+            <div class="kpi-label">预估净利润</div>
+            <div class="kpi-value" :class="{ 'is-negative': isEstimateLoss }">
+              {{ estimate ? estimate.netProfit : '—' }}
+            </div>
+            <div class="kpi-sub">{{ estimateProfitSub }}</div>
           </div>
-        </div>
-
-        <!-- 步骤5: 预览与提交 -->
-        <div v-show="currentStep === 4" class="form-step">
-          <PreviewSection
-            :form="form"
-            :validation-errors="validationErrors"
-            :loading-matched-data="loadingMatchedData"
-            :matched-data="matchedData"
-            :matched-data-error="matchedDataError"
-            :remaining-ratio="remainingRatio"
-            :remaining-receipt-ratio="remainingReceiptRatio"
-          />
-
-          <div class="step-actions">
-            <ElButton @click="prevStep">
-              <i class="ri-arrow-left-line"></i>
-              上一步
-            </ElButton>
-            <ElButton type="success" :loading="submitting" size="large" @click="handleSubmit">
-              <i class="ri-calculator-line"></i>
-              计算并提交
-            </ElButton>
+          <div class="kpi-card">
+            <div class="kpi-label">保本销售单价</div>
+            <div class="kpi-value">{{ estimate ? estimate.minSalesPrice : '—' }}</div>
+            <div class="kpi-sub">含税 RMB/吨 · 低于此价即亏损</div>
           </div>
-        </div>
-      </ElForm>
+        </template>
+        <p class="side-note">
+          测算基于当前已填数据，变更后实时刷新；缺少必填项时不参与计算，避免展示误导性的 0。
+        </p>
+      </aside>
     </div>
 
+    <!-- 统一底部操作栏 -->
     <template #footer>
-      <div class="dialog-footer-info">
-        <div class="footer-tips">
-          <i class="ri-information-line"></i>
-          <span>提示：所有带 <span class="required-mark">*</span> 的字段为必填项</span>
-          <span class="separator">|</span>
-          <span class="shortcut-tip"
-            >快捷键：Ctrl+← 上一步，Ctrl+→ 下一步，Ctrl+S 保存草稿，Ctrl+Enter 提交</span
-          >
+      <div class="dialog-footer">
+        <div class="foot-tips">
+          <span><span class="required-mark">*</span> 为必填项</span>
+          <span class="sep"></span>
+          <span class="shortcut">
+            <kbd>Ctrl</kbd>+<kbd>←</kbd> 上一步 · <kbd>Ctrl</kbd>+<kbd>→</kbd> 下一步 ·
+            <kbd>Ctrl</kbd>+<kbd>S</kbd> 保存草稿 · <kbd>Ctrl</kbd>+<kbd>Enter</kbd> 提交
+          </span>
         </div>
-        <div class="footer-actions">
+        <div class="foot-actions">
           <ElButton :loading="savingDraft" :disabled="submitting" @click="handleManualSaveDraft">
             <i class="ri-save-line"></i>
             保存草稿
           </ElButton>
           <ElButton :disabled="submitting" @click="handleCancel">取消</ElButton>
+          <ElButton :disabled="currentStep === 0 || submitting" @click="prevStep">
+            <i class="ri-arrow-left-line"></i>
+            上一步
+          </ElButton>
+          <ElButton v-if="!isLastStep" type="primary" :disabled="submitting" @click="nextStep">
+            {{ nextButtonText }}
+            <i class="ri-arrow-right-line"></i>
+          </ElButton>
+          <ElButton v-else type="success" :loading="submitting" @click="handleSubmit">
+            <i class="ri-calculator-line"></i>
+            计算并提交
+          </ElButton>
         </div>
       </div>
     </template>
@@ -153,7 +171,7 @@
 </template>
 
 <script setup lang="ts">
-  import { ref, reactive, computed, watch, onMounted } from 'vue'
+  import { ref, reactive, computed, watch, onMounted, onUnmounted } from 'vue'
   import { ElMessage, ElMessageBox } from '@/utils/element'
   import BasicInfoSection from './sections/BasicInfoSection.vue'
   import PurchaseCostSection from './sections/PurchaseCostSection.vue'
@@ -219,6 +237,22 @@
   let form = reactive<ProfitFormData>(createDefaultForm())
   const rules = formRules
 
+  // 步骤副标题（竖向步骤轨 / 内容区标题展示）
+  const stepHints = [
+    '厂号 · 品类 · 国别',
+    '单价 · 付款计划',
+    '关税 · 印花税 · 仓储',
+    '售价 · 费用 · 收款',
+    '核对 · 计算'
+  ]
+
+  const isLastStep = computed(() => currentStep.value === steps.length - 1)
+
+  const nextButtonText = computed(() => {
+    const next = steps[currentStep.value + 1]
+    return next ? '下一步：' + next : '下一步'
+  })
+
   // --- 计算属性 ---
   const remainingRatio = computed(() => calculateRemainingRatio(form.payments, 'ratio'))
   const remainingReceiptRatio = computed(() =>
@@ -245,6 +279,75 @@
     if (remainingRatio.value !== 0)
       errors.push(`付款比例总和必须为100%（当前：${FULL_PERCENTAGE - remainingRatio.value}%）`)
     return errors
+  })
+
+  // --- 实时测算（复用 performCalculations，缺必填项时不参与计算） ---
+  interface LiveEstimate {
+    totalCost: string
+    netProfit: string
+    netProfitRaw: number
+    profitRate: string
+    minSalesPrice: string
+  }
+
+  const ESTIMATE_DEBOUNCE = 500
+
+  const estimate = ref<LiveEstimate | null>(null)
+  const isEstimateLoss = computed(() => (estimate.value?.netProfitRaw ?? 0) < 0)
+  const estimateProfitSub = computed(() =>
+    estimate.value ? '净利率 ' + estimate.value.profitRate + '%' : '填写必填项后自动测算'
+  )
+
+  // 依赖快照：未打开 / 加载中 / 必填缺失时返回 null，避免用 0 误导用户
+  const estimateSnapshot = computed(() => {
+    if (!visible.value || loading.value) return null
+    if (validationErrors.value.length > 0) return null
+    return JSON.stringify(form)
+  })
+
+  let estimateTimer: ReturnType<typeof setTimeout> | null = null
+  let estimateTaskId = 0
+
+  async function runEstimate() {
+    if (!estimateSnapshot.value) {
+      estimate.value = null
+      return
+    }
+    const taskId = ++estimateTaskId
+    try {
+      const calculated = await performCalculations(form)
+      if (taskId !== estimateTaskId) return
+      estimate.value = {
+        totalCost: calculated.totalCost,
+        netProfit: calculated.netProfit,
+        netProfitRaw: calculated._raw.netProfit,
+        profitRate: calculated.profitRate,
+        minSalesPrice: calculated.minSalesPrice
+      }
+    } catch (error) {
+      if (taskId !== estimateTaskId) return
+      console.error('实时测算失败:', error)
+      estimate.value = null
+    }
+  }
+
+  watch(
+    estimateSnapshot,
+    (snapshot) => {
+      if (estimateTimer) clearTimeout(estimateTimer)
+      if (!snapshot) {
+        estimate.value = null
+        return
+      }
+      estimateTimer = setTimeout(() => {
+        void runEstimate()
+      }, ESTIMATE_DEBOUNCE)
+    },
+    { immediate: true }
+  )
+
+  onUnmounted(() => {
+    if (estimateTimer) clearTimeout(estimateTimer)
   })
 
   // --- Composables ---
@@ -494,7 +597,7 @@
 <style scoped lang="scss">
   .profit-dialog {
     :deep(.el-dialog__body) {
-      padding: 20px 24px;
+      padding: 0;
     }
   }
 
@@ -505,118 +608,168 @@
     .loading-text {
       margin-top: 20px;
       font-size: 14px;
-      color: var(--el-text-color-secondary);
+      color: var(--art-gray-600);
     }
   }
 
-  .progress-indicator {
-    padding: 20px;
-    margin-bottom: 30px;
-    background: var(--el-bg-color);
-    border: 1px solid var(--el-border-color);
-    border-radius: 12px;
-    box-shadow: var(--shadow-sm);
+  /* 三栏骨架：步骤轨 / 内容 / 实时测算 */
+  .dialog-body {
+    display: grid;
+    grid-template-columns: 196px minmax(0, 1fr) 272px;
+    min-height: 520px;
+    max-height: 72vh;
   }
 
-  .progress-steps {
-    position: relative;
+  /* 左栏：竖向步骤轨 */
+  .step-rail {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-
-    &::before {
-      position: absolute;
-      top: 20px;
-      right: 40px;
-      left: 40px;
-      z-index: 0;
-      height: 2px;
-      content: '';
-      background: var(--el-border-color);
-    }
-  }
-
-  .step-item {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    flex: 1;
     flex-direction: column;
-    gap: 8px;
-    align-items: center;
+    gap: 2px;
+    padding: 18px 12px;
+    overflow-y: auto;
+    background: var(--art-gray-100);
+    border-right: 1px solid var(--default-border);
+  }
+
+  .rail-label {
+    padding: 0 8px 10px;
+    font-size: 11px;
+    color: var(--art-gray-500);
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+  }
+
+  .rail-item {
+    position: relative;
+    display: flex;
+    gap: 10px;
+    padding: 10px 8px;
+    color: var(--art-gray-700);
     cursor: pointer;
-    transition: all 0.3s ease;
+    border-radius: 8px;
+    transition: background 0.15s ease;
 
     &:hover {
-      transform: translateY(-2px);
+      background: color-mix(in oklch, var(--art-primary) 5%, transparent);
     }
 
-    .step-number {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      width: 40px;
-      height: 40px;
-      font-size: 16px;
-      font-weight: 600;
-      color: var(--el-text-color-secondary);
-      background: var(--el-fill-color-light);
-      border: 2px solid var(--el-border-color);
-      border-radius: 50%;
-      transition: all 0.3s ease;
+    &.is-active {
+      background: var(--default-box-color);
+      box-shadow: 0 1px 2px color-mix(in oklch, var(--art-gray-900) 12%, transparent);
+
+      &::after {
+        position: absolute;
+        top: 10px;
+        bottom: 10px;
+        left: -12px;
+        width: 2px;
+        content: '';
+        background: var(--art-primary);
+        border-radius: 2px;
+      }
+
+      .rail-idx {
+        color: var(--el-color-white);
+        background: var(--art-primary);
+        border-color: transparent;
+      }
+
+      .rail-text strong {
+        color: var(--art-gray-900);
+      }
     }
 
-    .step-label {
+    &.is-done {
+      .rail-idx {
+        color: var(--state-success);
+        background: color-mix(in oklch, var(--art-success) 16%, transparent);
+        border-color: transparent;
+      }
+    }
+  }
+
+  .rail-idx {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    font-size: 11px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--art-gray-600);
+    background: var(--default-box-color);
+    border: 1px solid var(--default-border);
+    border-radius: 50%;
+  }
+
+  .rail-text {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+
+    strong {
       font-size: 13px;
       font-weight: 500;
-      color: var(--el-text-color-secondary);
-      transition: all 0.3s ease;
+      color: var(--art-gray-700);
     }
 
-    &.active {
-      .step-number {
-        color: #fff;
-        background: var(--art-primary);
-        border-color: var(--art-primary);
-        box-shadow: 0 4px 12px rgb(from var(--art-primary) r g b / 35%);
-        transform: scale(1.1);
-      }
+    em {
+      font-size: 11px;
+      font-style: normal;
+      color: var(--art-gray-500);
+    }
+  }
 
-      .step-label {
-        font-weight: 600;
-        color: var(--art-primary);
-      }
+  /* 中栏：内容区 */
+  .pane {
+    min-width: 0;
+    padding: 20px 22px 16px;
+    overflow-y: auto;
+  }
+
+  .pane-head {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 16px;
+
+    h3 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--art-gray-900);
     }
 
-    &.completed {
-      .step-number {
-        color: #fff;
-        background: var(--el-color-success);
-        border-color: var(--el-color-success);
+    .pane-hint {
+      font-size: 12px;
+      color: var(--art-gray-500);
+    }
 
-        &::after {
-          content: '✓';
-        }
-      }
+    .pane-spacer {
+      flex: 1;
+    }
 
-      .step-label {
-        color: var(--el-text-color-primary);
-      }
+    .pane-counter {
+      font-size: 11.5px;
+      font-variant-numeric: tabular-nums;
+      color: var(--art-gray-400);
     }
   }
 
   .profit-form {
-    min-height: 400px;
+    min-height: 100%;
   }
 
   .form-step {
-    animation: fadeIn 0.3s ease;
+    animation: fade-in 0.2s ease;
   }
 
-  @keyframes fadeIn {
+  @keyframes fade-in {
     from {
       opacity: 0;
-      transform: translateY(10px);
+      transform: translateY(4px);
     }
 
     to {
@@ -625,118 +778,158 @@
     }
   }
 
-  .step-actions {
+  /* 右栏：实时测算 */
+  .estimate-side {
     display: flex;
-    gap: 16px;
-    justify-content: center;
-    padding-top: 24px;
-    margin-top: 32px;
-    border-top: 2px dashed var(--el-border-color);
+    flex-direction: column;
+    gap: 12px;
+    padding: 18px 16px;
+    overflow-y: auto;
+    background: var(--art-gray-100);
+    border-left: 1px solid var(--default-border);
   }
 
-  .dialog-footer-info {
+  .side-head {
     display: flex;
+    gap: 6px;
     align-items: center;
-    justify-content: space-between;
-    width: 100%;
+    font-size: 12px;
+    color: var(--art-gray-600);
+  }
 
-    .footer-tips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-      font-size: 13px;
-      color: var(--el-text-color-secondary);
+  .side-pending {
+    padding: 12px 14px;
+    background: var(--default-box-color);
+    border: 1px dashed var(--default-border);
+    border-radius: 8px;
+  }
 
-      i {
-        color: var(--el-color-info);
-      }
+  .pending-title {
+    margin: 0 0 8px;
+    font-size: 12px;
+    color: var(--art-gray-600);
+  }
 
-      .required-mark {
-        font-weight: bold;
-        color: var(--el-color-danger);
-      }
+  .pending-list {
+    padding-left: 16px;
+    margin: 0;
+    font-size: 11.5px;
+    line-height: 1.8;
+    color: var(--art-gray-500);
+  }
 
-      .separator {
-        margin: 0 4px;
-        color: var(--el-border-color);
-      }
+  .kpi-card {
+    padding: 12px 14px;
+    background: var(--default-box-color);
+    border: 1px solid var(--default-border);
+    border-radius: 8px;
+  }
 
-      .shortcut-tip {
-        font-size: 12px;
-        color: var(--el-text-color-placeholder);
-      }
+  .kpi-label {
+    font-size: 11.5px;
+    color: var(--art-gray-600);
+  }
+
+  .kpi-value {
+    margin-top: 4px;
+    font-size: 20px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--art-gray-900);
+    letter-spacing: -0.2px;
+  }
+
+  .kpi-sub {
+    margin-top: 2px;
+    font-size: 11.5px;
+    color: var(--art-gray-500);
+  }
+
+  .kpi-card--accent {
+    background:
+      linear-gradient(
+        180deg,
+        color-mix(in oklch, var(--art-primary) 10%, transparent),
+        transparent 70%
+      ),
+      var(--default-box-color);
+    border-color: color-mix(in oklch, var(--art-primary) 32%, transparent);
+
+    .kpi-value {
+      color: var(--el-color-primary-text);
     }
 
-    .footer-actions {
-      display: flex;
-      gap: 12px;
+    .kpi-value.is-negative {
+      color: var(--state-error);
     }
   }
 
-  .calculation-date-selector {
+  .side-note {
+    margin: 0;
+    font-size: 11.5px;
+    line-height: 1.6;
+    color: var(--art-gray-500);
+  }
+
+  /* 底部操作栏 */
+  .dialog-footer {
     display: flex;
     gap: 12px;
     align-items: center;
-    padding: 16px;
-    margin-bottom: 20px;
-    background: linear-gradient(135deg, var(--art-primary) 0%, var(--chart-4) 100%);
-    border-radius: 8px;
-    box-shadow: 0 4px 12px var(--art-primary);
+    width: 100%;
+  }
 
-    .selector-label {
-      display: flex;
-      gap: 6px;
-      align-items: center;
-      font-size: 15px;
-      font-weight: 600;
-      color: white;
+  .foot-tips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    min-width: 0;
+    font-size: 11.5px;
+    color: var(--art-gray-500);
 
-      i {
-        font-size: 18px;
-      }
+    .required-mark {
+      color: var(--state-error);
     }
 
-    :deep(.el-date-editor) {
-      .el-input__wrapper {
-        background: var(--el-bg-color);
-        box-shadow: var(--shadow-md);
-      }
+    .sep {
+      width: 1px;
+      height: 12px;
+      background: var(--default-border);
     }
 
-    .date-tip {
-      display: flex;
-      gap: 6px;
+    .shortcut {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 4px;
       align-items: center;
-      margin-left: auto;
-      font-size: 13px;
-      color: rgb(255 255 255 / 90%);
+    }
 
-      i {
-        font-size: 16px;
-      }
+    kbd {
+      padding: 1px 5px;
+      font-family: inherit;
+      font-size: 10.5px;
+      color: var(--art-gray-600);
+      background: var(--art-gray-100);
+      border: 1px solid var(--default-border);
+      border-radius: 4px;
     }
   }
 
-  @media (max-width: ($breakpoint-md - 1px)) {
-    .progress-steps {
-      flex-wrap: wrap;
-      gap: 16px;
+  .foot-actions {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-left: auto;
+  }
 
-      &::before {
-        display: none;
-      }
+  @media (width <= 1180px) {
+    .dialog-body {
+      grid-template-columns: 176px minmax(0, 1fr);
     }
 
-    .step-item {
-      flex: 0 0 calc(50% - 8px);
-    }
-
-    .profit-dialog {
-      :deep(.el-dialog) {
-        width: 95% !important;
-        margin: 0 auto;
-      }
+    .estimate-side {
+      display: none;
     }
   }
 </style>
