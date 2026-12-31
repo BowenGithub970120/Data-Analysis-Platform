@@ -80,38 +80,56 @@
         </p>
       </AnalysisCard>
 
-      <AnalysisCard title="分析口径">
-        <div class="analysis-metric">
-          <span class="analysis-metric__label">分析指标</span>
-          <span class="analysis-metric__value">{{ targetLabel }}</span>
-        </div>
-        <div class="analysis-metric">
-          <span class="analysis-metric__label">显示指标</span>
-          <span class="analysis-metric__value">{{ metricLabel }}</span>
-        </div>
-        <div class="analysis-metric">
-          <span class="analysis-metric__label">变化幅度</span>
-          <span class="analysis-metric__value">±{{ deltaLabel }}</span>
-        </div>
-        <div class="analysis-metric">
-          <span class="analysis-metric__label">采样间隔</span>
-          <span class="analysis-metric__value">{{ sensitivityConfig.sampleInterval }} 天</span>
-        </div>
-        <div class="analysis-metric">
-          <span class="analysis-metric__label">差分方式</span>
-          <span class="analysis-metric__value">{{ methodLabel }}</span>
-        </div>
-        <div class="analysis-metric">
-          <span class="analysis-metric__label">分析周期</span>
-          <span class="analysis-metric__value">
-            {{ costStartDate }} – {{ costEndDate }}（{{ costTotalDays }} 天）
-          </span>
-        </div>
+      <AnalysisCard :title="hasRanking ? '敏感度排序' : '分析口径'">
+        <template v-if="hasRanking">
+          <div v-for="item in rankingRows" :key="item.name" class="analysis-row">
+            <span class="analysis-row__name">{{ item.name }}</span>
+            <span class="analysis-row__bar">
+              <span class="analysis-row__fill ranking-fill" :style="{ width: item.width }"></span>
+            </span>
+            <span class="analysis-row__value">{{ item.elasticity.toFixed(2) }}</span>
+          </div>
 
-        <p class="analysis-note">
-          弹性系数 = 成本变动 1% 时目标指标变动的百分比；绝对影响 = 成本变动 ±{{ deltaLabel }}
-          时目标指标的变化量。数值越大，该项成本越关键。
-        </p>
+          <p class="analysis-note">
+            数值为变量变动 1% 时「{{
+              targetLabel
+            }}」变动的百分比（弹性）；按弹性绝对值降序排列，条长为相对敏感度。
+          </p>
+        </template>
+
+        <template v-else>
+          <div class="analysis-metric">
+            <span class="analysis-metric__label">分析指标</span>
+            <span class="analysis-metric__value">{{ targetLabel }}</span>
+          </div>
+          <div class="analysis-metric">
+            <span class="analysis-metric__label">显示指标</span>
+            <span class="analysis-metric__value">{{ metricLabel }}</span>
+          </div>
+          <div class="analysis-metric">
+            <span class="analysis-metric__label">变化幅度</span>
+            <span class="analysis-metric__value">±{{ deltaLabel }}</span>
+          </div>
+          <div class="analysis-metric">
+            <span class="analysis-metric__label">采样间隔</span>
+            <span class="analysis-metric__value">{{ sensitivityConfig.sampleInterval }} 天</span>
+          </div>
+          <div class="analysis-metric">
+            <span class="analysis-metric__label">差分方式</span>
+            <span class="analysis-metric__value">{{ methodLabel }}</span>
+          </div>
+          <div class="analysis-metric">
+            <span class="analysis-metric__label">分析周期</span>
+            <span class="analysis-metric__value">
+              {{ costStartDate }} – {{ costEndDate }}（{{ costTotalDays }} 天）
+            </span>
+          </div>
+
+          <p class="analysis-note">
+            弹性系数 = 成本变动 1% 时目标指标变动的百分比；绝对影响 = 成本变动 ±{{ deltaLabel }}
+            时目标指标的变化量。数值越大，该项成本越关键。
+          </p>
+        </template>
       </AnalysisCard>
     </div>
   </div>
@@ -133,14 +151,18 @@
 
   const sensitivityConfig = defineModel<SensitivityConfig>('sensitivityConfig', { required: true })
 
-  const _props = defineProps<{
-    loading: boolean
-    loadingProgress: number
-    loadingTotal: number
-    costStartDate: string
-    costEndDate: string
-    costTotalDays: number
-  }>()
+  const _props = withDefaults(
+    defineProps<{
+      loading: boolean
+      loadingProgress: number
+      loadingTotal: number
+      costStartDate: string
+      costEndDate: string
+      costTotalDays: number
+      ranking?: Array<{ name: string; elasticity: number }>
+    }>(),
+    { ranking: () => [] }
+  )
 
   defineEmits<{
     recalculate: []
@@ -166,6 +188,19 @@
   )
 
   const metricHint = computed(() => `${targetLabel.value} · ${metricLabel.value}`)
+
+  const hasRanking = computed(() => _props.ranking.length > 0)
+
+  /** 占比条宽度 = |elasticity| / 最大绝对值；最大值来自接口返回，不再二次排序 */
+  const rankingRows = computed(() => {
+    const list = _props.ranking
+    const maxAbs = list.reduce((max, item) => Math.max(max, Math.abs(item.elasticity)), 0)
+    return list.map((item) => ({
+      name: item.name,
+      elasticity: item.elasticity,
+      width: maxAbs > 0 ? `${(Math.abs(item.elasticity) / maxAbs) * 100}%` : '0%'
+    }))
+  })
 
   /** 将 DOM 元素绑定到 chartRef（通过 defineModel 双向绑定） */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
@@ -268,6 +303,11 @@
     margin-top: 8px;
     font-size: 11.5px;
     color: var(--art-gray-500);
+  }
+
+  // 敏感度排序：复用 .analysis-row 骨架，仅补占比条填充色
+  .ranking-fill {
+    background: var(--art-primary);
   }
 
   @media (width <= 1080px) {

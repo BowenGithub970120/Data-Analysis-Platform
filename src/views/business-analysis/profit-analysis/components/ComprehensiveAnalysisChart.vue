@@ -25,6 +25,7 @@
         </div>
 
         <div class="header-actions">
+          <span class="tabs-hint">{{ viewRangeHint }}</span>
           <ElButton link @click="$emit('close')">
             <i class="ri-close-line"></i>
             收起
@@ -133,6 +134,7 @@
               v-model:display-metric="displayMetric"
               v-model:chart-ref="sensitivityChartRef"
               v-model:sensitivity-config="sensitivityConfig"
+              :ranking="sensitivityRanking"
               :loading="loading"
               :loading-progress="loadingProgress"
               :loading-total="loadingTotal"
@@ -148,7 +150,6 @@
             <TradingFrequencyTab :business-data="businessData" />
           </ElTabPane>
         </ElTabs>
-        <span class="tabs-hint">{{ viewRangeHint }}</span>
       </div>
     </div>
   </ErrorBoundary>
@@ -158,7 +159,10 @@
   import { ref, onMounted, onUnmounted, computed, nextTick } from 'vue'
   import { ElMessage } from '@/utils/element'
   import type { TabPaneName } from '@/utils/element'
-  import { clearCalculationCache } from '../utils/sensitivityAnalysis'
+  import {
+    calculateCostSensitivityAnalysis,
+    clearCalculationCache
+  } from '../utils/sensitivityAnalysis'
   import ErrorBoundary from '@/components/core/feedback/ErrorBoundary.vue'
   import type { ReverseCalculationResult } from '../utils/types/reverseTypes'
   import ReverseCalculationPanel from './ReverseCalculationPanel.vue'
@@ -244,6 +248,19 @@
         tone: toneOf(row.fundProfitRate)
       })
     }
+
+    // 吨均利润 = 净利润 / 合同重量（两个字段均为既有数据，仅做除法展示）
+    const weight = Number.parseFloat(
+      String(row.purchaseWeight ?? row._formData?.purchase?.contractWeight ?? '')
+    )
+    const netProfit = Number.parseFloat(String(row.netProfit ?? '').replace(/,/g, ''))
+    if (Number.isFinite(weight) && weight > 0 && Number.isFinite(netProfit)) {
+      kpis.push({
+        label: '吨均利润',
+        value: `¥${(netProfit / weight).toFixed(0)}`,
+        tone: netProfit > 0 ? 'is-up' : netProfit < 0 ? 'is-down' : ''
+      })
+    }
     return kpis
   })
 
@@ -320,8 +337,31 @@
 
   // ─── 模板包装函数 ───────────────────────────────────────────────
 
-  const loadSensitivityData = () => {
-    _loadSensitivityData(loading, loadingProgress, loadingTotal)
+  /** 敏感度排序：[{ name, elasticity }]，来自 calculateCostSensitivityAnalysis 的降序结果 */
+  const sensitivityRanking = ref<Array<{ name: string; elasticity: number }>>([])
+
+  const loadSensitivityData = async () => {
+    await _loadSensitivityData(loading, loadingProgress, loadingTotal)
+
+    const formData = businessData.value?._formData
+    if (!formData) return
+
+    try {
+      const calculationDate = businessData.value?.calculationDate
+        ? new Date(businessData.value.calculationDate)
+        : undefined
+      const results = await calculateCostSensitivityAnalysis(
+        formData,
+        calculationDate,
+        sensitivityConfig.value
+      )
+      sensitivityRanking.value = results.map((item) => ({
+        name: item.costName,
+        elasticity: item.fundProfitRate.elasticity
+      }))
+    } catch (error) {
+      console.error('加载敏感度排序失败:', error)
+    }
   }
 
   // ─── 事件处理 ───────────────────────────────────────────────────
@@ -330,7 +370,7 @@
     if (tabName === 'fundRate' && timeSeriesData.value.length === 0) {
       await _loadTimeSeriesData(loading, loadingProgress, loadingTotal)
     } else if (tabName === 'sensitivity' && sensitivityTimeSeriesData.value.length === 0) {
-      await _loadSensitivityData(loading, loadingProgress, loadingTotal)
+      await loadSensitivityData()
     } else if (
       tabName === 'profitComposition' &&
       profitCompositionTimeSeriesData.value.length === 0
@@ -530,7 +570,6 @@
     position: relative;
 
     :deep(.el-tabs__header) {
-      padding-right: 240px;
       margin: 0;
     }
 
@@ -543,18 +582,12 @@
     }
   }
 
-  // Tab 栏右侧视图区间说明
+  // 视图区间说明：跟随头部右侧，不再压住 Tab 栏
   .tabs-hint {
-    position: absolute;
-    top: 0;
-    right: 14px;
-    display: flex;
-    align-items: center;
-    height: 40px;
     font-size: 11.5px;
     font-variant-numeric: tabular-nums;
     color: var(--art-gray-500);
-    pointer-events: none;
+    white-space: nowrap;
   }
 
   // 反算 Tab：无待确认结果时收为单栏

@@ -40,7 +40,12 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) 300px;
   gap: 14px;
-  align-items: start;
+  align-items: stretch;
+}
+
+// 两栏等高：卡片撑满行高，避免左右高度参差
+.analysis-grid > .analysis-card {
+  height: 100%;
 }
 
 // 结论条：一行结论，ok / warn 两态
