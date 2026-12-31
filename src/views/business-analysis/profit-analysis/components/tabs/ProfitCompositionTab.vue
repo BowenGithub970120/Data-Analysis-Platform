@@ -1,39 +1,14 @@
 <!-- 总利润构成分析 Tab 组件 -->
 <template>
-  <div v-loading="loading" class="tab-content">
-    <div class="chart-info profit-info">
-      <div class="info-item">
-        <span class="label">分析周期：</span>
-        <span class="value">{{ costStartDate }} 至 {{ costEndDate }} ({{ costTotalDays }}天)</span>
-      </div>
-      <div class="info-item">
-        <span class="label">结算日：</span>
-        <span class="value">{{ calculationDateDisplay }}</span>
-      </div>
-      <div class="info-item">
-        <span class="label">实际净利润：</span>
-        <span class="value highlight" :class="actualProfitClass">¥{{ actualNetProfit }}</span>
-      </div>
-      <div v-if="businessMode === '代理'" class="info-item">
-        <span class="label">服务费收益：</span>
-        <span class="value highlight positive">¥{{ clientServiceFeeRevenue }}</span>
-      </div>
-      <div v-if="businessMode === '代理'" class="info-item">
-        <span class="label">汇率优惠收益：</span>
-        <span class="value">¥{{ exchangeRateBenefit }}</span>
-      </div>
-      <div v-if="businessMode === '代理'" class="info-item">
-        <span class="label">其他费用收益：</span>
-        <span class="value">¥{{ otherFeesRevenue }}</span>
-      </div>
-      <div v-if="businessMode === '代理'" class="info-item">
-        <span class="label">仓储费用收益：</span>
-        <span class="value">¥{{ warehouseFeesRevenue }}</span>
-      </div>
-      <div class="info-item">
-        <span class="label">资金收益：</span>
-        <span class="value highlight positive">¥{{ fundRevenue }}</span>
-      </div>
+  <div v-loading="loading" class="profit-composition">
+    <div class="analysis-verdict" :class="isNegative ? 'is-warn' : 'is-ok'">
+      <i :class="isNegative ? 'ri-error-warning-line' : 'ri-checkbox-circle-line'"></i>
+      <span>
+        实际净利润 <b>¥{{ actualNetProfit }}</b
+        >，其中资金收益 <b>¥{{ fundRevenue }}</b
+        >；结算日
+        {{ calculationDateDisplay }}
+      </span>
     </div>
 
     <div v-if="loading" class="progress-info">
@@ -45,67 +20,82 @@
       <div class="progress-text">正在计算利润构成演变，请稍候...</div>
     </div>
 
-    <div :ref="bindChartRef" class="chart-container"></div>
+    <div class="analysis-grid">
+      <AnalysisCard title="利润构成走势" :sub="rangeLabel">
+        <div :ref="bindChartRef" class="analysis-chart"></div>
+      </AnalysisCard>
 
-    <div class="profit-breakdown">
-      <div class="breakdown-title">
-        利润构成明细
-        <span class="breakdown-subtitle">（结算日：{{ calculationDateDisplay }}）</span>
-      </div>
-      <div class="breakdown-grid">
-        <div v-for="item in profitBreakdown" :key="item.name" class="breakdown-item">
-          <div class="item-header">
-            <span class="item-name" :style="{ color: item.color }">
-              <i class="ri-checkbox-blank-circle-fill"></i>
-              {{ item.name }}
-            </span>
-            <span class="item-amount" :class="{ 'negative-amount': parseFloat(item.amount) < 0 }"
-              >¥{{ item.amount }}</span
-            >
-          </div>
-          <div class="item-bar">
-            <div
-              class="bar-fill"
+      <AnalysisCard title="构成明细" :sub="`结算日 ${calculationDateDisplay}`">
+        <div v-for="item in profitBreakdown" :key="item.name" class="analysis-row">
+          <span class="analysis-row__name">
+            <i :style="{ backgroundColor: item.color }"></i>
+            {{ item.name }}
+          </span>
+          <span class="analysis-row__bar">
+            <span
+              class="analysis-row__fill"
               :style="{
-                width: Math.abs(parseFloat(item.percentage)) + '%',
+                width: `${Math.abs(parseFloat(item.percentage))}%`,
                 backgroundColor: item.color
               }"
-            ></div>
-          </div>
-          <div class="item-footer">
-            <span class="item-percentage">{{ item.percentage }}%</span>
-            <span class="item-desc">{{ item.description }}</span>
-          </div>
+            ></span>
+          </span>
+          <span class="analysis-row__value" :class="{ 'is-negative': parseFloat(item.amount) < 0 }">
+            ¥{{ item.amount }}
+          </span>
         </div>
-      </div>
-    </div>
 
-    <div class="chart-description">
-      <div class="desc-title">
-        <i class="ri-information-line"></i>
-        图表说明
-      </div>
-      <ul class="desc-list">
-        <li
-          ><strong>实际净利润</strong> = 净利润 +
-          资金收益（代理模式包含服务费收益、汇率优惠收益、其他费用收益、仓储费用收益）</li
-        >
-        <li><strong>堆叠面积图</strong>展示各项收益随时间的累积变化，总高度代表实际净利润</li>
-        <li><strong>资金收益</strong>随持有期增加而增加（收款资金占用收益）</li>
-        <li><strong>代理模式</strong>的服务费收益也随时间累积（按资金占用计息）</li>
-        <li
-          ><strong>汇率优惠收益</strong
-          >：不勾选"使用优惠汇率"时，按普通汇率向客户收费但实际享受优惠的差额</li
-        >
-        <li><strong>其他费用收益</strong>：向客户收取的其他费用 - (银行费用 + 清关费用)</li>
-        <li><strong>仓储费用收益</strong>：向客户收取的仓储费 - 实际仓储成本</li>
-      </ul>
+        <div class="analysis-row analysis-row--total">
+          <span class="analysis-row__name">实际净利润</span>
+          <span class="analysis-row__bar"></span>
+          <span class="analysis-row__value">¥{{ actualNetProfit }}</span>
+        </div>
+
+        <div class="analysis-metric">
+          <span class="analysis-metric__label">实际净利润</span>
+          <span class="analysis-metric__value" :class="profitTone">¥{{ actualNetProfit }}</span>
+        </div>
+        <div class="analysis-metric">
+          <span class="analysis-metric__label">资金收益</span>
+          <span class="analysis-metric__value">¥{{ fundRevenue }}</span>
+        </div>
+        <div v-if="businessMode === '代理'" class="analysis-metric">
+          <span class="analysis-metric__label">服务费收益</span>
+          <span class="analysis-metric__value">¥{{ clientServiceFeeRevenue }}</span>
+        </div>
+        <div v-if="businessMode === '代理'" class="analysis-metric">
+          <span class="analysis-metric__label">汇率优惠收益</span>
+          <span class="analysis-metric__value">¥{{ exchangeRateBenefit }}</span>
+        </div>
+        <div v-if="businessMode === '代理'" class="analysis-metric">
+          <span class="analysis-metric__label">其他费用收益</span>
+          <span class="analysis-metric__value">¥{{ otherFeesRevenue }}</span>
+        </div>
+        <div v-if="businessMode === '代理'" class="analysis-metric">
+          <span class="analysis-metric__label">仓储费用收益</span>
+          <span class="analysis-metric__value">¥{{ warehouseFeesRevenue }}</span>
+        </div>
+        <div class="analysis-metric">
+          <span class="analysis-metric__label">分析周期</span>
+          <span class="analysis-metric__value">{{ rangeLabel }}</span>
+        </div>
+        <div class="analysis-metric">
+          <span class="analysis-metric__label">持有天数</span>
+          <span class="analysis-metric__value">{{ costTotalDays }} 天</span>
+        </div>
+
+        <p class="analysis-note">
+          实际净利润 = 净利润 + 资金收益；代理模式另含服务费、汇率优惠、其他费用与仓储费用收益。
+        </p>
+      </AnalysisCard>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+  import { computed } from 'vue'
   import type { ProfitBreakdownItem } from '../../composables/sharedChartTypes'
+  import AnalysisCard from '../analysis/AnalysisCard.vue'
 
   const chartRef = defineModel<HTMLElement | undefined>('chartRef')
 
@@ -128,6 +118,21 @@
     profitBreakdown: ProfitBreakdownItem[]
   }>()
 
+  const isNegative = computed(() => _props.actualProfitClass === 'negative')
+
+  /** 指标色：沿用 existing actualProfitClass 的正负判定，不新增计算 */
+  const profitTone = computed(() => {
+    if (_props.actualProfitClass === 'positive') return 'is-up'
+    if (_props.actualProfitClass === 'negative') return 'is-down'
+    return ''
+  })
+
+  const rangeLabel = computed(() => {
+    const start = _props.costStartDate || '-'
+    const end = _props.costEndDate || '-'
+    return `${start} – ${end}`
+  })
+
   /** 将 DOM 元素绑定到 chartRef（通过 defineModel 双向绑定） */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   const bindChartRef = (el: any): void => {
@@ -138,267 +143,36 @@
 </script>
 
 <style scoped lang="scss">
-  .tab-content {
-    min-height: 400px;
+  @use '../../styles/analysis.scss' as *;
+
+  // 负值金额：仅本 Tab 需要的语义色
+  .analysis-row__value.is-negative {
+    color: var(--state-error);
   }
 
-  .chart-info {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 40px;
-    padding: 16px;
-    margin-bottom: 20px;
-    background: var(--el-fill-color-light);
-    border-radius: 8px;
-
-    &.profit-info {
-      background: linear-gradient(
-        135deg,
-        var(--el-color-success-light-9) 0%,
-        var(--el-color-success-light-7) 100%
-      );
-      border: 1px solid var(--el-color-success-light-5);
-    }
-
-    .info-item {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-
-      .label {
-        font-size: 14px;
-        color: var(--el-text-color-secondary);
-      }
-
-      .value {
-        font-size: 16px;
-        font-weight: 600;
-        color: var(--el-text-color-primary);
-
-        &.highlight {
-          font-size: 20px;
-
-          &.positive {
-            color: var(--el-color-success);
-          }
-
-          &.negative {
-            color: var(--el-color-danger);
-          }
-        }
-      }
-    }
-  }
-
-  .chart-container {
-    width: 100%;
-    height: 400px;
-    margin-bottom: 24px;
-  }
-
-  .chart-description {
-    padding: 16px;
-    background: var(--el-fill-color-light);
-    border-left: 4px solid var(--el-color-primary);
-    border-radius: 8px;
-
-    .desc-title {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-      margin-bottom: 12px;
-      font-size: 15px;
-      font-weight: 600;
-      color: var(--el-text-color-primary);
-
-      i {
-        font-size: 18px;
-        color: var(--el-color-primary);
-      }
-    }
-
-    .desc-list {
-      padding-left: 24px;
-      margin: 0;
-      font-size: 14px;
-      line-height: 1.8;
-      color: var(--el-text-color-secondary);
-
-      li {
-        margin-bottom: 4px;
-      }
-    }
-  }
-
-  .profit-breakdown {
-    .breakdown-title {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-      padding-left: 12px;
-      margin-bottom: 16px;
-      font-size: 16px;
-      font-weight: 600;
-      color: var(--el-text-color-primary);
-      border-left: 4px solid var(--el-color-primary);
-
-      .breakdown-subtitle {
-        font-size: 14px;
-        font-weight: 400;
-        color: var(--el-text-color-secondary);
-      }
-    }
-
-    .breakdown-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-      gap: 16px;
-    }
-
-    .breakdown-item {
-      padding: 16px;
-      background: var(--el-fill-color-light);
-      border-radius: 8px;
-      transition: all 0.3s;
-
-      &:hover {
-        box-shadow: var(--shadow-md);
-        transform: translateY(-2px);
-      }
-
-      .item-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        margin-bottom: 12px;
-
-        .item-name {
-          display: flex;
-          gap: 6px;
-          align-items: center;
-          font-size: 14px;
-          font-weight: 600;
-
-          i {
-            font-size: 12px;
-          }
-        }
-
-        .item-amount {
-          font-size: 16px;
-          font-weight: 700;
-          color: var(--el-text-color-primary);
-
-          &.negative-amount {
-            color: var(--el-color-danger);
-          }
-        }
-      }
-
-      .item-bar {
-        height: 8px;
-        margin-bottom: 8px;
-        overflow: hidden;
-        background: var(--el-fill-color);
-        border-radius: 4px;
-
-        .bar-fill {
-          height: 100%;
-          border-radius: 4px;
-          transition: width 0.6s ease;
-        }
-      }
-
-      .item-footer {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        font-size: 12px;
-
-        .item-percentage {
-          font-weight: 600;
-          color: var(--el-text-color-primary);
-        }
-
-        .item-type {
-          padding: 2px 8px;
-          font-size: 11px;
-          color: var(--el-color-info);
-          background: var(--el-color-info-light-9);
-          border-radius: 4px;
-        }
-
-        .item-desc {
-          font-size: 11px;
-          color: var(--el-text-color-secondary);
-        }
-      }
-    }
-  }
-
+  // 计算进度：细进度条 + 一行说明，避免遮挡图表
   .progress-info {
-    padding: 16px 20px;
-    margin: 12px 0 20px;
-    background: var(--el-fill-color-light);
-    border: 1px solid var(--el-border-color-light);
-    border-radius: var(--radius-lg);
+    padding: 12px 14px;
+    margin-bottom: 14px;
+    background: var(--default-box-color);
+    border: 1px solid var(--default-border);
+    border-radius: 8px;
 
-    .el-progress {
-      margin-bottom: 10px;
-
-      :deep(.el-progress-bar__outer) {
-        background: var(--el-fill-color);
-        border-radius: 8px;
-      }
-
-      :deep(.el-progress-bar__inner) {
-        background: linear-gradient(
-          90deg,
-          var(--el-color-primary-light-3),
-          var(--el-color-primary)
-        );
-        border-radius: 8px;
-        transition: width 0.3s ease;
-      }
-
-      :deep(.el-progress__text) {
-        min-width: 60px;
-        font-size: 13px !important;
-        font-weight: 600;
-        color: var(--el-color-primary);
-      }
+    :deep(.el-progress__text) {
+      min-width: 56px;
+      font-size: 12px !important;
+      font-variant-numeric: tabular-nums;
+      color: var(--art-gray-600);
     }
 
-    .progress-text {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-      font-size: 13px;
-      color: var(--el-text-color-secondary);
-
-      &::before {
-        display: inline-block;
-        flex-shrink: 0;
-        width: 8px;
-        height: 8px;
-        content: '';
-        background: var(--el-color-primary);
-        border-radius: 50%;
-        animation: pulse 1.2s ease-in-out infinite;
-      }
+    :deep(.el-progress-bar__inner) {
+      background: var(--art-primary);
     }
   }
 
-  @keyframes pulse {
-    0%,
-    100% {
-      opacity: 1;
-      transform: scale(1);
-    }
-
-    50% {
-      opacity: 0.4;
-      transform: scale(0.7);
-    }
+  .progress-text {
+    margin-top: 8px;
+    font-size: 11.5px;
+    color: var(--art-gray-500);
   }
 </style>

@@ -2119,15 +2119,15 @@ class TestComparisonHelpers:
     """comparison_router 辅助函数"""
 
     def test_next_id_increments(self):
-        import backend.src.apps.backtest.api.comparison_router as mod
+        import backend.src.apps.backtest.application.comparison_handler as mod
 
-        original = mod._cmp_id_seq
-        mod._cmp_id_seq = 0
-        id1 = mod._next_id()
-        id2 = mod._next_id()
-        assert id1 == "cmp-000001"
-        assert id2 == "cmp-000002"
-        mod._cmp_id_seq = original
+        original = mod._id_seq
+        mod._id_seq = 0
+        id1 = mod._generate_comparison_id()
+        id2 = mod._generate_comparison_id()
+        assert id1.startswith("cmp-") and id1.endswith("-0001")
+        assert id2.endswith("-0002")
+        mod._id_seq = original
 
 
 # ═══════════════════════════════════════════════════════════════════════════════

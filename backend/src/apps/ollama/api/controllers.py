@@ -90,7 +90,7 @@ async def list_models():
             resp.raise_for_status()
             data = resp.json()
     except httpx.ConnectError:
-        raise HTTPException(status_code=503, detail="Ollama 服务未运行，请检查 localhost:11434")
+        raise HTTPException(status_code=502, detail="Ollama 服务未运行，请检查 localhost:11434")
     except Exception as e:
         logger.error(f"获取模型列表失败: {e}")
         raise HTTPException(status_code=502, detail=f"Ollama 通信失败: {e}")
@@ -547,7 +547,7 @@ async def list_openai_models():
 
         models = await _list()
     except httpx.ConnectError:
-        raise HTTPException(status_code=503, detail="Antigravity API 服务未运行 (127.0.0.1:8010)")
+        raise HTTPException(status_code=502, detail="Antigravity API 服务未运行 (127.0.0.1:8010)")
     except Exception as e:
         logger.error(f"获取 OpenAI 模型列表失败: {e}")
         raise HTTPException(status_code=502, detail=f"API 通信失败: {e}")

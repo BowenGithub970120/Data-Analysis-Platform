@@ -1,80 +1,89 @@
 <!-- 成本分析 Tab 组件 -->
 <template>
-  <div class="tab-content">
-    <div class="chart-legend">
-      <div class="legend-item" data-type="total">
-        <i class="ri-checkbox-blank-circle-fill"></i>
-        <span>总成本：¥{{ totalCost }}（每吨 ¥{{ costPerTon }}，每公斤 ¥{{ costPerKg }}）</span>
-      </div>
-      <div
-        v-for="item in displayBreakdown"
-        :key="item.name"
-        class="legend-item"
-        :data-type="item.type"
-      >
-        <i class="ri-checkbox-blank-circle-fill" :style="{ color: item.color }"></i>
-        <span>{{ item.name }}：¥{{ item.amount }}</span>
-      </div>
+  <div class="cost-analysis">
+    <div class="analysis-verdict" :class="hasCost ? 'is-ok' : 'is-warn'">
+      <i :class="hasCost ? 'ri-checkbox-circle-line' : 'ri-error-warning-line'"></i>
+      <span>
+        总成本 <b>¥{{ totalCost }}</b
+        >，覆盖 {{ costTotalDays }} 天持有期；吨均成本 <b>¥{{ costPerTon }}</b
+        >，公斤均成本 <b>¥{{ costPerKg }}</b>
+      </span>
     </div>
 
-    <div class="chart-info">
-      <div class="info-item">
-        <span class="label">分析周期：</span>
-        <span class="value">{{ costStartDate }} 至 {{ costEndDate }}（{{ costTotalDays }}天）</span>
-      </div>
-    </div>
-
-    <div :ref="bindChartRef" class="chart-container"></div>
-
-    <div class="cost-breakdown">
-      <div class="breakdown-title">成本明细（每吨）</div>
-      <div class="breakdown-grid">
-        <div v-for="item in displayBreakdown" :key="item.name" class="breakdown-item">
-          <div class="item-header">
-            <span class="item-name" :style="{ color: item.color }">
-              <i class="ri-checkbox-blank-circle-fill"></i>
-              {{ item.name }}
-            </span>
-            <span class="item-value"
-              >¥{{ (parseFloat(item.amount) / (costTotalDays || 1)).toFixed(2) }}/天</span
+    <div class="analysis-grid">
+      <AnalysisCard title="成本走势" :sub="rangeLabel">
+        <template #actions>
+          <div class="unit-switch">
+            <button
+              v-for="option in unitOptions"
+              :key="option.label"
+              type="button"
+              class="unit-switch__btn"
+              :class="{ 'is-active': isOptionActive(option) }"
+              @click="selectOption(option)"
             >
+              {{ option.label }}
+            </button>
           </div>
-          <div class="item-bar">
-            <div
-              class="bar-fill"
-              :style="{
-                width: (parseFloat(item.amount) / parseFloat(totalCost || '1')) * 100 + '%',
-                backgroundColor: item.color
-              }"
-            ></div>
-          </div>
-        </div>
-      </div>
-    </div>
+        </template>
+        <div :ref="bindChartRef" class="analysis-chart"></div>
+      </AnalysisCard>
 
-    <div class="chart-description">
-      <div class="desc-title">
-        <i class="ri-information-line"></i>
-        图表说明
-      </div>
-      <ul class="desc-list">
-        <li><strong>堆叠面积图</strong>展示各项成本随时间的累积变化，总成本 = ∑各项成本</li>
-        <li><strong>切换视图</strong>：可在「总成本」「每吨成本」「占比」之间切换</li>
-        <li><strong>切换单位</strong>：可在「吨」「公斤」之间切换</li>
-        <li><strong>面积高度</strong>代表成本金额，可以直观对比各项成本的大小</li>
-        <li><strong>成本趋势</strong>：随着持有天数增加，资金成本、仓储成本会持续累积</li>
-      </ul>
+      <AnalysisCard title="成本构成" :sub="modeHint">
+        <div v-for="item in displayBreakdown" :key="item.name" class="analysis-row">
+          <span class="analysis-row__name">
+            <i :style="{ backgroundColor: item.color }"></i>
+            {{ item.name }}
+          </span>
+          <span class="analysis-row__bar">
+            <span
+              class="analysis-row__fill"
+              :style="{ width: `${item.percentage}%`, backgroundColor: item.color }"
+            ></span>
+          </span>
+          <span class="analysis-row__value">{{ item.displayValue }}</span>
+        </div>
+
+        <div class="analysis-row analysis-row--total">
+          <span class="analysis-row__name">总成本</span>
+          <span class="analysis-row__bar"></span>
+          <span class="analysis-row__value">¥{{ totalCost }}</span>
+        </div>
+
+        <div class="analysis-metric">
+          <span class="analysis-metric__label">持有天数</span>
+          <span class="analysis-metric__value">{{ costTotalDays }} 天</span>
+        </div>
+        <div class="analysis-metric">
+          <span class="analysis-metric__label">吨均成本</span>
+          <span class="analysis-metric__value">¥{{ costPerTon }}</span>
+        </div>
+        <div class="analysis-metric">
+          <span class="analysis-metric__label">公斤均成本</span>
+          <span class="analysis-metric__value">¥{{ costPerKg }}</span>
+        </div>
+        <div class="analysis-metric">
+          <span class="analysis-metric__label">成本项数</span>
+          <span class="analysis-metric__value">{{ displayBreakdown.length }} 项</span>
+        </div>
+
+        <p class="analysis-note">
+          堆叠面积图按天累计，面积高度即成本金额；右上角可切换「天 / 吨 / 千克」视图。
+        </p>
+      </AnalysisCard>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+  import { computed } from 'vue'
   import type { CostItem } from '../../composables/sharedChartTypes'
+  import AnalysisCard from '../analysis/AnalysisCard.vue'
 
-  const _chartMode = defineModel<'total' | 'perTon' | 'percentage'>('chartMode', {
+  const chartMode = defineModel<'total' | 'perTon' | 'percentage'>('chartMode', {
     required: true
   })
-  const _weightUnit = defineModel<'ton' | 'kg'>('weightUnit', {
+  const weightUnit = defineModel<'ton' | 'kg'>('weightUnit', {
     required: true
   })
   const chartRef = defineModel<HTMLElement | undefined>('chartRef')
@@ -89,6 +98,47 @@
     displayBreakdown: CostItem[]
   }>()
 
+  /** 视图单位：沿用原有 chartMode / weightUnit 两个双向绑定 */
+  interface UnitOption {
+    label: string
+    mode: 'total' | 'perTon'
+    unit: 'ton' | 'kg'
+  }
+
+  const unitOptions: UnitOption[] = [
+    { label: '天', mode: 'total', unit: 'ton' },
+    { label: '吨', mode: 'perTon', unit: 'ton' },
+    { label: '千克', mode: 'perTon', unit: 'kg' }
+  ]
+
+  const isOptionActive = (option: UnitOption): boolean => {
+    if (option.mode === 'total') return chartMode.value === 'total'
+    return chartMode.value === 'perTon' && weightUnit.value === option.unit
+  }
+
+  const selectOption = (option: UnitOption): void => {
+    chartMode.value = option.mode
+    if (option.mode === 'perTon') {
+      weightUnit.value = option.unit
+    }
+  }
+
+  const hasCost = computed(() => Number.parseFloat(_props.totalCost || '0') > 0)
+
+  const rangeLabel = computed(() => {
+    const start = _props.costStartDate || '-'
+    const end = _props.costEndDate || '-'
+    return `${start} – ${end}`
+  })
+
+  const modeHint = computed(() => {
+    if (chartMode.value === 'percentage') return '单位：%'
+    if (chartMode.value === 'perTon') {
+      return `单位：元/${weightUnit.value === 'kg' ? '公斤' : '吨'}`
+    }
+    return '单位：元'
+  })
+
   /** 将 DOM 元素绑定到 chartRef（通过 defineModel 双向绑定） */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   const bindChartRef = (el: any): void => {
@@ -99,165 +149,32 @@
 </script>
 
 <style scoped lang="scss">
-  .tab-content {
-    min-height: 400px;
+  @use '../../styles/analysis.scss' as *;
+
+  // 单位切换：三档分段控件，收敛到图表卡右上角
+  .unit-switch {
+    display: inline-flex;
+    gap: 2px;
+    padding: 2px;
+    background: color-mix(in oklch, var(--art-gray-400) 14%, transparent);
+    border: 1px solid var(--default-border);
+    border-radius: 6px;
   }
 
-  .chart-legend {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 16px;
-    padding: 16px;
-    margin-bottom: 20px;
-    background: var(--el-fill-color-light);
-    border-radius: 8px;
+  .unit-switch__btn {
+    height: 22px;
+    padding: 0 10px;
+    font-family: inherit;
+    font-size: 11.5px;
+    color: var(--art-gray-500);
+    cursor: pointer;
+    background: transparent;
+    border: 0;
+    border-radius: 4px;
 
-    .legend-item {
-      display: flex;
-      gap: 6px;
-      align-items: center;
-      font-size: 14px;
-      color: var(--el-text-color-secondary);
-
-      i {
-        font-size: 12px;
-        color: var(--el-color-primary);
-      }
-
-      &[data-type='total'] {
-        font-weight: 600;
-        color: var(--el-text-color-primary);
-      }
-    }
-  }
-
-  .chart-info {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 40px;
-    padding: 16px;
-    margin-bottom: 20px;
-    background: var(--el-fill-color-light);
-    border-radius: 8px;
-
-    .info-item {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-
-      .label {
-        font-size: 14px;
-        color: var(--el-text-color-secondary);
-      }
-
-      .value {
-        font-size: 16px;
-        font-weight: 600;
-        color: var(--el-text-color-primary);
-      }
-    }
-  }
-
-  .chart-container {
-    width: 100%;
-    height: 400px;
-    margin-bottom: 24px;
-  }
-
-  .cost-breakdown {
-    margin-bottom: 24px;
-
-    .breakdown-title {
-      padding-left: 12px;
-      margin-bottom: 16px;
-      font-size: 16px;
-      font-weight: 600;
-      color: var(--el-text-color-primary);
-      border-left: 4px solid var(--el-color-primary);
-    }
-
-    .breakdown-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-      gap: 12px;
-    }
-
-    .breakdown-item {
-      padding: 12px;
-      background: var(--el-fill-color-light);
-      border-radius: 8px;
-
-      .item-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        margin-bottom: 8px;
-
-        .item-name {
-          display: flex;
-          gap: 6px;
-          align-items: center;
-          font-size: 14px;
-          font-weight: 500;
-
-          i {
-            font-size: 10px;
-          }
-        }
-
-        .item-value {
-          font-size: 14px;
-          font-weight: 600;
-          color: var(--el-text-color-primary);
-        }
-      }
-
-      .item-bar {
-        height: 6px;
-        overflow: hidden;
-        background: var(--el-fill-color);
-        border-radius: var(--radius-xs);
-
-        .bar-fill {
-          height: 100%;
-          border-radius: var(--radius-xs);
-          transition: width 0.6s ease;
-        }
-      }
-    }
-  }
-
-  .chart-description {
-    padding: 16px;
-    background: var(--el-fill-color-light);
-    border-left: 4px solid var(--el-color-primary);
-    border-radius: 8px;
-
-    .desc-title {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-      margin-bottom: 12px;
-      font-size: 15px;
-      font-weight: 600;
-      color: var(--el-text-color-primary);
-
-      i {
-        font-size: 18px;
-        color: var(--el-color-primary);
-      }
-    }
-
-    .desc-list {
-      padding-left: 24px;
-      margin: 0;
-      font-size: 14px;
-      line-height: 1.8;
-      color: var(--el-text-color-secondary);
-
-      li {
-        margin-bottom: 4px;
-      }
+    &.is-active {
+      color: var(--art-gray-900);
+      background: var(--default-box-color);
     }
   }
 </style>

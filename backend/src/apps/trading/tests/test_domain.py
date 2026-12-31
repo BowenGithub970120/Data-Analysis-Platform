@@ -1071,13 +1071,13 @@ class TestTradingService:
 
 
 class TestTransactionConnection:
-    """_TransactionConnection 事务连接测试"""
+    """_NoOpTransactionContext 事务连接测试"""
 
     def test_memory_mode(self):
         """无 db_path 时为内存模式"""
-        from backend.src.apps.trading.domain.services import _TransactionConnection
+        from backend.src.apps.trading.domain.services import _NoOpTransactionContext
 
-        conn = _TransactionConnection()
+        conn = _NoOpTransactionContext()
         # 不抛异常
         conn.execute("BEGIN")
         conn.commit()
@@ -1085,16 +1085,16 @@ class TestTransactionConnection:
 
     def test_execute_commit(self):
         """execute + commit 不抛异常"""
-        from backend.src.apps.trading.domain.services import _TransactionConnection
+        from backend.src.apps.trading.domain.services import _NoOpTransactionContext
 
-        conn = _TransactionConnection()
+        conn = _NoOpTransactionContext()
         conn.execute("BEGIN")
         conn.commit()
 
     def test_rollback(self):
         """rollback 不抛异常"""
-        from backend.src.apps.trading.domain.services import _TransactionConnection
+        from backend.src.apps.trading.domain.services import _NoOpTransactionContext
 
-        conn = _TransactionConnection()
+        conn = _NoOpTransactionContext()
         conn.execute("BEGIN")
         conn.rollback()

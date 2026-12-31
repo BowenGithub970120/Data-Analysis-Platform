@@ -546,6 +546,8 @@ class TestCreateAccount:
     def test_create_account_success(self, mock_session_class, mock_get_engine):
         """成功创建账户"""
         mock_db = MagicMock()
+        # 同名去重查询：无同名账户才走创建分支
+        mock_db.query.return_value.filter.return_value.first.return_value = None
         mock_session_class.return_value.__enter__ = MagicMock(return_value=mock_db)
         mock_session_class.return_value.__exit__ = MagicMock(return_value=None)
 

@@ -1,160 +1,140 @@
 <template>
-  <div class="tab-content">
-    <div class="chart-description" style="margin-bottom: 16px">
-      <div class="desc-title">
-        <i class="ri-information-line"></i>
-        模型说明
-      </div>
-      <ul class="desc-list">
-        <li
-          >固定利差收入
-          <strong>I = (客户服务费率 - 资金考核费率) × 资金占用</strong>，是年利润上限</li
-        >
-        <li>每次交易产生固定成本 <strong>c</strong>，总交易成本随次数线性累积</li>
-        <li>净利润率、资金利润率、毛利率均随交易次数增加而线性下降</li>
-        <li>盈亏平衡点 <strong>n* = I / c</strong>，超过则亏损</li>
-      </ul>
+  <div class="trading-frequency">
+    <div class="analysis-verdict" :class="hasSpread ? 'is-ok' : 'is-warn'">
+      <i :class="hasSpread ? 'ri-checkbox-circle-line' : 'ri-error-warning-line'"></i>
+      <span>
+        {{ modeLabel }}模式：固定利差收入 I <b>¥{{ freqFmt(freqParams.annualSpreadIncome) }}</b
+        >，盈亏平衡次数 <b>{{ freqParams.breakEvenN.toFixed(1) }}</b> 次
+      </span>
     </div>
 
-    <div class="chart-info" style="flex-wrap: wrap; gap: 12px">
-      <div class="info-item">
-        <span class="label">业务模式：</span>
-        <span
-          class="value"
-          :style="{ color: isAgentModeForFreq ? 'var(--art-success)' : 'var(--art-primary)' }"
-        >
-          {{ isAgentModeForFreq ? '代理' : '自营' }}
-        </span>
+    <section class="freq-config">
+      <div class="freq-config__head">
+        <i class="ri-equalizer-line"></i>
+        <span>参数配置</span>
       </div>
-      <div class="info-item">
-        <span class="label">客户服务费率：</span>
-        <span class="value highlight">{{ freqParams.clientServiceFeeRate.toFixed(2) }}%</span>
-      </div>
-      <div class="info-item">
-        <span class="label">资金考核费率：</span>
-        <span class="value highlight">{{ freqParams.fundAssessmentRate.toFixed(2) }}%</span>
-      </div>
-      <div class="info-item">
-        <span class="label">平均资金占用：</span>
-        <span class="value highlight">¥{{ freqFmt(freqParams.avgFundOccupation) }}</span>
-      </div>
-      <div class="info-item">
-        <span class="label">年利差收入 I：</span>
-        <span class="value highlight positive">¥{{ freqFmt(freqParams.annualSpreadIncome) }}</span>
-      </div>
-      <div class="info-item">
-        <span class="label">盈亏平衡次数 n*：</span>
-        <span class="value highlight" :class="{ warn: freqParams.breakEvenN < 10 }">
-          {{ freqParams.breakEvenN.toFixed(1) }} 次
-        </span>
-      </div>
-    </div>
-
-    <div class="sensitivity-config" style="margin-bottom: 16px">
-      <div class="config-title">参数配置</div>
-      <div class="config-items">
+      <div class="freq-config__items">
         <div class="config-item">
-          <span class="label">单次交易成本 c：</span>
+          <span class="config-item__label">单次交易成本 c</span>
           <ElInputNumber
             v-model="freqCostPerTrade"
             :min="0"
             :step="100"
             :precision="0"
             size="small"
-            style="width: 140px"
+            class="config-item__number"
           />
-          <span class="unit">元/次</span>
+          <span class="config-item__unit">元/次</span>
         </div>
         <div class="config-item">
-          <span class="label">展示最大次数：</span>
+          <span class="config-item__label">展示最大次数</span>
           <ElInputNumber
             v-model="freqMaxN"
             :min="10"
             :max="500"
             :step="10"
             size="small"
-            style="width: 110px"
+            class="config-item__number"
           />
-          <span class="unit">次</span>
+          <span class="config-item__unit">次</span>
         </div>
-        <div class="config-item">
-          <span class="label">展示指标：</span>
+      </div>
+    </section>
+
+    <div class="analysis-grid">
+      <AnalysisCard title="交易频次曲线" :sub="`0 – ${freqMaxN} 次`">
+        <template #actions>
           <ElCheckboxGroup v-model="freqSelectedMetrics" size="small">
             <ElCheckboxButton value="netProfitRate">净利润率</ElCheckboxButton>
             <ElCheckboxButton value="fundProfitRate">资金利润率</ElCheckboxButton>
             <ElCheckboxButton value="grossMargin">毛利率</ElCheckboxButton>
             <ElCheckboxButton value="revenue">营业收入</ElCheckboxButton>
           </ElCheckboxGroup>
+        </template>
+        <div ref="freqChartRef" class="analysis-chart freq-chart"></div>
+        <p class="analysis-note">
+          横轴为年交易次数 n，纵轴随右侧所选指标变化；曲线越过零点即为亏损区间。
+        </p>
+      </AnalysisCard>
+
+      <AnalysisCard title="频次指标">
+        <div class="analysis-metric">
+          <span class="analysis-metric__label">业务模式</span>
+          <span class="analysis-metric__value">{{ modeLabel }}</span>
         </div>
-      </div>
+        <div class="analysis-metric">
+          <span class="analysis-metric__label">客户服务费率</span>
+          <span class="analysis-metric__value"
+            >{{ freqParams.clientServiceFeeRate.toFixed(2) }}%</span
+          >
+        </div>
+        <div class="analysis-metric">
+          <span class="analysis-metric__label">资金考核费率</span>
+          <span class="analysis-metric__value"
+            >{{ freqParams.fundAssessmentRate.toFixed(2) }}%</span
+          >
+        </div>
+        <div class="analysis-metric">
+          <span class="analysis-metric__label">平均资金占用</span>
+          <span class="analysis-metric__value">¥{{ freqFmt(freqParams.avgFundOccupation) }}</span>
+        </div>
+        <div class="analysis-metric">
+          <span class="analysis-metric__label">年利差收入 I</span>
+          <span class="analysis-metric__value" :class="hasSpread ? 'is-up' : 'is-down'"
+            >¥{{ freqFmt(freqParams.annualSpreadIncome) }}</span
+          >
+        </div>
+        <div class="analysis-metric">
+          <span class="analysis-metric__label">盈亏平衡次数 n*</span>
+          <span class="analysis-metric__value">{{ freqParams.breakEvenN.toFixed(1) }} 次</span>
+        </div>
+        <div class="analysis-metric">
+          <span class="analysis-metric__label">基准净利润</span>
+          <span class="analysis-metric__value">¥{{ freqFmt(freqParams.baseNetProfit) }}</span>
+        </div>
+
+        <p class="analysis-note">
+          固定利差收入 I =（客户服务费率 − 资金考核费率）× 平均资金占用，是年利润上限；每次交易成本
+          c 随次数线性累积，n* = I / c 为盈亏平衡点。
+        </p>
+      </AnalysisCard>
     </div>
 
-    <div ref="freqChartRef" class="chart-container"></div>
-
-    <div class="profit-breakdown" style="margin-top: 20px">
-      <div class="breakdown-title">分段明细</div>
-      <div style="overflow-x: auto">
-        <table style="width: 100%; font-size: 0.84rem; border-collapse: collapse">
+    <AnalysisCard title="分段明细" :sub="`0 – ${freqMaxN} 次`" class="freq-detail">
+      <div class="freq-table-wrap">
+        <table class="freq-table">
           <thead>
-            <tr style="background: var(--art-hover-color)">
-              <th style="padding: 8px 12px; color: var(--art-primary); text-align: left"
-                >交易次数</th
-              >
-              <th style="padding: 8px 12px; color: var(--art-primary); text-align: right"
-                >总交易成本</th
-              >
-              <th style="padding: 8px 12px; color: var(--art-primary); text-align: right"
-                >净利润</th
-              >
-              <th style="padding: 8px 12px; color: var(--art-primary); text-align: right"
-                >净利润率</th
-              >
-              <th style="padding: 8px 12px; color: var(--art-primary); text-align: right"
-                >资金利润率</th
-              >
-              <th style="padding: 8px 12px; color: var(--art-primary); text-align: right"
-                >毛利率</th
-              >
-              <th style="padding: 8px 12px; color: var(--art-primary); text-align: right"
-                >营业收入</th
-              >
+            <tr>
+              <th>交易次数</th>
+              <th>总交易成本</th>
+              <th>净利润</th>
+              <th>净利润率</th>
+              <th>资金利润率</th>
+              <th>毛利率</th>
+              <th>营业收入</th>
             </tr>
           </thead>
           <tbody>
             <tr
               v-for="row in freqTableRows"
               :key="row.n"
-              :style="{
-                background: row.isBreakEven
-                  ? 'var(--art-gray-100)'
-                  : row.isLoss
-                    ? 'var(--art-gray-100)'
-                    : '',
-                color: row.isLoss ? 'var(--chart-7)' : row.isBreakEven ? '#e07b00' : '',
-                fontWeight: row.isBreakEven ? 700 : 400,
-                borderBottom: '1px solid var(--art-gray-200)'
-              }"
+              :class="{ 'is-breakeven': row.isBreakEven, 'is-loss': row.isLoss }"
             >
-              <td style="padding: 7px 12px; text-align: left">
-                {{ row.n }}{{ row.isBreakEven ? ' ★ 平衡点' : '' }}
+              <td>
+                {{ row.n }}
+                <span v-if="row.isBreakEven" class="freq-table__tag">平衡点</span>
               </td>
-              <td style="padding: 7px 12px; text-align: right">¥{{ freqFmt(row.tradingCost) }}</td>
-              <td style="padding: 7px 12px; text-align: right">¥{{ freqFmt(row.netProfit) }}</td>
-              <td style="padding: 7px 12px; text-align: right"
-                >{{ row.netProfitRate.toFixed(2) }}%</td
-              >
-              <td style="padding: 7px 12px; text-align: right"
-                >{{ row.fundProfitRate.toFixed(2) }}%</td
-              >
-              <td style="padding: 7px 12px; text-align: right"
-                >{{ row.grossMargin.toFixed(2) }}%</td
-              >
-              <td style="padding: 7px 12px; text-align: right">¥{{ freqFmt(row.revenue) }}</td>
+              <td>¥{{ freqFmt(row.tradingCost) }}</td>
+              <td>¥{{ freqFmt(row.netProfit) }}</td>
+              <td>{{ row.netProfitRate.toFixed(2) }}%</td>
+              <td>{{ row.fundProfitRate.toFixed(2) }}%</td>
+              <td>{{ row.grossMargin.toFixed(2) }}%</td>
+              <td>¥{{ freqFmt(row.revenue) }}</td>
             </tr>
           </tbody>
         </table>
       </div>
-    </div>
+    </AnalysisCard>
   </div>
 </template>
 
@@ -162,6 +142,7 @@
   import { computed, type Ref } from 'vue'
   import { useTradingFrequencyChart } from '../composables/useTradingFrequencyChart'
   import type { BusinessTableRow } from '../composables/sharedChartTypes'
+  import AnalysisCard from './analysis/AnalysisCard.vue'
 
   const props = defineProps<{
     businessData: BusinessTableRow
@@ -187,6 +168,11 @@
     activeTab
   )
 
+  /** 展示映射：沿用现有 computed，不新增计算 */
+  const modeLabel = computed(() => (isAgentModeForFreq.value ? '代理' : '自营'))
+
+  const hasSpread = computed(() => freqParams.value.annualSpreadIncome > 0)
+
   import { onMounted, onUnmounted } from 'vue'
 
   onMounted(() => {
@@ -199,3 +185,126 @@
 
   defineExpose({ resizeFreqChart })
 </script>
+
+<style scoped lang="scss">
+  @use '../styles/analysis.scss' as *;
+
+  // 参数配置：单行收敛的控件条
+  .freq-config {
+    padding: 10px 14px 12px;
+    margin-bottom: 14px;
+    background: var(--default-box-color);
+    border: 1px solid var(--default-border);
+    border-radius: 8px;
+  }
+
+  .freq-config__head {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    margin-bottom: 10px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--art-gray-900);
+
+    i {
+      font-size: 14px;
+      color: var(--art-gray-500);
+    }
+  }
+
+  .freq-config__items {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 22px;
+    align-items: center;
+  }
+
+  .config-item {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .config-item__label {
+    font-size: 12px;
+    color: var(--art-gray-500);
+  }
+
+  .config-item__unit {
+    font-size: 11.5px;
+    color: var(--art-gray-500);
+  }
+
+  .config-item__number {
+    width: 110px;
+  }
+
+  // 多序列双轴图略高于默认图表高度
+  .freq-chart {
+    height: 240px;
+  }
+
+  .freq-detail {
+    margin-top: 14px;
+  }
+
+  .freq-table-wrap {
+    overflow-x: auto;
+  }
+
+  .freq-table {
+    width: 100%;
+    font-size: 12.5px;
+    border-collapse: collapse;
+
+    th {
+      padding: 0 12px 8px;
+      font-weight: 500;
+      color: var(--art-gray-500);
+      text-align: right;
+      white-space: nowrap;
+      border-bottom: 1px solid var(--default-border);
+    }
+
+    td {
+      padding: 7px 12px;
+      font-variant-numeric: tabular-nums;
+      color: var(--art-gray-900);
+      text-align: right;
+      white-space: nowrap;
+      border-bottom: 1px solid var(--default-border);
+    }
+
+    th:first-child,
+    td:first-child {
+      text-align: left;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: 0;
+    }
+
+    tr.is-breakeven td {
+      font-weight: 600;
+      color: var(--art-primary);
+    }
+
+    tr.is-loss td {
+      color: var(--state-error);
+    }
+  }
+
+  .freq-table__tag {
+    display: inline-flex;
+    align-items: center;
+    height: 16px;
+    padding: 0 5px;
+    margin-left: 6px;
+    font-size: 10.5px;
+    color: var(--art-primary);
+    text-align: center;
+    background: color-mix(in oklch, var(--art-primary) 12%, transparent);
+    border-radius: 3px;
+  }
+</style>

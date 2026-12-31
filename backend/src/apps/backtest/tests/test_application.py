@@ -208,8 +208,8 @@ class TestBacktestCommandHandler:
             b.result = result
             return b
 
-        handler._backtest_service.start_backtest = MagicMock(side_effect=_mock_start)
-        handler._backtest_service.complete_backtest = MagicMock(side_effect=_mock_complete)
+        handler.service.start_backtest = MagicMock(side_effect=_mock_start)
+        handler.service.complete_backtest = MagicMock(side_effect=_mock_complete)
 
         # 拦截真实引擎调用（避免真跑 backtrader）
         engine_calls = []
@@ -239,14 +239,14 @@ class TestBacktestCommandHandler:
         """缺执行参数时必须明确拒绝，且**不得产生任何回测结果**（Q-P0.7 删臆造）"""
         bt = Backtest(id=1, name="测试")
         mock_repo.get_by_id = MagicMock(return_value=bt)
-        handler._backtest_service = MagicMock()
+        handler.service = MagicMock()
 
         cmd = RunBacktestCommand(backtest_id=1)
         result = handler.handle_run_backtest(cmd)
 
         # 回测被标记为失败，而不是"完成"
-        handler._backtest_service.fail_backtest.assert_called_once()
-        handler._backtest_service.complete_backtest.assert_not_called()
+        handler.service.fail_backtest.assert_called_once()
+        handler.service.complete_backtest.assert_not_called()
         assert result.result is None or "error" in (result.result or {})
 
     def test_handle_run_backtest_not_found(self, handler, mock_repo):
@@ -272,16 +272,16 @@ class TestBacktestCommandHandler:
         mock_repo.get_by_id = MagicMock(return_value=bt)
 
         # mock service.complete_backtest 抛异常
-        handler._backtest_service = MagicMock()
-        handler._backtest_service.start_backtest = MagicMock()
-        handler._backtest_service.complete_backtest = MagicMock(side_effect=RuntimeError("引擎错误"))
-        handler._backtest_service.fail_backtest = MagicMock()
+        handler.service = MagicMock()
+        handler.service.start_backtest = MagicMock()
+        handler.service.complete_backtest = MagicMock(side_effect=RuntimeError("引擎错误"))
+        handler.service.fail_backtest = MagicMock()
 
         cmd = RunBacktestCommand(backtest_id=1)
         result = handler.handle_run_backtest(cmd)
 
         # fail_backtest 被调用
-        handler._backtest_service.fail_backtest.assert_called_once()
+        handler.service.fail_backtest.assert_called_once()
         # 但 bt 实体状态已被 service 修改
         assert result is bt
 

@@ -27,7 +27,7 @@ MODULE_PATH = (
     / "db_modules"
     / "article_stats_mv.py"
 )
-MIG_DIR = REPO_BACKEND / "src" / "db" / "migrations" / "crawler" / "beef_cattle_articles"
+MIG_DIR = REPO_BACKEND / "src" / "db" / "migrations" / "crawler" / "industry_news"
 
 _spec = importlib.util.spec_from_file_location("article_stats_mv", MODULE_PATH)
 mv = importlib.util.module_from_spec(_spec)

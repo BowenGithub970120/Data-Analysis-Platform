@@ -10,7 +10,7 @@ SQLAlchemy 数据库基础设施
 
 用法：
     # 同步模式（在 FastAPI 端点中，保留）
-    from backend.src.db import Base, get_db, engine, init_db
+    from backend.src.db import Base, get_db, init_db
 
     @router.get("/items")
     def list_items(db = Depends(get_db)):
@@ -43,12 +43,11 @@ from backend.src.db.async_engine import (
 )
 
 # 同步模式导出（向后兼容）
-from backend.src.db.engine import Base, engine, get_db, init_db
+from backend.src.db.engine import Base, get_db, init_db
 
 __all__ = [
     # 同步模式（向后兼容）
     "Base",
-    "engine",
     "get_db",
     "init_db",
     # 异步模式（ADR-004）

@@ -1,0 +1,1194 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>综合分析面板 · 交互设计稿 v1</title>
+    <style>
+      :root {
+        --primary: oklch(0.7 0.23 260);
+        --primary-strong: oklch(0.58 0.23 260);
+        --primary-soft: color-mix(in oklch, var(--primary) 10%, transparent);
+        --primary-line: color-mix(in oklch, var(--primary) 32%, transparent);
+        --success: oklch(0.58 0.15 166.1);
+        --success-soft: color-mix(in oklch, oklch(0.78 0.17 166.1) 16%, transparent);
+        --warning: oklch(0.62 0.13 75.5);
+        --warning-soft: color-mix(in oklch, oklch(0.88 0.14 75.5) 20%, transparent);
+        --error: oklch(0.57 0.16 25.3);
+        --error-soft: color-mix(in oklch, oklch(0.83 0.15 25.3) 16%, transparent);
+        --g50: #f9fafb;
+        --g100: #f2f4f5;
+        --g200: #e6eaeb;
+        --g300: #dbdfe1;
+        --g400: #949eb7;
+        --g500: #7987a1;
+        --g600: #4d5875;
+        --g700: #383853;
+        --g900: #2b2b40;
+        --page: #eef1f5;
+        --panel: #ffffff;
+        --panel-2: #f7f9fb;
+        --border: rgba(0, 0, 0, 0.08);
+        --border-strong: rgba(0, 0, 0, 0.14);
+        --shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
+        --font:
+          'Inter', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', -apple-system, sans-serif;
+        --mono: 'JetBrains Mono', 'SF Mono', Consolas, monospace;
+        --c1: #378add;
+        --c2: #10b981;
+        --c3: #f59e0b;
+        --c4: #8b5cf6;
+        --c5: #ef4444;
+        --c6: #06b6d4;
+      }
+      [data-theme='dark'] {
+        --g50: #1e2026;
+        --g100: #22252c;
+        --g200: #2a2e36;
+        --g300: #343945;
+        --g400: #73738c;
+        --g500: #8b8fa8;
+        --g600: #a9aec4;
+        --g700: #d7dae6;
+        --g900: #eef0f6;
+        --page: #15171b;
+        --panel: #1d2026;
+        --panel-2: #20242b;
+        --border: rgba(255, 255, 255, 0.08);
+        --border-strong: rgba(255, 255, 255, 0.16);
+        --primary-soft: color-mix(in oklch, var(--primary) 18%, transparent);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 0 0 60px;
+        font-family: var(--font);
+        font-size: 14px;
+        line-height: 1.5;
+        color: var(--g700);
+        background: var(--page);
+        -webkit-font-smoothing: antialiased;
+      }
+      .num {
+        font-variant-numeric: tabular-nums;
+      }
+
+      .spec-bar {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        height: 56px;
+        padding: 0 28px;
+        background: color-mix(in oklch, var(--panel) 88%, transparent);
+        backdrop-filter: blur(12px);
+        border-bottom: 1px solid var(--border);
+      }
+      .spec-bar h1 {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--g900);
+      }
+      .dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--primary);
+      }
+      .spec-tag {
+        font-size: 12px;
+        color: var(--g500);
+        padding: 2px 8px;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+      }
+      .spec-actions {
+        margin-left: auto;
+      }
+      .ghost-btn {
+        height: 30px;
+        padding: 0 12px;
+        font-size: 12px;
+        font-family: var(--font);
+        cursor: pointer;
+        color: var(--g600);
+        background: var(--panel);
+        border: 1px solid var(--border-strong);
+        border-radius: 6px;
+      }
+      .stage {
+        max-width: 1320px;
+        margin: 0 auto;
+        padding: 26px 28px;
+      }
+
+      /* ── 面板外壳 ───────────────────────── */
+      .panel {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        box-shadow: var(--shadow);
+        overflow: hidden;
+      }
+      .panel-head {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 14px 18px;
+        border-bottom: 1px solid var(--border);
+      }
+      .ph-title {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .ph-title strong {
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--g900);
+      }
+      .ph-title span {
+        font-size: 12px;
+        color: var(--g500);
+      }
+      .ph-meta {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-left: 4px;
+      }
+      .tag {
+        display: inline-flex;
+        align-items: center;
+        height: 20px;
+        padding: 0 8px;
+        border-radius: 4px;
+        font-size: 11.5px;
+        color: var(--primary-strong);
+        background: var(--primary-soft);
+      }
+      .tag.neutral {
+        color: var(--g500);
+        background: var(--panel-2);
+        border: 1px solid var(--border);
+      }
+      .kpi-chips {
+        margin-left: auto;
+        display: flex;
+        align-items: stretch;
+        gap: 1px;
+        background: var(--border);
+        border-radius: 8px;
+        overflow: hidden;
+      }
+      .chip {
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+        padding: 7px 14px;
+        background: var(--panel);
+        min-width: 104px;
+      }
+      .chip .k {
+        font-size: 11px;
+        color: var(--g500);
+        white-space: nowrap;
+      }
+      .chip .v {
+        font-family: var(--mono);
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--g900);
+        letter-spacing: -0.2px;
+      }
+      .chip .v.up {
+        color: var(--success);
+      }
+      .chip .v.down {
+        color: var(--error);
+      }
+      .icon-btn {
+        width: 30px;
+        height: 30px;
+        border: 1px solid transparent;
+        background: transparent;
+        border-radius: 6px;
+        color: var(--g500);
+        cursor: pointer;
+        display: grid;
+        place-items: center;
+      }
+      .icon-btn:hover {
+        background: var(--panel-2);
+        color: var(--g700);
+      }
+
+      /* ── Tab 栏 ─────────────────────────── */
+      .tabs {
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        padding: 0 12px;
+        border-bottom: 1px solid var(--border);
+        background: var(--panel);
+      }
+      .tab {
+        position: relative;
+        padding: 11px 14px;
+        font-size: 13px;
+        color: var(--g500);
+        cursor: pointer;
+        border: 0;
+        background: transparent;
+        font-family: var(--font);
+        white-space: nowrap;
+      }
+      .tab:hover {
+        color: var(--g700);
+      }
+      .tab[aria-selected='true'] {
+        color: var(--primary-strong);
+        font-weight: 500;
+      }
+      .tab[aria-selected='true']::after {
+        content: '';
+        position: absolute;
+        left: 10px;
+        right: 10px;
+        bottom: -1px;
+        height: 2px;
+        background: var(--primary);
+        border-radius: 2px;
+      }
+      .tabs .spacer {
+        flex: 1;
+      }
+      .tabs .hint {
+        font-size: 11.5px;
+        color: var(--g400);
+        padding-right: 8px;
+      }
+
+      /* ── 通用内容骨架 ───────────────────── */
+      .body {
+        padding: 16px 18px 18px;
+        background: var(--panel-2);
+      }
+      .view {
+        display: none;
+      }
+      .view.on {
+        display: block;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 300px;
+        gap: 14px;
+        align-items: start;
+      }
+      .card {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 14px 16px;
+      }
+      .card-head {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 12px;
+      }
+      .card-head h3 {
+        margin: 0;
+        font-size: 13.5px;
+        font-weight: 600;
+        color: var(--g900);
+      }
+      .card-head .sub {
+        font-size: 11.5px;
+        color: var(--g400);
+      }
+      .card-head .spacer {
+        flex: 1;
+      }
+      .seg {
+        display: inline-flex;
+        padding: 2px;
+        background: var(--panel-2);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+      }
+      .seg button {
+        height: 24px;
+        padding: 0 10px;
+        border: 0;
+        background: transparent;
+        font-family: var(--font);
+        font-size: 11.5px;
+        color: var(--g500);
+        border-radius: 4px;
+        cursor: pointer;
+      }
+      .seg button[aria-selected='true'] {
+        background: var(--panel);
+        color: var(--g900);
+        box-shadow: var(--shadow);
+      }
+
+      /* 图表区 */
+      .chart {
+        width: 100%;
+        height: 220px;
+        display: block;
+      }
+      .legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 14px;
+        margin-top: 10px;
+        font-size: 11.5px;
+        color: var(--g500);
+      }
+      .legend i {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        border-radius: 2px;
+        margin-right: 5px;
+      }
+
+      /* 明细行 */
+      .rows {
+        display: flex;
+        flex-direction: column;
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 7px 0;
+        font-size: 12.5px;
+      }
+      .row + .row {
+        border-top: 1px solid var(--border);
+      }
+      .row .name {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        color: var(--g500);
+        min-width: 104px;
+      }
+      .row .name i {
+        width: 7px;
+        height: 7px;
+        border-radius: 2px;
+        display: inline-block;
+      }
+      .row .bar {
+        flex: 1;
+        height: 4px;
+        border-radius: 2px;
+        background: var(--g200);
+        overflow: hidden;
+      }
+      .row .bar > span {
+        display: block;
+        height: 100%;
+        border-radius: 2px;
+      }
+      .row .val {
+        width: 96px;
+        text-align: right;
+        font-family: var(--mono);
+        color: var(--g900);
+      }
+      .row.total {
+        padding-top: 10px;
+        margin-top: 2px;
+        border-top: 1px solid var(--border-strong);
+      }
+      .row.total .name {
+        color: var(--g700);
+        font-weight: 500;
+      }
+      .row.total .val {
+        font-weight: 600;
+      }
+
+      /* 侧栏指标 */
+      .metric {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 10px;
+        padding: 8px 0;
+        font-size: 12.5px;
+      }
+      .metric + .metric {
+        border-top: 1px solid var(--border);
+      }
+      .metric span {
+        color: var(--g500);
+      }
+      .metric b {
+        font-family: var(--mono);
+        font-weight: 600;
+        color: var(--g900);
+      }
+      .metric b.up {
+        color: var(--success);
+      }
+      .metric b.down {
+        color: var(--error);
+      }
+      .note {
+        margin: 12px 0 0;
+        font-size: 11.5px;
+        line-height: 1.7;
+        color: var(--g400);
+      }
+
+      /* 结论条 */
+      .verdict {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 14px;
+        margin-bottom: 14px;
+        border-radius: 8px;
+        font-size: 12.5px;
+        border: 1px solid transparent;
+      }
+      .verdict.ok {
+        color: var(--success);
+        background: var(--success-soft);
+        border-color: color-mix(in oklch, var(--success) 26%, transparent);
+      }
+      .verdict.warn {
+        color: var(--warning);
+        background: var(--warning-soft);
+        border-color: color-mix(in oklch, var(--warning) 30%, transparent);
+      }
+      .verdict b {
+        font-family: var(--mono);
+      }
+
+      /* 大数字块 */
+      .hero {
+        display: flex;
+        align-items: flex-end;
+        gap: 20px;
+        padding: 16px 18px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--panel);
+        margin-bottom: 14px;
+      }
+      .hero .big {
+        font-family: var(--mono);
+        font-size: 30px;
+        font-weight: 600;
+        letter-spacing: -0.8px;
+        color: var(--success);
+      }
+      .hero .big small {
+        font-family: var(--font);
+        font-size: 12px;
+        font-weight: 400;
+        color: var(--g400);
+        margin-left: 5px;
+      }
+      .hero .side {
+        display: flex;
+        gap: 22px;
+        margin-left: auto;
+      }
+      .hero .side div {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        font-size: 11.5px;
+        color: var(--g500);
+      }
+      .hero .side b {
+        font-family: var(--mono);
+        font-size: 14px;
+        color: var(--g900);
+        font-weight: 600;
+      }
+
+      /* 反算两栏 */
+      .reverse {
+        display: grid;
+        grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
+        gap: 14px;
+        align-items: start;
+      }
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        margin-bottom: 12px;
+      }
+      .field label {
+        font-size: 12px;
+        color: var(--g500);
+      }
+      .input {
+        height: 34px;
+        display: flex;
+        align-items: center;
+        padding: 0 10px;
+        border: 1px solid var(--border-strong);
+        border-radius: 6px;
+        background: var(--panel);
+        font-size: 13px;
+      }
+      .input .v {
+        flex: 1;
+        font-family: var(--mono);
+      }
+      .input .s {
+        font-size: 11.5px;
+        color: var(--g400);
+      }
+      .check {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        padding: 9px 0;
+        font-size: 12.5px;
+      }
+      .check + .check {
+        border-top: 1px solid var(--border);
+      }
+      .box {
+        width: 14px;
+        height: 14px;
+        border-radius: 3px;
+        border: 1px solid var(--border-strong);
+        flex: none;
+        margin-top: 2px;
+      }
+      .box.on {
+        background: var(--primary);
+        border-color: transparent;
+        position: relative;
+      }
+      .box.on::after {
+        content: '';
+        position: absolute;
+        inset: 3px 3px 4px;
+        border-left: 1.6px solid #fff;
+        border-bottom: 1.6px solid #fff;
+        transform: rotate(-45deg);
+      }
+      .check .t {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .check .t b {
+        font-size: 12.5px;
+        font-weight: 500;
+        color: var(--g700);
+      }
+      .check .t span {
+        font-size: 11px;
+        color: var(--g400);
+      }
+      .scheme-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 10px 0;
+        font-size: 12.5px;
+      }
+      .scheme-row + .scheme-row {
+        border-top: 1px solid var(--border);
+      }
+      .scheme-row .n {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--g500);
+      }
+      .scheme-row .n i {
+        width: 3px;
+        height: 14px;
+        border-radius: 2px;
+        background: var(--primary);
+      }
+      .scheme-row .v {
+        font-family: var(--mono);
+        font-size: 16px;
+        font-weight: 600;
+        color: var(--g900);
+      }
+      .scheme-row .v small {
+        font-family: var(--font);
+        font-size: 11px;
+        font-weight: 400;
+        color: var(--g400);
+        margin-left: 4px;
+      }
+      .btn {
+        height: 34px;
+        padding: 0 14px;
+        border-radius: 6px;
+        font-size: 13px;
+        font-family: var(--font);
+        cursor: pointer;
+        border: 1px solid transparent;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .btn.primary {
+        background: var(--primary);
+        color: #fff;
+      }
+      .btn.default {
+        background: var(--panel);
+        color: var(--g600);
+        border-color: var(--border-strong);
+      }
+      .btn.wide {
+        width: 100%;
+        justify-content: center;
+      }
+
+      .notes {
+        margin-top: 22px;
+        border-top: 1px dashed var(--border-strong);
+        padding-top: 18px;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+      }
+      .note-card {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 14px 16px;
+      }
+      .note-card h5 {
+        margin: 0 0 8px;
+        font-size: 12.5px;
+        color: var(--g900);
+      }
+      .note-card ul {
+        margin: 0;
+        padding-left: 16px;
+        font-size: 12px;
+        color: var(--g500);
+        line-height: 1.85;
+      }
+      .note-card code {
+        font-family: var(--mono);
+        font-size: 11px;
+        background: var(--panel-2);
+        padding: 1px 4px;
+        border-radius: 4px;
+      }
+
+      @media (max-width: 1080px) {
+        .grid,
+        .reverse {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .kpi-chips {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="spec-bar">
+      <span class="dot"></span>
+      <h1>综合分析面板 · 交互设计稿 v1</h1>
+      <span class="spec-tag">经营分析 / 利润分析 / 分析</span>
+      <div class="spec-actions"><button class="ghost-btn" id="themeBtn">切换暗色</button></div>
+    </div>
+
+    <div class="stage">
+      <div class="panel">
+        <div class="panel-head">
+          <div class="ph-title">
+            <strong>综合分析 · SIF 2057</strong>
+            <span>计算日期 2026/11/18 · 持有 39 天</span>
+          </div>
+          <div class="ph-meta">
+            <span class="tag">自营</span>
+            <span class="tag neutral">巴西 · 牛产品</span>
+          </div>
+          <div class="kpi-chips">
+            <div class="chip"><div class="k">净利润</div><div class="v up">302,961</div></div>
+            <div class="chip"><div class="k">净利率</div><div class="v">20.51%</div></div>
+            <div class="chip"><div class="k">资金利润率</div><div class="v">21.42%</div></div>
+            <div class="chip"><div class="k">吨均利润</div><div class="v">10,630</div></div>
+          </div>
+          <button class="icon-btn" title="收起">
+            <svg
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+            >
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="tabs">
+          <button class="tab" data-view="cost" aria-selected="true">成本分析</button>
+          <button class="tab" data-view="fund" aria-selected="false">资金利润率分析</button>
+          <button class="tab" data-view="reverse" aria-selected="false">目标利润反算</button>
+          <button class="tab" data-view="compose" aria-selected="false">总利润构成分析</button>
+          <button class="tab" data-view="sensitivity" aria-selected="false">敏感性分析</button>
+          <button class="tab" data-view="freq" aria-selected="false">交易频次分析</button>
+          <span class="spacer"></span>
+          <span class="hint">视图 · 2026/09/20 – 2026/11/18（60 天）</span>
+        </div>
+
+        <div class="body">
+          <!-- A 成本分析 -->
+          <div class="view on" id="view-cost">
+            <div class="verdict ok">
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+                stroke-linecap="round"
+              >
+                <path d="m5 13 4 4L19 7" />
+              </svg>
+              总成本 <b>1,174,332</b> 元，其中采购成本占 <b>97.8%</b>；持有期内资金成本累计
+              <b>15,439</b> 元
+            </div>
+            <div class="grid">
+              <div class="card">
+                <div class="card-head">
+                  <h3>成本走势</h3>
+                  <span class="sub">每日累计</span>
+                  <span class="spacer"></span>
+                  <div class="seg">
+                    <button aria-selected="true">天</button>
+                    <button aria-selected="false">吨</button>
+                    <button aria-selected="false">千克</button>
+                  </div>
+                </div>
+                <svg class="chart" viewBox="0 0 640 220" preserveAspectRatio="none">
+                  <g stroke="var(--border)" stroke-width="1">
+                    <line x1="0" y1="20" x2="640" y2="20" />
+                    <line x1="0" y1="70" x2="640" y2="70" />
+                    <line x1="0" y1="120" x2="640" y2="120" />
+                    <line x1="0" y1="170" x2="640" y2="170" />
+                    <line x1="0" y1="210" x2="640" y2="210" />
+                  </g>
+                  <path
+                    d="M0,205 L80,178 L160,150 L240,118 L320,86 L400,60 L480,42 L560,30 L640,24 L640,210 L0,210 Z"
+                    fill="color-mix(in oklch, var(--c1) 12%, transparent)"
+                  />
+                  <polyline
+                    points="0,205 80,178 160,150 240,118 320,86 400,60 480,42 560,30 640,24"
+                    fill="none"
+                    stroke="var(--c1)"
+                    stroke-width="2"
+                  />
+                  <polyline
+                    points="0,208 80,196 160,184 240,172 320,160 400,150 480,142 560,136 640,132"
+                    fill="none"
+                    stroke="var(--c2)"
+                    stroke-width="1.6"
+                    stroke-dasharray="4 3"
+                  />
+                  <polyline
+                    points="0,209 80,204 160,199 240,194 320,189 400,185 480,182 560,180 640,178"
+                    fill="none"
+                    stroke="var(--c3)"
+                    stroke-width="1.6"
+                  />
+                </svg>
+                <div class="legend">
+                  <span><i style="background: var(--c1)"></i>采购成本</span>
+                  <span><i style="background: var(--c2)"></i>资金成本</span>
+                  <span><i style="background: var(--c3)"></i>仓储与税费</span>
+                </div>
+              </div>
+              <div class="card">
+                <div class="card-head"
+                  ><h3>成本构成</h3><span class="spacer"></span
+                  ><span class="sub">单位：元</span></div
+                >
+                <div class="rows">
+                  <div class="row"
+                    ><span class="name"><i style="background: var(--c1)"></i>采购成本</span
+                    ><span class="bar"
+                      ><span style="width: 97.8%; background: var(--c1)"></span></span
+                    ><span class="val num">1,149,005</span></div
+                  >
+                  <div class="row"
+                    ><span class="name"><i style="background: var(--c4)"></i>资金成本</span
+                    ><span class="bar"
+                      ><span style="width: 12.6%; background: var(--c4)"></span></span
+                    ><span class="val num">15,439</span></div
+                  >
+                  <div class="row"
+                    ><span class="name"><i style="background: var(--c3)"></i>仓储成本</span
+                    ><span class="bar"
+                      ><span style="width: 2.6%; background: var(--c3)"></span></span
+                    ><span class="val num">3,092</span></div
+                  >
+                  <div class="row"
+                    ><span class="name"><i style="background: var(--c2)"></i>其他税费</span
+                    ><span class="bar"><span style="width: 4%; background: var(--c2)"></span></span
+                    ><span class="val num">4,746</span></div
+                  >
+                  <div class="row"
+                    ><span class="name"><i style="background: var(--c5)"></i>银行费用</span
+                    ><span class="bar"
+                      ><span style="width: 1.1%; background: var(--c5)"></span></span
+                    ><span class="val num">1,300</span></div
+                  >
+                  <div class="row total"
+                    ><span class="name">总成本</span><span class="bar"></span
+                    ><span class="val num">1,174,332</span></div
+                  >
+                </div>
+                <p class="note">吨均成本 41,205 元；保本销售单价 43,180 元/吨（含税）。</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- B 资金利润率 -->
+          <div class="view" id="view-fund">
+            <div class="hero">
+              <div>
+                <div style="font-size: 11.5px; color: var(--g500); margin-bottom: 4px"
+                  >当前资金利润率（年化）</div
+                >
+                <div class="big">21.42<small>%</small></div>
+              </div>
+              <div class="side">
+                <div><span>资金占用</span><b>1,174,332</b></div>
+                <div><span>资金收益</span><b>251,320</b></div>
+                <div><span>持有天数</span><b>39 天</b></div>
+                <div><span>考核费率</span><b>8.00%</b></div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-head"><h3>利润率走势</h3><span class="sub">按天累计</span></div>
+              <svg class="chart" viewBox="0 0 640 200" preserveAspectRatio="none">
+                <g stroke="var(--border)" stroke-width="1">
+                  <line x1="0" y1="30" x2="640" y2="30" />
+                  <line x1="0" y1="80" x2="640" y2="80" />
+                  <line x1="0" y1="130" x2="640" y2="130" />
+                  <line x1="0" y1="180" x2="640" y2="180" />
+                </g>
+                <polyline
+                  points="0,170 90,150 180,128 270,108 360,92 450,78 540,68 640,62"
+                  fill="none"
+                  stroke="var(--primary)"
+                  stroke-width="2"
+                />
+                <polyline
+                  points="0,182 90,176 180,168 270,158 360,148 450,140 540,134 640,130"
+                  fill="none"
+                  stroke="var(--g400)"
+                  stroke-width="1.4"
+                  stroke-dasharray="4 3"
+                />
+              </svg>
+              <div class="legend">
+                <span><i style="background: var(--primary)"></i>本单资金利润率</span>
+                <span><i style="background: var(--g400)"></i>考核费率基准</span>
+              </div>
+              <p class="note">高于考核费率 13.42 个百分点，资金使用效率良好。</p>
+            </div>
+          </div>
+
+          <!-- C 总利润构成 -->
+          <div class="view" id="view-compose">
+            <div class="verdict ok">
+              净利润 <b>302,961</b> 元，主要来自销售价差；资金收益贡献 <b>21.4%</b>
+            </div>
+            <div class="grid">
+              <div class="card">
+                <div class="card-head"><h3>利润构成</h3><span class="sub">元</span></div>
+                <div class="rows">
+                  <div class="row"
+                    ><span class="name"><i style="background: var(--c1)"></i>销售价差</span
+                    ><span class="bar"><span style="width: 86%; background: var(--c1)"></span></span
+                    ><span class="val num">260,540</span></div
+                  >
+                  <div class="row"
+                    ><span class="name"><i style="background: var(--c4)"></i>资金收益</span
+                    ><span class="bar"><span style="width: 21%; background: var(--c4)"></span></span
+                    ><span class="val num">63,420</span></div
+                  >
+                  <div class="row"
+                    ><span class="name"><i style="background: var(--c2)"></i>汇率优惠</span
+                    ><span class="bar"><span style="width: 4%; background: var(--c2)"></span></span
+                    ><span class="val num">12,860</span></div
+                  >
+                  <div class="row"
+                    ><span class="name"><i style="background: var(--c5)"></i>费用抵扣</span
+                    ><span class="bar"><span style="width: 11%; background: var(--c5)"></span></span
+                    ><span class="val num">-33,859</span></div
+                  >
+                  <div class="row total"
+                    ><span class="name">净利润</span><span class="bar"></span
+                    ><span class="val num">302,961</span></div
+                  >
+                </div>
+              </div>
+              <div class="card">
+                <div class="card-head"><h3>关键读数</h3></div>
+                <div class="metric"><span>销售均价（含税）</span><b>56,500</b></div>
+                <div class="metric"><span>吨均净利润</span><b class="up">10,630</b></div>
+                <div class="metric"><span>毛利率</span><b>20.51%</b></div>
+                <div class="metric"><span>资金占用天数</span><b>39</b></div>
+                <p class="note"
+                  >代理模式时此区域会额外显示服务费收益、仓储费收益与其他费收益的拆分。</p
+                >
+              </div>
+            </div>
+          </div>
+
+          <!-- D 目标利润反算 -->
+          <div class="view" id="view-reverse">
+            <div class="reverse">
+              <div class="card">
+                <div class="card-head"><h3>反算条件</h3></div>
+                <div class="field">
+                  <label>反算目标</label>
+                  <div class="seg" style="display: flex">
+                    <button aria-selected="true" style="flex: 1">净利润</button>
+                    <button aria-selected="false" style="flex: 1">净利率</button>
+                    <button aria-selected="false" style="flex: 1">资金利润率</button>
+                  </div>
+                </div>
+                <div class="field">
+                  <label>目标值</label>
+                  <div class="input"><span class="v">350,000</span><span class="s">元</span></div>
+                </div>
+                <div class="field">
+                  <label>参与变量</label>
+                  <div class="check"
+                    ><span class="box on"></span
+                    ><span class="t"><b>客户服务费率</b><span>年化，当前 4.50%</span></span></div
+                  >
+                  <div class="check"
+                    ><span class="box on"></span
+                    ><span class="t"><b>客户仓储单价</b><span>元/吨/天，当前 2.10</span></span></div
+                  >
+                  <div class="check"
+                    ><span class="box"></span
+                    ><span class="t"><b>客户出入库费</b><span>元/吨，当前 35.00</span></span></div
+                  >
+                </div>
+                <button class="btn primary wide">开始反算</button>
+              </div>
+              <div class="card">
+                <div class="card-head"
+                  ><h3>建议方案</h3><span class="tag">已收敛</span><span class="spacer"></span
+                  ><span class="sub">目标 350,000 · 达成 350,012</span></div
+                >
+                <div class="scheme-row"
+                  ><span class="n"><i></i>客户服务费率</span
+                  ><span class="v">5.06<small>% 年化</small></span></div
+                >
+                <div class="scheme-row"
+                  ><span class="n"><i style="background: var(--c2)"></i>客户仓储单价</span
+                  ><span class="v">2.48<small>元/吨/天</small></span></div
+                >
+                <div class="scheme-row"
+                  ><span class="n"><i style="background: var(--c3)"></i>客户出入库费</span
+                  ><span class="v">35.00<small>元/吨（未调整）</small></span></div
+                >
+                <div style="display: flex; gap: 8px; margin-top: 14px">
+                  <button class="btn primary">应用到表单</button>
+                  <button class="btn default">复制参数</button>
+                </div>
+                <p class="note">反算结果需点击「应用到表单」才会写回，避免误改正在编辑的记录。</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- E 敏感性 -->
+          <div class="view" id="view-sensitivity">
+            <div class="grid">
+              <div class="card">
+                <div class="card-head"
+                  ><h3>敏感性曲线</h3><span class="sub">净利润随变量变化</span
+                  ><span class="spacer"></span>
+                  <div class="seg"
+                    ><button aria-selected="true">采购单价</button
+                    ><button aria-selected="false">销售单价</button
+                    ><button aria-selected="false">汇率</button></div
+                  >
+                </div>
+                <svg class="chart" viewBox="0 0 640 220" preserveAspectRatio="none">
+                  <g stroke="var(--border)" stroke-width="1">
+                    <line x1="0" y1="30" x2="640" y2="30" />
+                    <line x1="0" y1="90" x2="640" y2="90" />
+                    <line x1="0" y1="150" x2="640" y2="150" />
+                    <line x1="0" y1="205" x2="640" y2="205" />
+                  </g>
+                  <polyline
+                    points="0,40 100,70 200,100 300,128 400,155 500,178 640,200"
+                    fill="none"
+                    stroke="var(--c5)"
+                    stroke-width="2"
+                  />
+                  <circle cx="300" cy="128" r="4" fill="var(--primary)" />
+                  <line
+                    x1="300"
+                    y1="20"
+                    x2="300"
+                    y2="210"
+                    stroke="var(--primary)"
+                    stroke-width="1"
+                    stroke-dasharray="3 3"
+                  />
+                </svg>
+                <div class="legend"><span>当前值位于图中蓝点：采购单价 5,050 USD</span></div>
+              </div>
+              <div class="card">
+                <div class="card-head"><h3>敏感度排序</h3></div>
+                <div class="row"
+                  ><span class="name">销售单价</span
+                  ><span class="bar"><span style="width: 92%; background: var(--c1)"></span></span
+                  ><span class="val num">1.92</span></div
+                >
+                <div class="row"
+                  ><span class="name">采购单价</span
+                  ><span class="bar"><span style="width: 78%; background: var(--c4)"></span></span
+                  ><span class="val num">1.63</span></div
+                >
+                <div class="row"
+                  ><span class="name">汇率</span
+                  ><span class="bar"><span style="width: 41%; background: var(--c3)"></span></span
+                  ><span class="val num">0.86</span></div
+                >
+                <div class="row"
+                  ><span class="name">资金费率</span
+                  ><span class="bar"><span style="width: 22%; background: var(--c2)"></span></span
+                  ><span class="val num">0.46</span></div
+                >
+                <p class="note">敏感度 = 变量变动 1% 时净利润变动的百分比，绝对值越大越关键。</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- F 交易频次 -->
+          <div class="view" id="view-freq">
+            <div class="grid">
+              <div class="card">
+                <div class="card-head"
+                  ><h3>月度交易频次</h3><span class="sub">笔 · 近 12 个月</span></div
+                >
+                <svg class="chart" viewBox="0 0 640 200" preserveAspectRatio="none">
+                  <g fill="var(--c1)">
+                    <rect x="30" y="120" width="34" height="70" rx="3" />
+                    <rect x="90" y="96" width="34" height="94" rx="3" />
+                    <rect x="150" y="140" width="34" height="50" rx="3" />
+                    <rect x="210" y="70" width="34" height="120" rx="3" />
+                    <rect x="270" y="104" width="34" height="86" rx="3" />
+                    <rect x="330" y="52" width="34" height="138" rx="3" />
+                    <rect x="390" y="88" width="34" height="102" rx="3" />
+                    <rect x="450" y="64" width="34" height="126" rx="3" />
+                    <rect x="510" y="40" width="34" height="150" rx="3" />
+                    <rect x="570" y="76" width="34" height="114" rx="3" />
+                  </g>
+                </svg>
+              </div>
+              <div class="card">
+                <div class="card-head"><h3>频次指标</h3></div>
+                <div class="metric"><span>近 12 个月成交</span><b>14 笔</b></div>
+                <div class="metric"><span>月均笔数</span><b>1.2</b></div>
+                <div class="metric"><span>平均持有天数</span><b>41</b></div>
+                <div class="metric"><span>周转率（年化）</span><b class="up">8.9 次</b></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="notes">
+        <div class="note-card">
+          <h5>与现状的差异</h5>
+          <ul>
+            <li
+              >顶部从「综合分析 - 厂号」扩为 <b>厂号 + 模式/国别标签 + 4 个关键指标</b>，不切 Tab
+              也能看到结论</li
+            >
+            <li
+              >6 个 Tab 内容统一为 <b>左图表 + 右指标/明细</b> 两栏骨架，消除每个 Tab
+              各写一套布局</li
+            >
+            <li>每个 Tab 顶部加 <b>一句结论条</b>（总成本构成、净利润来源），替掉纯图表无解读</li>
+            <li>单位切换（天/吨/千克）从各 Tab 收敛到图表卡右上角</li>
+          </ul>
+        </div>
+        <div class="note-card">
+          <h5>实现映射（Vue + Element Plus）</h5>
+          <ul>
+            <li
+              >外壳保留 <code>ElTabs</code>，仅换 header 与统一容器；Tab 内各自内容替换为
+              <code>AnalysisChartCard</code> 骨架</li
+            >
+            <li
+              >指标行复用现有 <code>costPerTon</code> /
+              <code>fundProfitRate</code> 等字段，不新增计算</li
+            >
+            <li>成本构成条用 CSS 宽度百分比，不引第三方图表</li>
+            <li
+              >反算 Tab 复用 <code>ReverseCalculationPanel</code> 与
+              <code>ReverseResult</code> 数据结构</li
+            >
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const tabs = [...document.querySelectorAll('.tab')]
+      tabs.forEach((t) =>
+        t.addEventListener('click', () => {
+          tabs.forEach((x) => x.setAttribute('aria-selected', String(x === t)))
+          document.querySelectorAll('.view').forEach((v) => v.classList.remove('on'))
+          document.getElementById('view-' + t.dataset.view).classList.add('on')
+        })
+      )
+      const tb = document.getElementById('themeBtn')
+      tb.addEventListener('click', () => {
+        const dark = document.documentElement.dataset.theme === 'dark'
+        document.documentElement.dataset.theme = dark ? 'light' : 'dark'
+        tb.textContent = dark ? '切换暗色' : '切换亮色'
+      })
+      document.querySelectorAll('.seg').forEach((seg) => {
+        const bs = [...seg.querySelectorAll('button')]
+        bs.forEach((b) =>
+          b.addEventListener('click', () =>
+            bs.forEach((x) => x.setAttribute('aria-selected', String(x === b)))
+          )
+        )
+      })
+    </script>
+  </body>
+</html>

@@ -186,7 +186,7 @@ def test_annual_dataset_re_fetched_in_incremental_and_idempotent(tmp_path):
                 },
             )
         if "/data/STATSNZ," in url:
-            df = url.split("STATSNZ,")[1].split(",")[0]
+            df = url.split("STATSNZ,")[1].split("/")[0]
             if df == "AGR_AGR_003":
                 return _fake_resp(200, _SDMX_DATA)
             # 非年源不应被拉取；返回空数据以防意外
@@ -208,7 +208,7 @@ def test_annual_dataset_re_fetched_in_incremental_and_idempotent(tmp_path):
         res2 = asyncio.run(fetch_new_zealand(db, full_refresh=False))
 
     # 年源被拉取（数据 URL 命中）
-    assert any("STATSNZ,AGR_AGR_003,1.0" in u for u in data_urls), "AGR_AGR_003 应被增量重拉"
+    assert any("STATSNZ,AGR_AGR_003/" in u for u in data_urls), "AGR_AGR_003 应被增量重拉"
     # 非年源被跳过（数据 URL 未命中）
     assert not any("STATSNZ,AGR_AGR_999" in u for u in data_urls), "AGR_AGR_999 应被跳过"
 

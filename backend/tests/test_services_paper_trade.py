@@ -408,6 +408,8 @@ class TestCreateAccount:
         with patch("backend.src.apps.trading.infrastructure.paper_trade_service.SessionLocal") as mock_session_local:
             mock_session = MagicMock()
             mock_session.__enter__ = MagicMock(return_value=mock_session)
+            # 同名去重查询：无同名账户才走创建分支
+            mock_session.query.return_value.filter.return_value.first.return_value = None
             mock_session.__exit__ = MagicMock(return_value=None)
             mock_session_local.return_value = mock_session
 
@@ -439,6 +441,8 @@ class TestCreateAccount:
         with patch("backend.src.apps.trading.infrastructure.paper_trade_service.SessionLocal") as mock_session_local:
             mock_session = MagicMock()
             mock_session.__enter__ = MagicMock(return_value=mock_session)
+            # 同名去重查询：无同名账户才走创建分支
+            mock_session.query.return_value.filter.return_value.first.return_value = None
             mock_session.__exit__ = MagicMock(return_value=None)
             mock_session_local.return_value = mock_session
 

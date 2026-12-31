@@ -52,7 +52,7 @@ class TestLjungBoxTest:
                 / "src"
                 / "apps"
                 / "market_insight"
-                / "infrastructure"
+                / "domain"
                 / "analysis_engine"
                 / "diagnostics.py"
             )

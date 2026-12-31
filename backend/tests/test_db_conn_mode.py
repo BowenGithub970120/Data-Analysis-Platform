@@ -245,9 +245,8 @@ class TestEngineWiring:
 
     @staticmethod
     def _engine_module():
-        """注意：``from backend.src.db import engine`` 拿到的是 **Engine 对象**
-        （``src/db/__init__.py`` 里 ``engine`` 这个名字被绑定成了实例），不是模块。
-        所以要按模块路径导入。"""
+        """按模块路径导入：``src/db/__init__.py`` 不再用 ``engine`` 名导出 Engine 实例，
+        以免遮蔽同名子模块（会让 patch("backend.src.db.engine.SessionLocal") 解析到实例）。"""
         import importlib
 
         return importlib.import_module("backend.src.db.engine")

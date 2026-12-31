@@ -1,15 +1,29 @@
 <!-- 资金利润率分析 Tab 组件 -->
 <template>
-  <div v-loading="loading" class="tab-content">
-    <div class="chart-info">
-      <div class="info-item">
-        <span class="label">分析周期：</span>
-        <span class="value">{{ costStartDate }} 至 {{ costEndDate }} ({{ costTotalDays }}天)</span>
+  <div v-loading="loading" class="fund-rate">
+    <div class="fund-hero">
+      <div class="fund-hero__main">
+        <span class="fund-hero__label">当前资金利润率（年化）</span>
+        <span class="fund-hero__value" :class="rateTone">{{ currentRate }}<small>%</small></span>
       </div>
-      <div class="info-item">
-        <span class="label">当前资金利润率：</span>
-        <span class="value highlight" :class="currentRateClass">{{ currentRate }}%</span>
+      <div class="fund-hero__side">
+        <div class="fund-hero__stat">
+          <span>持有天数</span>
+          <b>{{ costTotalDays }} 天</b>
+        </div>
+        <div class="fund-hero__stat">
+          <span>分析区间</span>
+          <b>{{ costStartDate }} – {{ costEndDate }}</b>
+        </div>
       </div>
+    </div>
+
+    <div class="analysis-verdict" :class="rateTone === 'is-down' ? 'is-warn' : 'is-ok'">
+      <i :class="rateTone === 'is-down' ? 'ri-error-warning-line' : 'ri-checkbox-circle-line'"></i>
+      <span>
+        资金利润率 <b>{{ currentRate }}%</b>（年化），覆盖 <b>{{ costTotalDays }}</b> 天持有期；区间
+        {{ costStartDate }} – {{ costEndDate }}
+      </span>
     </div>
 
     <div v-if="loading" class="progress-info">
@@ -21,24 +35,19 @@
       <div class="progress-text">正在计算资金利润率演变，请稍候...</div>
     </div>
 
-    <div :ref="bindChartRef" class="chart-container"></div>
-
-    <div class="chart-description">
-      <div class="desc-title">
-        <i class="ri-information-line"></i>
-        图表说明
-      </div>
-      <ul class="desc-list">
-        <li>展示随着时间推移（持有期增加），资金利润率如何变化</li>
-        <li>业务数据固定，只改变计算日期，模拟时间推移</li>
-        <li>随着持有天数增加，资金成本累积，利润率会变化</li>
-        <li>资金利润率采用复利年化收益率计算方式</li>
-      </ul>
-    </div>
+    <AnalysisCard title="资金利润率走势" :sub="rangeLabel">
+      <div :ref="bindChartRef" class="analysis-chart"></div>
+      <p class="analysis-note">
+        按天累计：资金利润率采用复利年化口径，毛利率、净利率与资金收益率为同期对比参考；日期越靠后，持有天数越长。
+      </p>
+    </AnalysisCard>
   </div>
 </template>
 
 <script setup lang="ts">
+  import { computed } from 'vue'
+  import AnalysisCard from '../analysis/AnalysisCard.vue'
+
   const chartRef = defineModel<HTMLElement | undefined>('chartRef')
 
   const _props = defineProps<{
@@ -52,6 +61,19 @@
     currentRateClass: string
   }>()
 
+  /** 正负色：沿用现有 currentRateClass 判定，不新增计算 */
+  const rateTone = computed(() => {
+    if (_props.currentRateClass === 'positive') return 'is-up'
+    if (_props.currentRateClass === 'negative') return 'is-down'
+    return ''
+  })
+
+  const rangeLabel = computed(() => {
+    const start = _props.costStartDate || '-'
+    const end = _props.costEndDate || '-'
+    return `${start} – ${end}`
+  })
+
   /** 将 DOM 元素绑定到 chartRef（通过 defineModel 双向绑定） */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   const bindChartRef = (el: any): void => {
@@ -62,152 +84,109 @@
 </script>
 
 <style scoped lang="scss">
-  .tab-content {
-    min-height: 400px;
-  }
+  @use '../../styles/analysis.scss' as *;
 
-  .chart-info {
+  // 顶部读数：大数字 + 右侧关键值
+  .fund-hero {
     display: flex;
-    flex-wrap: wrap;
-    gap: 40px;
-    padding: 16px;
-    margin-bottom: 20px;
-    background: var(--el-fill-color-light);
+    gap: 20px;
+    align-items: flex-end;
+    padding: 16px 18px;
+    margin-bottom: 14px;
+    background: var(--default-box-color);
+    border: 1px solid var(--default-border);
     border-radius: 8px;
+  }
 
-    .info-item {
-      display: flex;
-      gap: 8px;
-      align-items: center;
+  .fund-hero__main {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
 
-      .label {
-        font-size: 14px;
-        color: var(--el-text-color-secondary);
-      }
+  .fund-hero__label {
+    font-size: 11.5px;
+    color: var(--art-gray-500);
+  }
 
-      .value {
-        font-size: 16px;
-        font-weight: 600;
-        color: var(--el-text-color-primary);
+  .fund-hero__value {
+    font-size: 30px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--art-gray-900);
+    letter-spacing: -0.8px;
 
-        &.highlight {
-          font-size: 20px;
+    small {
+      margin-left: 5px;
+      font-size: 12px;
+      font-weight: 400;
+      color: var(--art-gray-400);
+    }
 
-          &.positive {
-            color: var(--el-color-success);
-          }
+    &.is-up {
+      color: var(--state-success);
+    }
 
-          &.negative {
-            color: var(--el-color-danger);
-          }
-        }
-      }
+    &.is-down {
+      color: var(--state-error);
     }
   }
 
-  .chart-container {
-    width: 100%;
-    height: 400px;
-    margin-bottom: 24px;
+  .fund-hero__side {
+    display: flex;
+    gap: 22px;
+    margin-left: auto;
   }
 
-  .chart-description {
-    padding: 16px;
-    background: var(--el-fill-color-light);
-    border-left: 4px solid var(--el-color-primary);
-    border-radius: 8px;
+  .fund-hero__stat {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 11.5px;
+    color: var(--art-gray-500);
 
-    .desc-title {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-      margin-bottom: 12px;
-      font-size: 15px;
-      font-weight: 600;
-      color: var(--el-text-color-primary);
-
-      i {
-        font-size: 18px;
-        color: var(--el-color-primary);
-      }
-    }
-
-    .desc-list {
-      padding-left: 24px;
-      margin: 0;
+    b {
       font-size: 14px;
-      line-height: 1.8;
-      color: var(--el-text-color-secondary);
-
-      li {
-        margin-bottom: 4px;
-      }
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--art-gray-900);
     }
   }
 
+  // 计算进度：细进度条 + 一行说明
   .progress-info {
-    padding: 16px 20px;
-    margin: 12px 0 20px;
-    background: var(--el-fill-color-light);
-    border: 1px solid var(--el-border-color-light);
-    border-radius: var(--radius-lg);
+    padding: 12px 14px;
+    margin-bottom: 14px;
+    background: var(--default-box-color);
+    border: 1px solid var(--default-border);
+    border-radius: 8px;
 
-    .el-progress {
-      margin-bottom: 10px;
-
-      :deep(.el-progress-bar__outer) {
-        background: var(--el-fill-color);
-        border-radius: 8px;
-      }
-
-      :deep(.el-progress-bar__inner) {
-        background: linear-gradient(
-          90deg,
-          var(--el-color-primary-light-3),
-          var(--el-color-primary)
-        );
-        border-radius: 8px;
-        transition: width 0.3s ease;
-      }
-
-      :deep(.el-progress__text) {
-        min-width: 60px;
-        font-size: 13px !important;
-        font-weight: 600;
-        color: var(--el-color-primary);
-      }
+    :deep(.el-progress__text) {
+      min-width: 56px;
+      font-size: 12px !important;
+      font-variant-numeric: tabular-nums;
+      color: var(--art-gray-600);
     }
 
-    .progress-text {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-      font-size: 13px;
-      color: var(--el-text-color-secondary);
-
-      &::before {
-        display: inline-block;
-        flex-shrink: 0;
-        width: 8px;
-        height: 8px;
-        content: '';
-        background: var(--el-color-primary);
-        border-radius: 50%;
-        animation: pulse 1.2s ease-in-out infinite;
-      }
+    :deep(.el-progress-bar__inner) {
+      background: var(--art-primary);
     }
   }
 
-  @keyframes pulse {
-    0%,
-    100% {
-      opacity: 1;
-      transform: scale(1);
+  .progress-text {
+    margin-top: 8px;
+    font-size: 11.5px;
+    color: var(--art-gray-500);
+  }
+
+  @media (width <= 1080px) {
+    .fund-hero {
+      flex-direction: column;
+      align-items: flex-start;
     }
 
-    50% {
-      opacity: 0.4;
-      transform: scale(0.7);
+    .fund-hero__side {
+      margin-left: 0;
     }
   }
 </style>

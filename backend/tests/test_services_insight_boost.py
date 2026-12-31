@@ -1448,7 +1448,7 @@ class TestGetAvailableTargetColumns:
                 "get_market_insight_config",
                 return_value={"data_source_mode": "preset", "runtime_config": {}},
             ),
-            patch("backend.src.apps.market_insight.domain.constants.MARKET_INSIGHT_DB_FILE", db_path),
+            patch("backend.src.apps.market_insight.domain.constants.get_db_file", return_value=db_path),
         ):
             from backend.src.apps.market_insight.infrastructure.data_sources.available_columns import (
                 get_available_target_columns,

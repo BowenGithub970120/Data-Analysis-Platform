@@ -1,0 +1,199 @@
+// 利润分析「分析」面板公共样式：统一卡片骨架 / 结论条 / 明细行 / 指标行
+// 仅使用设计令牌（--default-* / --art-gray-* / --art-primary / --state-*），不写 hex 与 rgb 裸值
+
+// 卡片：白底 + 单层细边线 + 8px 圆角，无阴影无渐变
+.analysis-card {
+  padding: 14px 16px;
+  background: var(--default-box-color);
+  border: 1px solid var(--default-border);
+  border-radius: 8px;
+}
+
+// 卡片头部：标题（13.5px/600）+ 副标题（11.5px 灰）+ 右侧操作区
+.analysis-card__head {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.analysis-card__title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--art-gray-900);
+}
+
+.analysis-card__sub {
+  font-size: 11.5px;
+  color: var(--art-gray-500);
+}
+
+.analysis-card__actions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-left: auto;
+}
+
+// 两栏骨架：左图表卡 + 右指标/明细栏
+.analysis-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 14px;
+  align-items: start;
+}
+
+// 结论条：一行结论，ok / warn 两态
+.analysis-verdict {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  border: 1px solid transparent;
+  border-radius: 8px;
+
+  i {
+    flex: 0 0 auto;
+    font-size: 14px;
+  }
+
+  b {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &.is-ok {
+    color: var(--state-success);
+    background: color-mix(in oklch, var(--state-success) 8%, transparent);
+    border-color: color-mix(in oklch, var(--state-success) 22%, transparent);
+  }
+
+  &.is-warn {
+    color: var(--state-warning);
+    background: color-mix(in oklch, var(--state-warning) 9%, transparent);
+    border-color: color-mix(in oklch, var(--state-warning) 24%, transparent);
+  }
+}
+
+// 明细行：名称 + 占比条 + 数值三列
+.analysis-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 7px 0;
+  font-size: 12.5px;
+
+  & + & {
+    border-top: 1px solid var(--default-border);
+  }
+}
+
+.analysis-row__name {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  min-width: 104px;
+  color: var(--art-gray-600);
+
+  i {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 2px;
+  }
+}
+
+.analysis-row__bar {
+  flex: 1;
+  height: 4px;
+  overflow: hidden;
+  background: color-mix(in oklch, var(--art-gray-400) 32%, transparent);
+  border-radius: 2px;
+}
+
+.analysis-row__fill {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  transition: width 0.4s ease;
+}
+
+.analysis-row__value {
+  width: 96px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--art-gray-900);
+  text-align: right;
+}
+
+// 合计行：无占比条的收口行
+.analysis-row--total {
+  padding-top: 10px;
+
+  .analysis-row__name {
+    font-weight: 500;
+    color: var(--art-gray-900);
+  }
+
+  .analysis-row__value {
+    font-weight: 600;
+  }
+}
+
+// 指标行：左右两端对齐，数字等宽
+.analysis-metric {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 8px 0;
+  font-size: 12.5px;
+
+  & + & {
+    border-top: 1px solid var(--default-border);
+  }
+}
+
+.analysis-metric__label {
+  flex: 0 0 auto;
+  color: var(--art-gray-500);
+}
+
+.analysis-metric__value {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--art-gray-900);
+  text-align: right;
+  overflow-wrap: anywhere;
+
+  &.is-up {
+    color: var(--state-success);
+  }
+
+  &.is-down {
+    color: var(--state-error);
+  }
+}
+
+// 图表容器：统一 220px 高，交由 echarts 自适应
+.analysis-chart {
+  width: 100%;
+  height: 220px;
+}
+
+// 脚注：一句低对比说明
+.analysis-note {
+  margin: 10px 0 0;
+  font-size: 11.5px;
+  line-height: 1.7;
+  color: var(--art-gray-500);
+}
+
+@media (width <= 1080px) {
+  .analysis-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
