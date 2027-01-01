@@ -128,6 +128,7 @@
 
         <!-- 双标图 -->
         <div
+          v-if="resultsExpanded"
           class="factor-chart-cell"
           :class="factorResult.method !== 'pca' ? 'factor-chart-cell--wide' : ''"
         >
@@ -136,14 +137,14 @@
         </div>
 
         <!-- 因子得分时间序列 -->
-        <div class="factor-chart-cell factor-chart-cell--wide">
+        <div v-if="resultsExpanded" class="factor-chart-cell factor-chart-cell--wide">
           <h4 class="chart-title">因子得分时间序列</h4>
           <div ref="factorScoreRef" class="chart-shell" />
         </div>
 
         <!-- 因子命名建议 -->
         <div
-          v-if="factorResult.namingSuggestions?.length"
+          v-if="resultsExpanded && factorResult.namingSuggestions?.length"
           class="factor-chart-cell factor-chart-cell--full"
         >
           <h4 class="chart-title">因子解读</h4>
@@ -156,10 +157,18 @@
         </div>
       </div>
 
-      <ElEmpty
-        v-else-if="!analyzing && !errorMsg"
-        description="选择至少2个指标并点击「运行分析」"
-      />
+      <div v-if="factorResult" class="factor-toggle">
+        <ElButton size="small" text @click="resultsExpanded = !resultsExpanded">{{
+          resultsExpanded ? '收起扩展图表' : '展开扩展图表（双标图 / 因子得分 / 因子解读）'
+        }}</ElButton>
+      </div>
+
+      <div v-else-if="!analyzing && !errorMsg" class="factor-hint">
+        <span
+          >选择至少 2 个指标并点击「运行分析」，默认展示方差解释率与载荷矩阵，双标图 /
+          因子得分可展开查看。</span
+        >
+      </div>
     </div>
   </section>
 </template>
@@ -188,6 +197,8 @@
   const nComponents = ref<number | undefined>(undefined)
   const analyzing = ref(false)
   const factorResult = ref<FactorAnalysisResult | null>(null)
+  /** 扩展结果图表（双标图 / 因子得分 / 因子解读）是否展开 */
+  const resultsExpanded = ref(false)
   const errorMsg = ref('')
 
   const dataQuality = ref<FactorDataQuality[]>([])
@@ -304,6 +315,12 @@
     renderBiplot(data)
     renderFactorScore(data)
   }
+
+  // 展开扩展图表后容器才存在，需要重新渲染一次
+  watch(resultsExpanded, async () => {
+    await nextTick()
+    renderCharts()
+  })
 
   function renderScreePlot(data: FactorAnalysisResult) {
     if (!screePlotRef.value) return
@@ -598,15 +615,34 @@
     color: var(--el-color-danger);
   }
 
+  /* 未运行时的紧凑提示（替代大块空状态，避免面板底部被撑高） */
+  .factor-hint {
+    padding: 10px 12px;
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--text-muted);
+    background: var(--el-fill-color-lighter);
+    border: 1px dashed var(--el-border-color-light);
+    border-radius: 8px;
+  }
+
+  .factor-toggle {
+    display: flex;
+    justify-content: center;
+    margin-top: 10px;
+  }
+
   /* 结果区 */
   .factor-result-grid {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 16px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
   }
 
   .factor-chart-cell {
-    min-height: 280px;
+    display: flex;
+    flex-direction: column;
+    min-height: 260px;
     padding: 12px;
     background: var(--el-fill-color-lighter);
     border-radius: 8px;
@@ -628,8 +664,9 @@
   }
 
   .chart-shell {
+    flex: 1 1 auto;
     width: 100%;
-    height: 240px;
+    min-height: 200px;
   }
 
   /* 因子命名 */

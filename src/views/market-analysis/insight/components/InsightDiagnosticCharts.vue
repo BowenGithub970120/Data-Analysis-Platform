@@ -1,184 +1,169 @@
 <template>
-  <!-- 时间序列族诊断图表网格 -->
+  <!-- 时间序列族诊断图表 -->
   <div v-if="hasAnyTimeSeriesDiagnostics" class="diagnostic-chart-section">
-    <div v-if="compact" class="diagnostic-compact-bar">
-      <span class="diagnostic-compact-bar__hint"
-        >默认只展示残差时序与 ACF 两张核心诊断图，其余图表按需展开</span
+    <!-- 默认视图：残差时序 + 残差自相关并排（对齐设计稿，不加章节编号头） -->
+    <div class="diagnostic-chart-grid">
+      <DiagnosticChartCard
+        title="残差时序对比"
+        subtitle="各模型逐期残差叠加，零线为参考；残差围绕零波动即合格"
+        badge="Residual Timeline"
+        empty-description="所选模型暂无可用的残差时序数据"
+        :is-empty="!hasMultiResidualDates"
       >
+        <div ref="residualTimelineChartRef" class="echarts-container"></div>
+      </DiagnosticChartCard>
+      <DiagnosticChartCard
+        title="残差自相关对比 (ACF)"
+        subtitle="各模型残差 ACF 柱状图分组，柱条超出 95% 置信带即为显著"
+        badge="ACF"
+        empty-description="所选模型暂无可用的残差 ACF 数据"
+        :is-empty="!hasMultiResidualAcf"
+      >
+        <div ref="residualAcfChartRef" class="echarts-container"></div>
+      </DiagnosticChartCard>
+    </div>
+
+    <!-- 扩展诊断：默认折叠，避免 8 图整页堆叠 -->
+    <div v-if="compact" class="diagnostic-expand-bar">
       <ElButton size="small" text @click="expanded = !expanded">{{
-        expanded ? '收起扩展诊断' : '展开全部诊断图表'
+        expanded ? '收起扩展诊断图表' : '展开扩展诊断图表'
       }}</ElButton>
     </div>
 
-    <!-- §1 残差基础分析 -->
-    <section v-if="hasResidualSection" class="diagnostic-section">
-      <header class="diagnostic-section__header">
-        <span class="diagnostic-section__index">01</span>
-        <div class="diagnostic-section__title-group">
-          <h3 class="diagnostic-section__title">残差基础分析</h3>
-          <p class="diagnostic-section__desc"
-            >观察残差的分布形态与时序结构，理想情况下残差应近似白噪声</p
+    <template v-if="showExtended">
+      <!-- §1 扩展残差分析 -->
+      <section v-if="hasResidualSection || hasAutocorrSection" class="diagnostic-section">
+        <header class="diagnostic-section__header">
+          <span class="diagnostic-section__index">01</span>
+          <div class="diagnostic-section__title-group">
+            <h3 class="diagnostic-section__title">扩展残差分析</h3>
+            <p class="diagnostic-section__desc">残差分布看偏态与厚尾，滚动绝对误差看预测稳定性</p>
+          </div>
+        </header>
+        <div class="diagnostic-chart-grid">
+          <DiagnosticChartCard
+            title="残差分布对比"
+            subtitle="各模型残差 KDE 密度曲线叠加，越接近正态分布越好"
+            badge="KDE"
+            empty-description="所选模型暂无可用的残差 KDE 数据"
+            :is-empty="!hasMultiResiduals"
           >
+            <div ref="histogramChartRef" class="echarts-container"></div>
+          </DiagnosticChartCard>
+          <DiagnosticChartCard
+            title="滚动预测绝对误差对比"
+            subtitle="各模型逐期 |预测−实际| 折线叠加，水平线为该模型 MAE"
+            badge="MAE Compare"
+            empty-description="所选模型暂无可用的滚动误差数据"
+            :is-empty="!hasMultiRollingAe"
+          >
+            <div ref="rollingAeChartRef" class="echarts-container"></div>
+          </DiagnosticChartCard>
         </div>
-      </header>
-      <div class="diagnostic-chart-grid">
-        <DiagnosticChartCard
-          v-if="showExtended"
-          title="残差分布对比"
-          subtitle="各模型残差 KDE 密度曲线叠加，越接近正态分布越好"
-          badge="KDE"
-          empty-description="所选模型暂无可用的残差 KDE 数据"
-          :is-empty="!hasMultiResiduals"
-        >
-          <div ref="histogramChartRef" class="echarts-container"></div>
-        </DiagnosticChartCard>
-        <DiagnosticChartCard
-          title="残差时序对比"
-          subtitle="各模型逐期残差叠加，零线为参考；残差围绕零波动即合格"
-          badge="Residual Timeline"
-          empty-description="所选模型暂无可用的残差时序数据"
-          :is-empty="!hasMultiResidualDates"
-        >
-          <div ref="residualTimelineChartRef" class="echarts-container"></div>
-        </DiagnosticChartCard>
-      </div>
-    </section>
+      </section>
 
-    <!-- §2 自相关与误差演化 -->
-    <section v-if="hasAutocorrSection" class="diagnostic-section">
-      <header class="diagnostic-section__header">
-        <span class="diagnostic-section__index">02</span>
-        <div class="diagnostic-section__title-group">
-          <h3 class="diagnostic-section__title">自相关与误差演化</h3>
-          <p class="diagnostic-section__desc"
-            >ACF 判断残差是否仍含未解释结构；滚动绝对误差反映稳定性</p
+      <!-- §2 序列结构与正态性 -->
+      <section v-if="hasNormalitySection" class="diagnostic-section">
+        <header class="diagnostic-section__header">
+          <span class="diagnostic-section__index">02</span>
+          <div class="diagnostic-section__title-group">
+            <h3 class="diagnostic-section__title">序列结构与正态性</h3>
+            <p class="diagnostic-section__desc"
+              >ACF/PACF 看序列相关结构；相空间看动力系统；Q-Q 图判断残差正态性</p
+            >
+          </div>
+        </header>
+        <div class="diagnostic-chart-grid">
+          <DiagnosticChartCard
+            title="原始序列 ACF & PACF 对比"
+            subtitle="各模型序列自相关与偏自相关分组，2N 条柱并列"
+            badge="ACF/PACF"
+            empty-description="所选模型暂无可用的序列 ACF/PACF 数据"
+            :is-empty="!hasMultiSeriesAcf"
           >
-        </div>
-      </header>
-      <div class="diagnostic-chart-grid">
-        <DiagnosticChartCard
-          title="残差自相关对比 (ACF)"
-          subtitle="各模型残差 ACF 柱状图分组，柱条超出 95% 置信带即为显著"
-          badge="ACF"
-          empty-description="所选模型暂无可用的残差 ACF 数据"
-          :is-empty="!hasMultiResidualAcf"
-        >
-          <div ref="residualAcfChartRef" class="echarts-container"></div>
-        </DiagnosticChartCard>
-        <DiagnosticChartCard
-          v-if="showExtended"
-          title="滚动预测绝对误差对比"
-          subtitle="各模型逐期 |预测−实际| 折线叠加，水平线为该模型 MAE"
-          badge="MAE Compare"
-          empty-description="所选模型暂无可用的滚动误差数据"
-          :is-empty="!hasMultiRollingAe"
-        >
-          <div ref="rollingAeChartRef" class="echarts-container"></div>
-        </DiagnosticChartCard>
-      </div>
-    </section>
-
-    <!-- §3 序列结构与正态性 -->
-    <section v-if="hasNormalitySection && showExtended" class="diagnostic-section">
-      <header class="diagnostic-section__header">
-        <span class="diagnostic-section__index">03</span>
-        <div class="diagnostic-section__title-group">
-          <h3 class="diagnostic-section__title">序列结构与正态性</h3>
-          <p class="diagnostic-section__desc"
-            >ACF/PACF 看序列相关结构；相空间看动力系统；Q-Q 图判断残差正态性</p
+            <div ref="acfpacfChartRef" class="echarts-container"></div>
+          </DiagnosticChartCard>
+          <DiagnosticChartCard
+            title="相空间对比"
+            subtitle="各模型 y_t vs y_{t-1} 散点叠加，反映序列动力学结构"
+            badge="Phase Space"
+            empty-description="所选模型暂无可用的相空间数据"
+            :is-empty="!hasMultiPhaseSpace"
           >
+            <div ref="phaseSpaceChartRef" class="echarts-container"></div>
+          </DiagnosticChartCard>
         </div>
-      </header>
-      <div class="diagnostic-chart-grid">
-        <DiagnosticChartCard
-          title="原始序列 ACF & PACF 对比"
-          subtitle="各模型序列自相关与偏自相关分组，2N 条柱并列"
-          badge="ACF/PACF"
-          empty-description="所选模型暂无可用的序列 ACF/PACF 数据"
-          :is-empty="!hasMultiSeriesAcf"
-        >
-          <div ref="acfpacfChartRef" class="echarts-container"></div>
-        </DiagnosticChartCard>
-        <DiagnosticChartCard
-          title="相空间对比"
-          subtitle="各模型 y_t vs y_{t-1} 散点叠加，反映序列动力学结构"
-          badge="Phase Space"
-          empty-description="所选模型暂无可用的相空间数据"
-          :is-empty="!hasMultiPhaseSpace"
-        >
-          <div ref="phaseSpaceChartRef" class="echarts-container"></div>
-        </DiagnosticChartCard>
-      </div>
-      <div v-if="hasMultiSeriesAcf || hasMultiPhaseSpace" class="diagnostic-chart-grid">
-        <DiagnosticChartCard
-          title="Q-Q 正态检验对比"
-          subtitle="各模型样本分位数 vs 理论正态分位数；点越靠近 45° 参考线越接近正态"
-          badge="Q-Q Plot"
-          empty-description="所选模型样本量不足（需≥3），无法生成 Q-Q 图"
-          :is-empty="!hasMultiQQ"
-        >
-          <div ref="qqChartRef" class="echarts-container"></div>
-        </DiagnosticChartCard>
-        <DiagnosticChartCard
-          v-if="hasMultiLagCoefficients"
-          title="滞后项系数对比"
-          subtitle="各模型滞后项系数分组柱状图，仅 AR 族 / SARIMA 族有结果"
-          badge="Lag Coeff"
-          empty-description="当前所选模型均无滞后项系数"
-          :is-empty="false"
-        >
-          <div ref="lagCoefChartRef" class="echarts-container"></div>
-        </DiagnosticChartCard>
-        <div v-else class="diagnostic-section__info-card">
-          <div class="info-card">
-            <div class="info-card__icon">i</div>
-            <div class="info-card__body">
-              <strong>滞后项系数说明</strong>
-              <p
-                >滞后项系数仅 ARIMA / SARIMA / 自回归
-                等含自回归结构的模型会输出。若当前所选模型均不包含该结构，此图不展示。</p
-              >
+        <div v-if="hasMultiSeriesAcf || hasMultiPhaseSpace" class="diagnostic-chart-grid">
+          <DiagnosticChartCard
+            title="Q-Q 正态检验对比"
+            subtitle="各模型样本分位数 vs 理论正态分位数；点越靠近 45° 参考线越接近正态"
+            badge="Q-Q Plot"
+            empty-description="所选模型样本量不足（需≥3），无法生成 Q-Q 图"
+            :is-empty="!hasMultiQQ"
+          >
+            <div ref="qqChartRef" class="echarts-container"></div>
+          </DiagnosticChartCard>
+          <DiagnosticChartCard
+            v-if="hasMultiLagCoefficients"
+            title="滞后项系数对比"
+            subtitle="各模型滞后项系数分组柱状图，仅 AR 族 / SARIMA 族有结果"
+            badge="Lag Coeff"
+            empty-description="当前所选模型均无滞后项系数"
+            :is-empty="false"
+          >
+            <div ref="lagCoefChartRef" class="echarts-container"></div>
+          </DiagnosticChartCard>
+          <div v-else class="diagnostic-section__info-card">
+            <div class="info-card">
+              <div class="info-card__icon">i</div>
+              <div class="info-card__body">
+                <strong>滞后项系数说明</strong>
+                <p
+                  >滞后项系数仅 ARIMA / SARIMA / 自回归
+                  等含自回归结构的模型会输出。若当前所选模型均不包含该结构，此图不展示。</p
+                >
+              </div>
             </div>
           </div>
         </div>
-      </div>
-    </section>
+      </section>
 
-    <!-- §4 预测置信区间（Bootstrap 重采样 → 全部 15 模型同图对比） -->
-    <section v-if="hasBootstrapSection && showExtended" class="diagnostic-section">
-      <header class="diagnostic-section__header">
-        <span class="diagnostic-section__index">04</span>
-        <div class="diagnostic-section__title-group">
-          <h3 class="diagnostic-section__title">预测置信区间</h3>
-          <p class="diagnostic-section__desc"
-            >基于残差 Bootstrap 重采样（100 轮）得到 95% 置信区间，颜色对应模型主色</p
+      <!-- §3 预测置信区间（Bootstrap 重采样 → 全部 15 模型同图对比） -->
+      <section v-if="hasBootstrapSection" class="diagnostic-section">
+        <header class="diagnostic-section__header">
+          <span class="diagnostic-section__index">03</span>
+          <div class="diagnostic-section__title-group">
+            <h3 class="diagnostic-section__title">预测置信区间</h3>
+            <p class="diagnostic-section__desc"
+              >基于残差 Bootstrap 重采样（100 轮）得到 95% 置信区间，颜色对应模型主色</p
+            >
+          </div>
+        </header>
+        <div class="diagnostic-chart-grid">
+          <DiagnosticChartCard
+            title="Bootstrap 预测置信区间"
+            subtitle="各模型未来若干期点预测 + 95% 置信带叠加；同色域不同模型用透明度区分"
+            badge="Bootstrap"
+            empty-description="所选模型预测值数据不足（需≥2 期），无法生成 Bootstrap 置信区间"
+            :is-empty="!hasMultiBootstrap"
           >
-        </div>
-      </header>
-      <div class="diagnostic-chart-grid">
-        <DiagnosticChartCard
-          title="Bootstrap 预测置信区间"
-          subtitle="各模型未来若干期点预测 + 95% 置信带叠加；同色域不同模型用透明度区分"
-          badge="Bootstrap"
-          empty-description="所选模型预测值数据不足（需≥2 期），无法生成 Bootstrap 置信区间"
-          :is-empty="!hasMultiBootstrap"
-        >
-          <div ref="bootstrapChartRef" class="echarts-container"></div>
-        </DiagnosticChartCard>
-        <div class="diagnostic-section__info-card">
-          <div class="info-card">
-            <div class="info-card__icon">i</div>
-            <div class="info-card__body">
-              <strong>Bootstrap 说明</strong>
-              <p
-                >对每个模型的残差做有放回抽样，加到点预测上模拟若干次未来路径，取 2.5% / 97.5%
-                分位数作为 95% 置信区间。区间越窄代表模型越稳定。</p
-              >
+            <div ref="bootstrapChartRef" class="echarts-container"></div>
+          </DiagnosticChartCard>
+          <div class="diagnostic-section__info-card">
+            <div class="info-card">
+              <div class="info-card__icon">i</div>
+              <div class="info-card__body">
+                <strong>Bootstrap 说明</strong>
+                <p
+                  >对每个模型的残差做有放回抽样，加到点预测上模拟若干次未来路径，取 2.5% / 97.5%
+                  分位数作为 95% 置信区间。区间越窄代表模型越稳定。</p
+                >
+              </div>
             </div>
           </div>
         </div>
-      </div>
-    </section>
+      </section>
+    </template>
   </div>
 
   <!-- 至少有一个时间序列族模型无诊断数据 -->
@@ -197,7 +182,7 @@
 </template>
 
 <script setup lang="ts">
-  import { computed, ref } from 'vue'
+  import { computed, nextTick, ref, watch } from 'vue'
   import { ElButton, ElCard, ElEmpty } from 'element-plus'
   import type { ModelDiagnosticsMap } from '@/api/market/market-insight'
   import { useMarketInsightStore } from '@/store/modules/market-insight'
@@ -259,7 +244,9 @@
     candidateHasLagCoefficients,
     candidateHasBootstrap,
 
-    hasAnyTimeSeriesDiagnostics
+    hasAnyTimeSeriesDiagnostics,
+
+    renderAllCharts
   } = useMultiModelChartRenderer(
     _map,
     {
@@ -285,22 +272,21 @@
       candidateHasQQ.value ||
       candidateHasLagCoefficients.value
   )
-  /** §4 预测置信区间：是否显示 */
+  /** §3 预测置信区间：是否显示 */
   const hasBootstrapSection = computed(() => candidateHasBootstrap.value)
+
+  // 展开扩展诊断时，图表容器是重新挂载的 DOM，需要重渲染一次
+  watch(expanded, async () => {
+    await nextTick()
+    renderAllCharts()
+  })
 </script>
 
 <style lang="scss" scoped>
-  .diagnostic-compact-bar {
+  .diagnostic-expand-bar {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0 2px;
+    justify-content: center;
     margin-bottom: 12px;
-
-    &__hint {
-      font-size: 12px;
-      color: var(--text-muted);
-    }
   }
 
   .diagnostic-chart-section {
