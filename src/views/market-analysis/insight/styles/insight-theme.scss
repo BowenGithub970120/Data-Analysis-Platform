@@ -1,10 +1,5 @@
-// Insight 主题入口 — 聚合所有模块
+// Insight 主题入口 — 仅聚合当前页面实际使用的模块
 /* stylelint-disable at-rule-no-unknown */
 @forward 'variables';
-@forward 'hero';
 @forward 'tabs';
-@forward 'charts';
-@forward 'diagnostic';
-@forward 'diagnostic-charts';
-@forward 'panels';
-@forward 'insight-responsive';
+@forward 'redesign';

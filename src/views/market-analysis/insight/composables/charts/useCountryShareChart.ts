@@ -264,7 +264,7 @@ export function buildCountryShareChartOption(
             label: {
               show: true,
               formatter: '分界线',
-              color: getCssVar('--default-box-color') || '#ffffff',
+              color: getCssVar('--default-box-color'),
               backgroundColor: withAlpha(primaryColor(), 0.85),
               borderColor: withAlpha(primaryColor(), 1),
               borderWidth: 1,

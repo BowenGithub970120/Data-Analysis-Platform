@@ -15,11 +15,7 @@
 export {
   SHARED_GRID,
   sharedTooltip,
-  ACCENT,
-  ACCENT_WARM,
-  NEUTRAL,
-  DANGER,
-  CATEGORY_COLORS,
+  chartColors,
   normalQuantile,
   computeQQData,
   buildLegend,

@@ -1,9 +1,8 @@
 /**
  * chartUtils.ts
  * 图表共享工具函数 + 类型定义
- * 被 useInsightCharts.ts 和 3 个图表模块共用
+ * 被 3 个图表模块与诊断图表构建器共用
  */
-import { getCssVar } from '@/utils/ui/colors'
 import type { EChartsCoreOption } from '@/plugins/echarts'
 import type {
   MarketInsightChartRow,
@@ -19,6 +18,7 @@ import {
   RECONCILIATION_ALGORITHMS,
   type ReconciliationAlgorithm
 } from '../useInsightState'
+import { chartToken } from '../chartTokens'
 
 // ── ECharts 通用类型 ─────────────────────────────────────────
 export interface TooltipParam {
@@ -107,12 +107,14 @@ export function buildLineTriplet(
   timeline: { month: string; actual: number | null; forecast: number | null }[],
   opts: { lineWidth?: number; showFitted?: boolean } = {}
 ): SeriesItem[] {
-  const color = SERIES_COLORS[seriesKey] || '#999'
+  const color = SERIES_COLORS[seriesKey] || chartToken('--art-gray-500')
   const label = SERIES_LABELS[seriesKey] || seriesKey
   const { lineWidth = 2.5, showFitted = true } = opts
 
   const fittedColor =
-    seriesKey === 'total_import' ? '#52c41a' : `color-mix(in srgb, ${color} 60%, transparent)`
+    seriesKey === 'total_import'
+      ? chartToken('--art-success')
+      : `color-mix(in srgb, ${color} 60%, transparent)`
 
   const pointMap = new Map(timeline.map((p) => [p.month, p]))
 
@@ -374,8 +376,8 @@ export function buildReconciliationLines(
       name: `调和拟合值 (${algoLabel})`,
       type: 'line',
       data: fittedData,
-      lineStyle: { color: getCssVar('--chart-2') || '#10b981', width: 2, type: 'dashed' },
-      itemStyle: { color: getCssVar('--chart-2') || '#10b981' },
+      lineStyle: { color: chartToken('--chart-2'), width: 2, type: 'dashed' },
+      itemStyle: { color: chartToken('--chart-2') },
       symbol: 'none',
       smooth: false,
       showInLegend: true,
@@ -391,8 +393,8 @@ export function buildReconciliationLines(
       name: `调和预测值 (${algoLabel})`,
       type: 'line',
       data: forecastData,
-      lineStyle: { color: '#059669', width: 3, type: 'dashed' },
-      itemStyle: { color: '#059669' },
+      lineStyle: { color: chartToken('--art-success'), width: 3, type: 'dashed' },
+      itemStyle: { color: chartToken('--art-success') },
       symbol: 'diamond',
       symbolSize: 10,
       smooth: false,

@@ -3,6 +3,7 @@
  * diagnosticUtils.ts
  * 诊断图表共享常量、类型、工具函数
  */
+import { tokenMap } from '../chartTokens'
 
 // ── 共享 grid / tooltip ──────────────────────────────────────────────
 export const SHARED_GRID = {
@@ -17,26 +18,26 @@ export function sharedTooltip(trigger: 'axis' | 'item' = 'axis') {
   return { trigger, confine: true }
 }
 
-// ── 颜色令牌 ────────────────────────────────────────────────────────
-export const ACCENT = '#4f8ef7'
-export const ACCENT_WARM = '#f2994a'
-export const NEUTRAL = '#93a3b8'
-export const DANGER = '#ef4444'
-
-// ── 系数 category → 配色 ────────────────────────────────────────────
-export const CATEGORY_COLORS: Record<string, string> = {
-  ar: '#5470c6',
-  ma: '#ee6666',
-  sar: '#91cc75',
-  sma: '#fac858',
-  feature: '#73c0de',
-  intercept: '#999999',
-  weight: '#9a60b4',
-  importance: '#3ba272',
-  residual: '#c23531',
-  exog: '#d48265',
-  info: '#cccccc'
-}
+// ── 颜色令牌（全部来自设计令牌，禁止硬编码）────────────────────────
+// ACCENT / ACCENT_WARM / NEUTRAL / DANGER 为语义名，
+// ar…info 为滞后项系数分类色，两者共存于同一张色表。
+export const chartColors: Record<string, string> = tokenMap({
+  ACCENT: '--chart-1',
+  ACCENT_WARM: '--chart-3',
+  NEUTRAL: '--art-gray-400',
+  DANGER: '--art-danger',
+  ar: '--chart-1',
+  ma: '--chart-5',
+  sar: '--chart-2',
+  sma: '--chart-3',
+  feature: '--chart-6',
+  intercept: '--art-gray-500',
+  weight: '--chart-4',
+  importance: '--chart-2',
+  residual: '--art-danger',
+  exog: '--chart-3',
+  info: '--art-gray-400'
+})
 
 // ── Abramowitz-Stegun 正态分位数近似 ─────────────────────────────────
 export function normalQuantile(p: number): number {

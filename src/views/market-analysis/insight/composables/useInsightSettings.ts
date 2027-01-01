@@ -74,6 +74,43 @@ export function deleteForecastVersionFn(): (
   }
 }
 
+/** 回滚：把历史版本重新标记为当前采用版本 */
+export function restoreForecastVersionFn(): (versionId: string) => Promise<void> {
+  const store = useMarketInsightStore()
+  return async (versionId: string): Promise<void> => {
+    const target = store.forecastVersionList.find((item) => item.version_id === versionId)
+    if (!target) return
+    try {
+      await ElMessageBox.confirm(
+        `回滚到「${target.version_label}」后，该版本会被标记为当前采用版本。预测数值仍以最新一次训练结果为准，是否继续？`,
+        '确认回滚',
+        { confirmButtonText: '回滚', cancelButtonText: '取消', type: 'warning' }
+      )
+    } catch {
+      return
+    }
+    store.savingVersion = true
+    try {
+      const payload = { ...target, adopted: true }
+      const result = await saveMarketInsightForecastVersion(payload)
+      if (result.error) throw new Error(result.error)
+      const saved = result.data?.saved_version
+      store.forecastVersion = saved ?? payload
+      store.forecastVersionList = result.data?.versions || store.forecastVersionList
+      // 后端若不支持按 version_id 覆盖，会新建一条版本，这里显式提示避免误判
+      if (saved && saved.version_id && saved.version_id !== target.version_id) {
+        ElMessage.warning('当前后端不支持覆盖同版本，已生成一条新版本记录，请在列表中确认')
+        return
+      }
+      ElMessage.success('已回滚并设为当前采用版本')
+    } catch (error) {
+      ElMessage.error(error instanceof Error ? error.message : '回滚预测版本失败')
+    } finally {
+      store.savingVersion = false
+    }
+  }
+}
+
 /** 保存运行参数并重载缓存 */
 export function saveRuntimeConfigAndReload(
   loadCache: (opts?: { force?: boolean }) => Promise<boolean>

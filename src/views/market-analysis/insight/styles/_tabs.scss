@@ -1,41 +1,57 @@
-// Insight 主题 — 标签切换（简约风格，对齐 macro-analysis）
+// Insight 主题 — Tab 栏（分段式，四栏等分）
 @mixin insight-tabs {
   .insight-tabs {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
+    display: flex;
+    gap: 2px;
+    padding: 4px;
+    background: var(--default-box-color);
+    border: 1px solid var(--art-card-border);
+    border-radius: 9px;
   }
 
   .insight-tab {
-    padding: 14px 16px;
-    color: var(--el-text-color-primary, #303133);
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 1px;
+    padding: 8px 14px;
     text-align: left;
     cursor: pointer;
-    background: var(--el-bg-color, #fff);
-    border: 1px solid var(--el-border-color-lighter, #ebeef5);
-    border-radius: 8px;
-    transition: border-color 0.2s ease;
+    background: transparent;
+    border: 0;
+    border-radius: 6px;
+    transition: background 0.15s ease;
 
     &:hover:not(.is-active) {
-      border-color: var(--el-color-primary-light-7, #b3d8ff);
+      background: var(--art-gray-200);
+    }
+
+    span {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-sub);
+    }
+
+    small {
+      overflow: hidden;
+      font-size: 11px;
+      color: var(--text-muted);
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
   }
 
-  .insight-tab span {
-    display: block;
-    margin-bottom: 4px;
-    font-weight: 600;
-  }
-
-  .insight-tab small {
-    display: block;
-    line-height: 1.6;
-    color: var(--el-text-color-secondary, #909399);
-  }
-
   .insight-tab.is-active {
-    background: var(--el-color-primary-light-9, #ecf5ff);
-    border-color: var(--el-color-primary-light-5, #66b1ff);
-    box-shadow: none;
+    background: var(--el-color-primary-light-9);
+
+    span {
+      font-weight: 600;
+      color: var(--el-color-primary-text);
+    }
+
+    small {
+      color: var(--el-color-primary-text);
+      opacity: 0.72;
+    }
   }
 }

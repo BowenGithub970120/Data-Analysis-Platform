@@ -4,6 +4,7 @@
  */
 import { getCssVar } from '@/utils/ui/colors'
 import type { EChartsCoreOption } from '@/plugins/echarts'
+import { chartToken } from '../chartTokens'
 import { primaryColor, withAlpha } from '@/utils/ui/runtime-theme'
 import {
   SERIES_LABELS,
@@ -99,6 +100,53 @@ export function buildCombinedChartOption(
     })
   })
 
+  // 80% 置信带：从预测明细中取 total_import 的上下界，叠加为堆叠面积
+  const forecastBandSeries = (() => {
+    const rows = (store.forecastTimelineRows || []) as Array<{
+      month?: string | null
+      country?: string | null
+      lower_bound?: number | null
+      upper_bound?: number | null
+    }>
+    const bands = new Map<string, { lower: number; upper: number }>()
+    for (const row of rows) {
+      if (row.country !== 'total_import') continue
+      const month = normalizeMonthText(row.month ?? '') ?? ''
+      const lower = Number(row.lower_bound)
+      const upper = Number(row.upper_bound)
+      if (!month || !Number.isFinite(lower) || !Number.isFinite(upper)) continue
+      bands.set(month, { lower, upper })
+    }
+    if (!bands.size) return []
+    const lowerData: (number | null)[] = months.map(
+      (m: string): number | null => bands.get(m)?.lower ?? null
+    )
+    const deltaData: (number | null)[] = months.map((m: string): number | null => {
+      const band = bands.get(m)
+      return band ? Math.max(band.upper - band.lower, 0) : null
+    })
+    if (lowerData.every((value) => value === null)) return []
+    const baseSeries = {
+      type: 'line' as const,
+      stack: 'forecast_band',
+      symbol: 'none' as const,
+      silent: true,
+      legendHoverLink: false,
+      tooltip: { show: false },
+      lineStyle: { opacity: 0 },
+      z: 1
+    }
+    return [
+      { ...baseSeries, name: '__band_lower__', data: lowerData },
+      {
+        ...baseSeries,
+        name: '__band_span__',
+        data: deltaData,
+        areaStyle: { color: withAlpha(primaryColor(), 0.12), opacity: 1 }
+      }
+    ]
+  })()
+
   // Top-Down 基准虚线：仅当 store.topDownTotalTimeline 有数据时叠加
   const topDownBenchmarkLine = (() => {
     const tdTimeline = store.topDownTotalTimeline as number[] | undefined
@@ -124,8 +172,13 @@ export function buildCombinedChartOption(
         name: '总量独立预测（基准）',
         type: 'line' as const,
         data: tdData,
-        lineStyle: { type: 'dashed' as const, width: 2, color: '#9ca3af', opacity: 0.7 },
-        itemStyle: { color: '#9ca3af' },
+        lineStyle: {
+          type: 'dashed' as const,
+          width: 2,
+          color: chartToken('--art-gray-500'),
+          opacity: 0.7
+        },
+        itemStyle: { color: chartToken('--art-gray-500') },
         symbol: 'diamond',
         symbolSize: 6,
         showInLegend: true,
@@ -238,6 +291,7 @@ export function buildCombinedChartOption(
       splitLine: getSplitLineStyle()
     },
     series: [
+      ...forecastBandSeries,
       ...totalTriplet,
       ...topDownBenchmarkLine,
       ...countryTriplets,
@@ -256,7 +310,7 @@ export function buildCombinedChartOption(
                 label: {
                   show: true,
                   formatter: '分界线',
-                  color: getCssVar('--default-box-color') || '#ffffff',
+                  color: getCssVar('--default-box-color'),
                   backgroundColor: withAlpha(primaryColor(), 0.85),
                   borderColor: withAlpha(primaryColor(), 1),
                   borderWidth: 1,

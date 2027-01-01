@@ -10,7 +10,7 @@ import type { ModelDiagnosticsMap } from '@/api/market/market-insight'
 import {
   SHARED_GRID,
   sharedTooltip,
-  NEUTRAL,
+  chartColors,
   computeQQData,
   buildLegend,
   buildMultiLagBar
@@ -327,7 +327,7 @@ export function buildMultiQQOption(
             data: [
               [
                 { coord: [xMin, xMin] },
-                { coord: [xMax, xMax], lineStyle: { type: 'dashed', color: NEUTRAL } }
+                { coord: [xMax, xMax], lineStyle: { type: 'dashed', color: chartColors.NEUTRAL } }
               ]
             ]
           }
@@ -446,7 +446,7 @@ export function buildMultiBootstrapBandOption(
         data: months.map((m, i) => [idxMap.get(m) ?? 0, lower[i]]),
         showSymbol: false,
         lineStyle: { opacity: 0 },
-        areaStyle: { color: getCssVar('--art-gray-900') || '#fff', opacity: 1 },
+        areaStyle: { color: getCssVar('--art-gray-900'), opacity: 1 },
         stack: `band-${key}`,
         silent: true
       })

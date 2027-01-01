@@ -287,7 +287,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background: rgb(0 0 0 / 25%);
+    background: color-mix(in srgb, var(--art-gray-900) 25%, transparent);
   }
 
   .country-config-panel {

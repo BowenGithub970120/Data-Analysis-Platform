@@ -45,7 +45,7 @@ export const useMarketInsightStore = defineStore(
     const savingVersion = ref(false)
     const deletingVersionId = ref('')
     const savingRuntimeConfig = ref(false)
-    const activeSection = ref<'overview' | 'diagnostic'>('overview')
+    const activeSection = ref<'conclusion' | 'trend' | 'structure' | 'model'>('conclusion')
     const forecastDrawerVisible = ref(false)
     const seasonalDrawerVisible = ref(false)
     const settingsPanelVisible = ref(false)
@@ -526,9 +526,15 @@ export const useMarketInsightStore = defineStore(
         if (store.mapeDecayEnabled === false) {
           store.mapeDecayEnabled = true
         }
-        // 迁移：旧用户可能缓存了废弃的 'structure' Tab
-        if (store.activeSection === 'structure') {
-          store.activeSection = 'overview'
+        // 迁移：旧版 2 Tab（overview / diagnostic）与更早的 'structure' → 新版 4 Tab
+        const LEGACY_SECTION_MAP: Record<string, string> = {
+          overview: 'conclusion',
+          diagnostic: 'model',
+          structure: 'conclusion'
+        }
+        const VALID_SECTIONS = ['conclusion', 'trend', 'structure', 'model']
+        if (!VALID_SECTIONS.includes(store.activeSection)) {
+          store.activeSection = LEGACY_SECTION_MAP[store.activeSection] ?? 'conclusion'
         }
         // 从后端加载训练结果（user-state）
         // ── 关键：smart merge，不要无脑覆盖 localStorage 中已有的「用户最新选择」 ──

@@ -22,10 +22,10 @@ import {
 import {
   saveCurrentVersion,
   deleteForecastVersionFn,
+  restoreForecastVersionFn,
   saveRuntimeConfigAndReload,
   onSettingsSaved
 } from './useInsightSettings'
-import type { useInsightCharts } from './useInsightCharts'
 
 // ── 公共 payload 构建器（供 SettingsPanel / Actions 共用）────────────
 /**
@@ -68,8 +68,13 @@ export function buildRuntimePayload(includeUIParams: boolean = false): MarketIns
   return base as unknown as MarketInsightRuntimeConfig
 }
 
-/** 传入 charts 模块的 refreshCharts 即可，其余状态从 Store 读取 */
-export function useInsightActions(chartsModule: ReturnType<typeof useInsightCharts>) {
+/** 图表刷新桥：各 Tab 自持图表实例，页面只需下发一次重绘/重算尺寸信号 */
+export interface InsightChartsBridge {
+  refreshCharts: () => Promise<void>
+}
+
+/** 传入 charts 桥即可，其余状态从 Store 读取 */
+export function useInsightActions(chartsModule: InsightChartsBridge) {
   const store = useMarketInsightStore()
   const { parseMonthText } = useInsightFormatters()
   const refreshCharts = chartsModule.refreshCharts
@@ -146,6 +151,7 @@ export function useInsightActions(chartsModule: ReturnType<typeof useInsightChar
     refreshCharts,
     saveCurrentVersion: saveCurrentVersion(),
     deleteForecastVersion: deleteForecastVersionFn(),
+    restoreForecastVersion: restoreForecastVersionFn(),
     saveRuntimeConfigAndReload: saveRuntimeConfigAndReload(cacheFn),
     onSettingsSaved: onSettingsSaved(),
     calculateForecastHorizon,

@@ -1,5 +1,5 @@
 <template>
-  <SectionShell title="季节分解 & 运行参数" badge="8 项" :active="active" @toggle="$emit('toggle')">
+  <SectionShell title="季节分解与建模参数" badge="4 项" :active="active" @toggle="$emit('toggle')">
     <ElForm v-if="store.runtimeConfig" label-position="top" @submit.prevent>
       <!-- 子组 A：季节分解 -->
       <div class="settings-subgroup">
@@ -45,47 +45,6 @@
               v-model="store.runtimeConfig.rolling_mean_window"
               :min="2"
               :max="24"
-              class="w-full"
-            />
-          </ElFormItem>
-        </div>
-      </div>
-
-      <!-- 子组 D：系统参数 -->
-      <div class="settings-subgroup">
-        <div class="settings-subgroup__title">系统参数</div>
-        <div class="form-row--2">
-          <ElFormItem label="版本保留">
-            <ElInputNumber
-              v-model="store.runtimeConfig.version_retention_limit"
-              :min="1"
-              :max="200"
-              class="w-full"
-            />
-          </ElFormItem>
-          <ElFormItem label="列表条数">
-            <ElInputNumber
-              v-model="store.runtimeConfig.version_list_limit"
-              :min="1"
-              :max="50"
-              class="w-full"
-            />
-          </ElFormItem>
-        </div>
-        <div class="form-row--2">
-          <ElFormItem label="预览条数">
-            <ElInputNumber
-              v-model="store.runtimeConfig.bias_preview_limit"
-              :min="1"
-              :max="20"
-              class="w-full"
-            />
-          </ElFormItem>
-          <ElFormItem label="默认回看">
-            <ElInputNumber
-              v-model="store.runtimeConfig.default_backcast_count"
-              :min="1"
-              :max="12"
               class="w-full"
             />
           </ElFormItem>

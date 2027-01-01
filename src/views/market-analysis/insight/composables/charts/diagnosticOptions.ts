@@ -11,15 +11,7 @@ import type {
   BootstrapBandData,
   LagCoefficient
 } from '@/api/market/market-insight'
-import {
-  SHARED_GRID,
-  sharedTooltip,
-  ACCENT,
-  ACCENT_WARM,
-  NEUTRAL,
-  DANGER,
-  CATEGORY_COLORS
-} from './diagnosticUtils'
+import { SHARED_GRID, sharedTooltip, chartColors } from './diagnosticUtils'
 
 /** P0-1a: 残差直方图 + 重叠 KDE 曲线 */
 export function buildResidualHistogramOption(data: ModelDiagnosticsData): EChartsCoreOption {
@@ -55,7 +47,7 @@ export function buildResidualHistogramOption(data: ModelDiagnosticsData): EChart
         type: 'bar',
         data: counts,
         barWidth: '80%',
-        itemStyle: { color: ACCENT, opacity: 0.75 }
+        itemStyle: { color: chartColors.ACCENT, opacity: 0.75 }
       },
       {
         name: 'KDE',
@@ -63,7 +55,7 @@ export function buildResidualHistogramOption(data: ModelDiagnosticsData): EChart
         data: kdeX.map((x, i) => [x, kdeY[i]]),
         smooth: true,
         showSymbol: false,
-        lineStyle: { color: ACCENT_WARM, width: 2 },
+        lineStyle: { color: chartColors.ACCENT_WARM, width: 2 },
         xAxisIndex: 0
       }
     ]
@@ -96,7 +88,7 @@ export function buildResidualTimelineOption(data: ModelDiagnosticsData): ECharts
         type: 'bar',
         data: posData,
         barWidth: '60%',
-        itemStyle: { color: ACCENT },
+        itemStyle: { color: chartColors.ACCENT },
         stack: 'residual'
       },
       {
@@ -104,14 +96,14 @@ export function buildResidualTimelineOption(data: ModelDiagnosticsData): ECharts
         type: 'bar',
         data: negData,
         barWidth: '60%',
-        itemStyle: { color: DANGER },
+        itemStyle: { color: chartColors.DANGER },
         stack: 'residual'
       }
     ],
     markLine: {
       silent: true,
       symbol: 'none',
-      data: [{ yAxis: 0, lineStyle: { type: 'dashed', color: NEUTRAL } }]
+      data: [{ yAxis: 0, lineStyle: { type: 'dashed', color: chartColors.NEUTRAL } }]
     }
   } as EChartsCoreOption
 }
@@ -153,7 +145,7 @@ export function buildACFBarOption(
           // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
           color: (params: any) => {
             const v = params.value
-            return v != null && Math.abs(v) > ciVal ? ACCENT : NEUTRAL
+            return v != null && Math.abs(v) > ciVal ? chartColors.ACCENT : chartColors.NEUTRAL
           }
         }
       }
@@ -162,8 +154,8 @@ export function buildACFBarOption(
       silent: true,
       symbol: 'none',
       data: [
-        { yAxis: ciVal, lineStyle: { type: 'dashed', color: NEUTRAL } },
-        { yAxis: -ciVal, lineStyle: { type: 'dashed', color: NEUTRAL } }
+        { yAxis: ciVal, lineStyle: { type: 'dashed', color: chartColors.NEUTRAL } },
+        { yAxis: -ciVal, lineStyle: { type: 'dashed', color: chartColors.NEUTRAL } }
       ]
     }
   } as EChartsCoreOption
@@ -196,8 +188,8 @@ export function buildRollingAELineOption(
         smooth: true,
         showSymbol: true,
         symbolSize: 4,
-        lineStyle: { color: ACCENT_WARM, width: 2 },
-        itemStyle: { color: ACCENT_WARM }
+        lineStyle: { color: chartColors.ACCENT_WARM, width: 2 },
+        itemStyle: { color: chartColors.ACCENT_WARM }
       }
     ],
     markLine: {
@@ -208,7 +200,7 @@ export function buildRollingAELineOption(
           yAxis: mae,
           name: `MAE: ${mae.toFixed(0)}`,
           label: { formatter: `MAE: ${mae.toFixed(0)}`, fontSize: 10 },
-          lineStyle: { type: 'dashed', color: NEUTRAL }
+          lineStyle: { type: 'dashed', color: chartColors.NEUTRAL }
         }
       ]
     }
@@ -252,14 +244,14 @@ export function buildACFPACFDualOption(
         data: acfValues,
         barWidth: '40%',
         barGap: '20%',
-        itemStyle: { color: ACCENT }
+        itemStyle: { color: chartColors.ACCENT }
       },
       {
         name: 'PACF',
         type: 'bar',
         data: pacfValues,
         barWidth: '40%',
-        itemStyle: { color: ACCENT_WARM }
+        itemStyle: { color: chartColors.ACCENT_WARM }
       }
     ]
   } as EChartsCoreOption
@@ -299,14 +291,14 @@ export function buildPhaseSpaceScatterOption(
         type: 'scatter',
         data: scatterData,
         symbolSize: 6,
-        itemStyle: { color: ACCENT, opacity: 0.7 }
+        itemStyle: { color: chartColors.ACCENT, opacity: 0.7 }
       },
       {
         name: '回归线',
         type: 'line',
         data: regLine,
         showSymbol: false,
-        lineStyle: { color: ACCENT_WARM, width: 1.5, type: 'dashed' },
+        lineStyle: { color: chartColors.ACCENT_WARM, width: 1.5, type: 'dashed' },
         silent: true
       }
     ]
@@ -338,7 +330,7 @@ export function buildQQPlotOption(sample: number[], theoretical: number[]): ECha
         type: 'scatter',
         data: scatterData,
         symbolSize: 5,
-        itemStyle: { color: ACCENT, opacity: 0.7 }
+        itemStyle: { color: chartColors.ACCENT, opacity: 0.7 }
       }
     ],
     markLine: {
@@ -347,7 +339,7 @@ export function buildQQPlotOption(sample: number[], theoretical: number[]): ECha
       data: [
         [
           { coord: [rangeMin, rangeMin] },
-          { coord: [rangeMax, rangeMax], lineStyle: { type: 'dashed', color: NEUTRAL } }
+          { coord: [rangeMax, rangeMax], lineStyle: { type: 'dashed', color: chartColors.NEUTRAL } }
         ]
       ]
     }
@@ -380,7 +372,7 @@ export function buildBootstrapBandOption(data: BootstrapBandData): EChartsCoreOp
         type: 'line',
         data: upper,
         lineStyle: { opacity: 0 },
-        areaStyle: { color: ACCENT, opacity: 0.15 },
+        areaStyle: { color: chartColors.ACCENT, opacity: 0.15 },
         showSymbol: false,
         stack: 'band',
         silent: true
@@ -390,7 +382,7 @@ export function buildBootstrapBandOption(data: BootstrapBandData): EChartsCoreOp
         type: 'line',
         data: lower,
         lineStyle: { opacity: 0 },
-        areaStyle: { color: getCssVar('--art-gray-900') || '#fff', opacity: 1 },
+        areaStyle: { color: getCssVar('--art-gray-900'), opacity: 1 },
         showSymbol: false,
         stack: 'band',
         silent: true
@@ -402,8 +394,8 @@ export function buildBootstrapBandOption(data: BootstrapBandData): EChartsCoreOp
         smooth: true,
         showSymbol: true,
         symbolSize: 4,
-        lineStyle: { color: ACCENT, width: 2 },
-        itemStyle: { color: ACCENT }
+        lineStyle: { color: chartColors.ACCENT, width: 2 },
+        itemStyle: { color: chartColors.ACCENT }
       }
     ]
   } as EChartsCoreOption
@@ -462,7 +454,7 @@ export function buildLagCoefBarOption(coeffs: LagCoefficient[]): EChartsCoreOpti
           // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
           color: (params: any) => {
             const c = coeffs[params.dataIndex]
-            return CATEGORY_COLORS[c?.category ?? 'feature'] ?? ACCENT
+            return chartColors[c?.category ?? 'feature'] ?? chartColors.ACCENT
           }
         }
       },
@@ -471,7 +463,7 @@ export function buildLagCoefBarOption(coeffs: LagCoefficient[]): EChartsCoreOpti
         type: 'scatter',
         data: errorBars.map(([_lo, hi]) => hi),
         symbolSize: 4,
-        itemStyle: { color: NEUTRAL },
+        itemStyle: { color: chartColors.NEUTRAL },
         silent: true
       },
       {
@@ -479,7 +471,7 @@ export function buildLagCoefBarOption(coeffs: LagCoefficient[]): EChartsCoreOpti
         type: 'scatter',
         data: errorBars.map(([lo, _hi]) => lo),
         symbolSize: 4,
-        itemStyle: { color: NEUTRAL },
+        itemStyle: { color: chartColors.NEUTRAL },
         silent: true
       }
     ]

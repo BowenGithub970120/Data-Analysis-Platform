@@ -1,6 +1,15 @@
 <template>
   <!-- 时间序列族诊断图表网格 -->
   <div v-if="hasAnyTimeSeriesDiagnostics" class="diagnostic-chart-section">
+    <div v-if="compact" class="diagnostic-compact-bar">
+      <span class="diagnostic-compact-bar__hint"
+        >默认只展示残差时序与 ACF 两张核心诊断图，其余图表按需展开</span
+      >
+      <ElButton size="small" text @click="expanded = !expanded">{{
+        expanded ? '收起扩展诊断' : '展开全部诊断图表'
+      }}</ElButton>
+    </div>
+
     <!-- §1 残差基础分析 -->
     <section v-if="hasResidualSection" class="diagnostic-section">
       <header class="diagnostic-section__header">
@@ -14,6 +23,7 @@
       </header>
       <div class="diagnostic-chart-grid">
         <DiagnosticChartCard
+          v-if="showExtended"
           title="残差分布对比"
           subtitle="各模型残差 KDE 密度曲线叠加，越接近正态分布越好"
           badge="KDE"
@@ -56,6 +66,7 @@
           <div ref="residualAcfChartRef" class="echarts-container"></div>
         </DiagnosticChartCard>
         <DiagnosticChartCard
+          v-if="showExtended"
           title="滚动预测绝对误差对比"
           subtitle="各模型逐期 |预测−实际| 折线叠加，水平线为该模型 MAE"
           badge="MAE Compare"
@@ -68,7 +79,7 @@
     </section>
 
     <!-- §3 序列结构与正态性 -->
-    <section v-if="hasNormalitySection" class="diagnostic-section">
+    <section v-if="hasNormalitySection && showExtended" class="diagnostic-section">
       <header class="diagnostic-section__header">
         <span class="diagnostic-section__index">03</span>
         <div class="diagnostic-section__title-group">
@@ -134,7 +145,7 @@
     </section>
 
     <!-- §4 预测置信区间（Bootstrap 重采样 → 全部 15 模型同图对比） -->
-    <section v-if="hasBootstrapSection" class="diagnostic-section">
+    <section v-if="hasBootstrapSection && showExtended" class="diagnostic-section">
       <header class="diagnostic-section__header">
         <span class="diagnostic-section__index">04</span>
         <div class="diagnostic-section__title-group">
@@ -168,13 +179,6 @@
         </div>
       </div>
     </section>
-
-    <!-- 联动下钻提示 -->
-    <div v-if="showDrilldownHint" class="diagnostic-drilldown-hint">
-      <ElTag size="small" type="info" closable @close="showDrilldownHint = false">
-        点击图表数据点可联动偏差复盘表
-      </ElTag>
-    </div>
   </div>
 
   <!-- 至少有一个时间序列族模型无诊断数据 -->
@@ -193,23 +197,23 @@
 </template>
 
 <script setup lang="ts">
-  import { ref, computed } from 'vue'
-  import { ElCard, ElEmpty, ElTag } from 'element-plus'
+  import { computed, ref } from 'vue'
+  import { ElButton, ElCard, ElEmpty } from 'element-plus'
   import type { ModelDiagnosticsMap } from '@/api/market/market-insight'
   import { useMarketInsightStore } from '@/store/modules/market-insight'
+  import { diagnosticPalette } from '../composables/diagnosticPalette'
   import { useMultiModelChartRenderer } from '../composables/useMultiModelChartRenderer'
   import DiagnosticChartCard from './DiagnosticChartCard.vue'
 
   const props = defineProps<{
     /** 多模型诊断数据：modelKey → 该模型完整诊断 */
     diagnosticsMap: ModelDiagnosticsMap | null | undefined
-    /** 可选：用于在 chips 显示人类可读名（默认从 store.modelDetailMap 取 model_name） */
-    labelResolver?: (key: string) => string
+    /** 紧凑模式：默认只渲染残差时序 + ACF，其余图表折叠后按需展开 */
+    compact?: boolean
   }>()
 
-  const emit = defineEmits<{
-    (e: 'drilldown', payload: { chartType: string; dataPoint: Record<string, unknown> }): void
-  }>()
+  const expanded = ref(false)
+  const showExtended = computed(() => !props.compact || expanded.value)
 
   const _store = useMarketInsightStore()
 
@@ -219,22 +223,10 @@
   // 所有模型 key 可见（Bottom-Up 简化：移除模型可见性切换）
   const allModelKeys = computed(() => new Set(Object.keys(_map.value)))
   const colorFn = (_key: string, idx: number) => {
-    const colors = [
-      '#5470c6',
-      '#91cc75',
-      '#fac858',
-      '#ee6666',
-      '#73c0de',
-      '#3ba272',
-      '#fc8452',
-      '#9a60b4',
-      '#ea7ccc'
-    ]
-    return colors[idx % colors.length]
+    const palette = diagnosticPalette()
+    return palette[idx % palette.length]
   }
   const labelFn = (key: string) => key
-
-  const showDrilldownHint = ref(true)
 
   // ── 多模型图渲染（共享同一组 chart instances）────────────
   const {
@@ -275,7 +267,7 @@
       colorOf: colorFn as unknown as (k: string) => string,
       labelOf: labelFn
     },
-    (payload) => emit('drilldown', payload)
+    () => undefined
   )
 
   /** 各小节是否有可展示内容（用于按需隐藏整段） */
@@ -298,6 +290,19 @@
 </script>
 
 <style lang="scss" scoped>
+  .diagnostic-compact-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 2px;
+    margin-bottom: 12px;
+
+    &__hint {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+  }
+
   .diagnostic-chart-section {
     display: flex;
     flex-direction: column;

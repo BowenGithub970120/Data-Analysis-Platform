@@ -5,6 +5,7 @@
 import type { EChartsCoreOption } from '@/plugins/echarts'
 import type { MarketInsightSeriesDecomposition as _MarketInsightSeriesDecomposition } from '@/api/market/market-insight'
 import { SERIES_LABELS, SERIES_COLORS, type TooltipParam, type SeriesItem } from './chartUtils'
+import { chartToken } from '../chartTokens'
 
 export function buildSeasonalChartOption(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
@@ -87,7 +88,7 @@ export function buildSeasonalChartOption(
 
   activeKeys.forEach((countryKey: string) => {
     const decomp: _MarketInsightSeriesDecomposition = decompMap[countryKey]!
-    const color = SERIES_COLORS[countryKey] || '#999'
+    const color = SERIES_COLORS[countryKey] || chartToken('--art-gray-500')
     const label = SERIES_LABELS[countryKey] || decomp.source_label || countryKey
 
     legendData.push(label)

@@ -1,169 +1,174 @@
 <template>
-  <ElCard shadow="never" class="art-custom-card insight-panel-card mb-4">
-    <template #header>
-      <div class="panel-header panel-header--stack">
-        <div>
-          <span>多维因子分析</span>
-          <span class="panel-subtitle">识别多个市场指标背后的公共驱动因子</span>
-        </div>
-        <span class="panel-badge">Factor Analysis</span>
+  <section class="panel">
+    <div class="panel-head">
+      <div class="panel-head__title">
+        <strong>因子贡献与公共因子分析</strong>
+        <span>识别多个市场指标背后的公共驱动因子；选至少 2 个指标后运行</span>
       </div>
-    </template>
-
-    <!-- 配置区 -->
-    <div class="factor-config-row mb-3">
-      <!-- 方法选择 -->
-      <ElSelect v-model="selectedMethod" class="w-24" placeholder="方法">
-        <ElOption label="PCA" value="pca" />
-        <ElOption label="FAMD" value="famd" />
-      </ElSelect>
-
-      <!-- 指标选择 -->
-      <ElTreeSelect
-        v-model="selectedVariables"
-        multiple
-        show-checkbox
-        check-on-click-node
-        :data="featureColumnTree"
-        :render-after-expand="false"
-        class="flex-1 feature-tree-select"
-        placeholder="选择分析指标（至少2个）"
-        node-key="value"
-        :props="{ label: 'label', children: 'children' }"
-        collapse-tags
-        collapse-tags-tooltip
-        :max-collapse-tags="3"
-        @change="onVariablesChange"
-        @check="onFeatureTreeCheck"
-      />
-
-      <!-- 因子数 -->
-      <div class="flex items-center gap-1">
-        <span class="text-sm text-gray-500 whitespace-nowrap">因子数</span>
-        <ElInputNumber
-          v-model="nComponents"
-          :min="1"
-          :max="maxComponents"
-          :placeholder="`自动(≤${maxComponents})`"
-          class="w-28"
-          controls-position="right"
-          :disabled="selectedVariables.length < 2"
-        />
+      <div class="panel-head__tools">
+        <span class="model-tag">Factor Analysis</span>
       </div>
-
-      <!-- 历史窗口 -->
-      <div class="flex items-center gap-1">
-        <ElInputNumber
-          v-model="historyWindow"
-          :min="6"
-          :max="120"
-          :step="6"
-          class="w-20"
-          controls-position="right"
-        />
-        <span class="text-sm text-gray-500">月</span>
-      </div>
-
-      <!-- 运行按钮 -->
-      <ElButton
-        type="primary"
-        :loading="analyzing"
-        :disabled="selectedVariables.length < 2 || hasDataQualityError"
-        @click="runAnalysis"
-      >
-        运行分析
-      </ElButton>
     </div>
+    <div class="panel-body">
+      <!-- 配置区 -->
+      <div class="factor-config-row mb-3">
+        <!-- 方法选择 -->
+        <ElSelect v-model="selectedMethod" class="w-24" placeholder="方法">
+          <ElOption label="PCA" value="pca" />
+          <ElOption label="FAMD" value="famd" />
+        </ElSelect>
 
-    <!-- 数据质量诊断面板 -->
-    <div v-if="dataQuality.length > 0" class="quality-panel mb-4">
-      <div class="quality-header">
-        <span class="quality-title">数据质量诊断</span>
-        <ElTag v-if="hasDataQualityError" type="danger" size="small">
-          {{ badVariables.length }} 项不满足要求
-        </ElTag>
-        <ElTag v-else type="success" size="small">全部通过</ElTag>
-      </div>
-      <div class="quality-grid">
-        <div
-          v-for="q in dataQuality"
-          :key="q.variable"
-          :class="['quality-item', q.ok ? 'quality-item--ok' : 'quality-item--bad']"
+        <!-- 指标选择 -->
+        <ElTreeSelect
+          v-model="selectedVariables"
+          multiple
+          show-checkbox
+          check-on-click-node
+          :data="featureColumnTree"
+          :render-after-expand="false"
+          class="flex-1 feature-tree-select"
+          placeholder="选择分析指标（至少2个）"
+          node-key="value"
+          :props="{ label: 'label', children: 'children' }"
+          collapse-tags
+          collapse-tags-tooltip
+          :max-collapse-tags="3"
+          @change="onVariablesChange"
+          @check="onFeatureTreeCheck"
+        />
+
+        <!-- 因子数 -->
+        <div class="flex items-center gap-1">
+          <span class="text-sm text-gray-500 whitespace-nowrap">因子数</span>
+          <ElInputNumber
+            v-model="nComponents"
+            :min="1"
+            :max="maxComponents"
+            :placeholder="`自动(≤${maxComponents})`"
+            class="w-28"
+            controls-position="right"
+            :disabled="selectedVariables.length < 2"
+          />
+        </div>
+
+        <!-- 历史窗口 -->
+        <div class="flex items-center gap-1">
+          <ElInputNumber
+            v-model="historyWindow"
+            :min="6"
+            :max="120"
+            :step="6"
+            class="w-20"
+            controls-position="right"
+          />
+          <span class="text-sm text-gray-500">月</span>
+        </div>
+
+        <!-- 运行按钮 -->
+        <ElButton
+          type="primary"
+          :loading="analyzing"
+          :disabled="selectedVariables.length < 2 || hasDataQualityError"
+          @click="runAnalysis"
         >
-          <span class="quality-label">{{ q.label }}</span>
-          <span class="quality-meta">{{ q.valid_rows }}/{{ q.total_rows }}行</span>
-          <span class="quality-pct">缺失{{ q.missing_pct }}%</span>
-          <ElIcon v-if="q.ok" class="quality-icon ok"><CircleCheck /></ElIcon>
-          <ElTooltip v-else :content="q.reason || '数据不足'" placement="top">
-            <ElIcon class="quality-icon bad"><Warning /></ElIcon>
-          </ElTooltip>
+          运行分析
+        </ElButton>
+      </div>
+
+      <!-- 数据质量诊断面板 -->
+      <div v-if="dataQuality.length > 0" class="quality-panel mb-4">
+        <div class="quality-header">
+          <span class="quality-title">数据质量诊断</span>
+          <ElTag v-if="hasDataQualityError" type="danger" size="small">
+            {{ badVariables.length }} 项不满足要求
+          </ElTag>
+          <ElTag v-else type="success" size="small">全部通过</ElTag>
         </div>
-      </div>
-    </div>
-
-    <!-- 全局错误提示 -->
-    <ElAlert
-      v-if="errorMsg"
-      :title="errorMsg"
-      type="error"
-      show-icon
-      closable
-      class="mb-4"
-      @close="errorMsg = ''"
-    />
-
-    <!-- 结果区 -->
-    <div v-if="factorResult" class="factor-result-grid">
-      <!-- 方差解释率 -->
-      <div class="factor-chart-cell">
-        <h4 class="chart-title">方差解释率（Scree Plot）</h4>
-        <div ref="screePlotRef" class="chart-shell" />
-      </div>
-
-      <!-- 载荷矩阵热力图 -->
-      <div v-if="factorResult.method === 'pca'" class="factor-chart-cell">
-        <h4 class="chart-title">载荷矩阵（Factor Loadings）</h4>
-        <div ref="loadingHeatmapRef" class="chart-shell" />
-      </div>
-
-      <!-- 双标图 -->
-      <div
-        class="factor-chart-cell"
-        :class="factorResult.method !== 'pca' ? 'factor-chart-cell--wide' : ''"
-      >
-        <h4 class="chart-title">双标图（Biplot）</h4>
-        <div ref="biplotRef" class="chart-shell" />
-      </div>
-
-      <!-- 因子得分时间序列 -->
-      <div class="factor-chart-cell factor-chart-cell--wide">
-        <h4 class="chart-title">因子得分时间序列</h4>
-        <div ref="factorScoreRef" class="chart-shell" />
-      </div>
-
-      <!-- 因子命名建议 -->
-      <div
-        v-if="factorResult.namingSuggestions?.length"
-        class="factor-chart-cell factor-chart-cell--full"
-      >
-        <h4 class="chart-title">因子解读</h4>
-        <div class="naming-suggestions">
-          <div v-for="n in factorResult.namingSuggestions" :key="n.component" class="naming-item">
-            <span class="naming-label">{{ n.suggested_name }}</span>
-            <span class="naming-vars">{{ n.top_variables.slice(0, 3).join(' · ') }}</span>
+        <div class="quality-grid">
+          <div
+            v-for="q in dataQuality"
+            :key="q.variable"
+            :class="['quality-item', q.ok ? 'quality-item--ok' : 'quality-item--bad']"
+          >
+            <span class="quality-label">{{ q.label }}</span>
+            <span class="quality-meta">{{ q.valid_rows }}/{{ q.total_rows }}行</span>
+            <span class="quality-pct">缺失{{ q.missing_pct }}%</span>
+            <ElIcon v-if="q.ok" class="quality-icon ok"><CircleCheck /></ElIcon>
+            <ElTooltip v-else :content="q.reason || '数据不足'" placement="top">
+              <ElIcon class="quality-icon bad"><Warning /></ElIcon>
+            </ElTooltip>
           </div>
         </div>
       </div>
-    </div>
 
-    <ElEmpty v-else-if="!analyzing && !errorMsg" description="选择至少2个指标并点击「运行分析」" />
-  </ElCard>
+      <!-- 全局错误提示 -->
+      <ElAlert
+        v-if="errorMsg"
+        :title="errorMsg"
+        type="error"
+        show-icon
+        closable
+        class="mb-4"
+        @close="errorMsg = ''"
+      />
+
+      <!-- 结果区 -->
+      <div v-if="factorResult" class="factor-result-grid">
+        <!-- 方差解释率 -->
+        <div class="factor-chart-cell">
+          <h4 class="chart-title">方差解释率（Scree Plot）</h4>
+          <div ref="screePlotRef" class="chart-shell" />
+        </div>
+
+        <!-- 载荷矩阵热力图 -->
+        <div v-if="factorResult.method === 'pca'" class="factor-chart-cell">
+          <h4 class="chart-title">载荷矩阵（Factor Loadings）</h4>
+          <div ref="loadingHeatmapRef" class="chart-shell" />
+        </div>
+
+        <!-- 双标图 -->
+        <div
+          class="factor-chart-cell"
+          :class="factorResult.method !== 'pca' ? 'factor-chart-cell--wide' : ''"
+        >
+          <h4 class="chart-title">双标图（Biplot）</h4>
+          <div ref="biplotRef" class="chart-shell" />
+        </div>
+
+        <!-- 因子得分时间序列 -->
+        <div class="factor-chart-cell factor-chart-cell--wide">
+          <h4 class="chart-title">因子得分时间序列</h4>
+          <div ref="factorScoreRef" class="chart-shell" />
+        </div>
+
+        <!-- 因子命名建议 -->
+        <div
+          v-if="factorResult.namingSuggestions?.length"
+          class="factor-chart-cell factor-chart-cell--full"
+        >
+          <h4 class="chart-title">因子解读</h4>
+          <div class="naming-suggestions">
+            <div v-for="n in factorResult.namingSuggestions" :key="n.component" class="naming-item">
+              <span class="naming-label">{{ n.suggested_name }}</span>
+              <span class="naming-vars">{{ n.top_variables.slice(0, 3).join(' · ') }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <ElEmpty
+        v-else-if="!analyzing && !errorMsg"
+        description="选择至少2个指标并点击「运行分析」"
+      />
+    </div>
+  </section>
 </template>
 
 <script setup lang="ts">
   // 审计#9批次3: 类型错误已修复
   import { ref, computed, onMounted, nextTick, watch, onBeforeUnmount } from 'vue'
   import { CircleCheck, Warning } from '@element-plus/icons-vue'
+  import { getCssVar } from '@/utils/ui/colors'
   import { echarts } from '@/plugins/echarts'
   import type { EChartsCoreOption } from '@/plugins/echarts'
   import {
@@ -318,14 +323,14 @@
           name: '方差解释率%',
           type: 'bar',
           data: data.eigenvalues.map((e) => +e.variance_pct.toFixed(1)),
-          itemStyle: { color: '#409eff' },
+          itemStyle: { color: getCssVar('--el-color-primary') },
           label: { show: true, position: 'top', fontSize: 10, formatter: '{c}%' }
         },
         {
           name: '累计%',
           type: 'line',
           data: data.eigenvalues.map((e) => +e.cumulative_pct.toFixed(1)),
-          itemStyle: { color: '#67c23a' },
+          itemStyle: { color: getCssVar('--el-color-success') },
           smooth: true,
           symbol: 'circle',
           symbolSize: 6
@@ -363,7 +368,13 @@
         min: -1,
         max: 1,
         calculable: true,
-        inRange: { color: ['#ef4444', '#fff', '#409eff'] },
+        inRange: {
+          color: [
+            getCssVar('--el-color-danger'),
+            getCssVar('--default-box-color'),
+            getCssVar('--el-color-primary')
+          ]
+        },
         right: 4,
         top: 'center',
         itemHeight: 120,
@@ -383,7 +394,12 @@
             fontSize: 10,
             formatter: (p: Record<string, unknown>) => (p.data as number[])[2].toFixed(2)
           },
-          emphasis: { itemStyle: { shadowBlur: 8, shadowColor: 'rgba(0,0,0,.3)' } }
+          emphasis: {
+            itemStyle: {
+              shadowBlur: 8,
+              shadowColor: 'color-mix(in srgb, var(--art-gray-900) 30%, transparent)'
+            }
+          }
         }
       ]
     }
@@ -424,7 +440,7 @@
           type: 'scatter',
           data: rowPoints.map((p) => ({ value: [p.x, p.y], name: p.date })),
           symbolSize: 7,
-          itemStyle: { color: '#409eff', opacity: 0.75 },
+          itemStyle: { color: getCssVar('--el-color-primary'), opacity: 0.75 },
           emphasis: { scale: 1.5 },
           label: {
             show: rowPoints.length <= 30,
@@ -442,7 +458,7 @@
             [0, 0],
             [arrow.x, arrow.y]
           ] as [number, number][],
-          lineStyle: { color: '#e6a23c', width: 2 },
+          lineStyle: { color: getCssVar('--el-color-warning'), width: 2 },
           symbol: ['none', 'arrow'],
           symbolSize: 8,
           label: {
@@ -466,7 +482,12 @@
     factorScoreChart = echarts.init(factorScoreRef.value)
 
     const series = data.factorScoreSeries.slice(0, 4)
-    const colors = ['#409eff', '#67c23a', '#e6a23c', '#f56c6c']
+    const colors = [
+      getCssVar('--el-color-primary'),
+      getCssVar('--el-color-success'),
+      getCssVar('--el-color-warning'),
+      getCssVar('--el-color-danger')
+    ]
 
     const option: EChartsCoreOption = {
       tooltip: { trigger: 'axis', axisPointer: { type: 'cross' } },

@@ -17,6 +17,7 @@
             <th style="width: 120px">国家</th>
             <th style="width: 140px">最优模型</th>
             <th>外部变量</th>
+            <th class="exog-num" style="width: 96px">缺失率</th>
           </tr>
         </thead>
         <tbody>
@@ -48,6 +49,7 @@
                 {{ row.noExogReason }}
               </span>
             </td>
+            <td class="exog-num">{{ missingRateText(row.exogColumns) }}</td>
           </tr>
         </tbody>
       </table>
@@ -72,7 +74,8 @@
    *
    * 数据来自 store.countryModelDetailMap[country_key].exog_columns
    */
-  import { computed } from 'vue'
+  import { computed, ref, watch } from 'vue'
+  import { getFactorDataQuality } from '@/api/market/market-insight'
   import { useMarketInsightStore } from '@/store/modules/market-insight/main'
 
   // ── 国家展示顺序（与后端 BOTTOM_UP_COUNTRIES 对齐） ────────────
@@ -169,6 +172,42 @@
     })
   })
 
+  // ── 外部变量缺失率（复用因子分析的数据质量接口，只读展示）─────────
+  const missingRates = ref<Record<string, number>>({})
+  const loadingMissingRates = ref(false)
+
+  const loadMissingRates = async () => {
+    const columns = Array.from(new Set(tableRows.value.flatMap((row) => row.exogColumns)))
+    if (!columns.length || loadingMissingRates.value) return
+    loadingMissingRates.value = true
+    try {
+      const result = await getFactorDataQuality(columns, store.historyWindow || 36)
+      const map: Record<string, number> = {}
+      for (const item of result.data || []) {
+        map[item.variable] = item.missing_pct
+      }
+      missingRates.value = map
+    } finally {
+      loadingMissingRates.value = false
+    }
+  }
+
+  watch(
+    () => visible.value,
+    (open) => {
+      if (open) loadMissingRates()
+    }
+  )
+
+  const missingRateText = (columns: string[]): string => {
+    const values = columns
+      .map((column) => missingRates.value[column])
+      .filter((value): value is number => typeof value === 'number')
+    if (!values.length) return loadingMissingRates.value ? '统计中…' : '—'
+    const average = values.reduce((sum, value) => sum + value, 0) / values.length
+    return `${average.toFixed(1)}%`
+  }
+
   // ── 列名 → 可读标签 ──────────────────────────────────────────────
   function getExogLabel(colKey: string): string {
     // 牧集宏观特征
@@ -233,28 +272,28 @@
 
   .exog-table {
     width: 100%;
-    border-collapse: collapse;
     font-size: 13px;
+    border-collapse: collapse;
 
     th {
       position: sticky;
       top: 0;
+      z-index: 1;
       padding: 10px 12px;
       font-weight: 600;
       text-align: left;
-      background: var(--el-fill-color-light, #f5f7fa);
-      border-bottom: 2px solid var(--el-border-color, #e5e7eb);
-      z-index: 1;
+      background: var(--el-fill-color-light);
+      border-bottom: 2px solid var(--el-border-color);
     }
 
     td {
       padding: 10px 12px;
       vertical-align: middle;
-      border-bottom: 1px solid var(--el-border-color-lighter, #f0f0f0);
+      border-bottom: 1px solid var(--el-border-color-lighter);
     }
 
     tbody tr:hover {
-      background: var(--el-fill-color-lighter, #fafafa);
+      background: var(--el-fill-color-lighter);
     }
 
     tbody tr.is-no-exog {
@@ -266,8 +305,8 @@
     display: inline-block;
     padding: 2px 8px;
     font-size: 12px;
-    color: var(--el-color-primary, #409eff);
-    background: var(--el-color-primary-light-9, #ecf5ff);
+    color: var(--el-color-primary);
+    background: var(--el-color-primary-light-9);
     border-radius: 4px;
   }
 
@@ -282,66 +321,52 @@
     padding: 2px 8px;
     font-size: 11px;
     line-height: 1.5;
-    color: var(--el-text-color-regular, #606266);
-    background: var(--el-fill-color, #f0f2f5);
-    border-radius: 3px;
+    color: var(--el-text-color-regular);
     white-space: nowrap;
+    background: var(--el-fill-color);
+    border-radius: 3px;
 
     &--mooket {
-      color: #67c23a;
-      background: #f0f9eb;
-
-      html.dark & {
-        background: rgb(103 194 58 / 15%);
-      }
+      color: var(--el-color-success);
+      background: color-mix(in srgb, var(--el-color-success) 12%, transparent);
     }
 
     &--cattle {
-      color: #e6a23c;
-      background: #fdf6ec;
-
-      html.dark & {
-        background: rgb(230 162 60 / 15%);
-      }
+      color: var(--el-color-warning);
+      background: color-mix(in srgb, var(--el-color-warning) 12%, transparent);
     }
 
     &--huiyi {
-      color: #409eff;
-      background: #ecf5ff;
-
-      html.dark & {
-        background: rgb(64 158 255 / 15%);
-      }
+      color: var(--el-color-primary);
+      background: color-mix(in srgb, var(--el-color-primary) 12%, transparent);
     }
 
     &--mofcom {
-      color: #f56c6c;
-      background: #fef0f0;
-
-      html.dark & {
-        background: rgb(245 108 108 / 15%);
-      }
+      color: var(--el-color-danger);
+      background: color-mix(in srgb, var(--el-color-danger) 12%, transparent);
     }
 
     &--customs {
-      color: #909399;
-      background: #f4f4f5;
-
-      html.dark & {
-        background: rgb(144 147 153 / 15%);
-      }
+      color: var(--el-text-color-secondary);
+      background: color-mix(in srgb, var(--el-text-color-secondary) 12%, transparent);
     }
+  }
+
+  .exog-num {
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    white-space: nowrap;
   }
 
   .exog-none-hint {
     font-size: 12px;
-    color: var(--el-text-color-placeholder, #c0c4cc);
     font-style: italic;
+    color: var(--el-text-color-placeholder);
   }
 
   .exog-footer-hint {
-    font-size: 12px;
-    color: var(--el-text-color-secondary, #909399);
     margin-right: auto;
+    font-size: 12px;
+    color: var(--el-text-color-secondary);
   }
 </style>

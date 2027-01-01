@@ -134,7 +134,7 @@ export function useCountryLineChart(
           type: 'line',
           data: bandData,
           lineStyle: { opacity: 0 },
-          areaStyle: { color: 'rgba(20,184,255,0.12)' },
+          areaStyle: { color: withAlpha(getCssVar('--art-primary'), 0.12) },
           showSymbol: false,
           silent: true,
           z: 0
@@ -151,6 +151,21 @@ export function useCountryLineChart(
       legendSelected[SERIES_LABELS[key]] = true
       legendSelected[`${SERIES_LABELS[key]}（预测）`] = true
     })
+
+    // ── 回看（backcast）：历史月份上的复盘预测值，标记点 + 悬停提示 ──
+    const backcastPoints = (
+      (store.backcastRows || []) as Array<{
+        target_month?: string
+        forecast_value?: number
+      }>
+    )
+      .map((row) => ({
+        month: normalizeMonthText(row.target_month ?? '') ?? '',
+        value: Number(row.forecast_value)
+      }))
+      .filter(
+        (point) => point.month && months.includes(point.month) && Number.isFinite(point.value)
+      )
 
     // ── Tooltip ──────────────────────────────────────────────────
     const tooltipFormatter = (params: TooltipParam[] | TooltipParam) => {
@@ -184,7 +199,8 @@ export function useCountryLineChart(
         data: [
           SERIES_LABELS.total_import,
           `${SERIES_LABELS.total_import}（预测）`,
-          ...visibleCountryKeys.flatMap((k) => [SERIES_LABELS[k], `${SERIES_LABELS[k]}（预测）`])
+          ...visibleCountryKeys.flatMap((k) => [SERIES_LABELS[k], `${SERIES_LABELS[k]}（预测）`]),
+          ...(backcastPoints.length ? ['回看预测'] : [])
         ],
         selected: legendSelected
       },
@@ -226,6 +242,23 @@ export function useCountryLineChart(
         ...totalTriplet,
         ...countryTriplets,
         ...bootstrapSeries,
+        // 回看标记点
+        ...(backcastPoints.length
+          ? [
+              {
+                name: '回看预测',
+                type: 'scatter' as const,
+                data: backcastPoints.map((point) => [point.month, point.value]),
+                symbolSize: 9,
+                itemStyle: {
+                  color: getCssVar('--art-warning'),
+                  borderColor: getCssVar('--default-box-color'),
+                  borderWidth: 1
+                },
+                z: 6
+              }
+            ]
+          : []),
         // 预测区分界线（markLine）
         ...(latestActualMonth
           ? [
@@ -242,7 +275,7 @@ export function useCountryLineChart(
                   label: {
                     show: true,
                     formatter: '分界线',
-                    color: getCssVar('--default-box-color') || '#ffffff',
+                    color: getCssVar('--default-box-color'),
                     backgroundColor: withAlpha(primaryColor(), 0.85),
                     borderColor: withAlpha(primaryColor(), 1),
                     borderWidth: 1,

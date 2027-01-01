@@ -7,7 +7,12 @@
 import { computed } from 'vue'
 import type { MarketInsightControls } from '@/api/market/market-insight'
 import { useMarketInsightStore } from '@/store/modules/market-insight'
-import { SERIES_LABELS, COUNTRY_SUMMARY_ORDER, COUNTRY_SUMMARY_LABELS } from './useInsightState'
+import {
+  SERIES_LABELS,
+  COUNTRY_SUMMARY_ORDER,
+  COUNTRY_SUMMARY_LABELS,
+  COUNTRY_NAME_TO_KEY
+} from './useInsightState'
 import { useInsightFormatters } from './useInsightFormatters'
 
 interface CoreExternals {
@@ -191,17 +196,6 @@ export function useInsightCoreComputed(externals: CoreExternals) {
         : `系统当前优先建议使用"${recommended}"，但本次实际采用为"${selected}"。建议在经营汇报时补充采用差异说明。`
     }
   })
-
-  // ── 层次调和：中文国家名 → 英文 key 映射 ────────────────────────
-  const COUNTRY_NAME_TO_KEY: Record<string, string> = {
-    巴西: 'brazil',
-    阿根廷: 'argentina',
-    澳大利亚: 'australia',
-    乌拉圭: 'uruguay',
-    其他国家: 'other_countries',
-    新西兰: 'new_zealand',
-    美国: 'usa'
-  }
 
   // ── 当前选中算法的调和结果（优先于原始 forecast）───────────────
   const activeReconciliationResult = computed(() => {

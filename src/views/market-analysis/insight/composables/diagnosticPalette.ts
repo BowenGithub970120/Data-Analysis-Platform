@@ -2,26 +2,32 @@
  * diagnosticPalette
  * 诊断图表多模型叠加的调色板 + 稳定 hash 工具
  *
- * 抽离到独立文件，便于：
- *  - 多处 composable / 组件共享
- *  - 后续若主题需要切换，修改一处即可
+ * 色值统一来自设计令牌 --chart-*，通过 chartToken 在渲染时解析，
+ * 因此切换主题后色板会自动跟随。
  */
-export const PALETTE = [
-  '#5470c6', // 蓝
-  '#ee6666', // 红
-  '#91cc75', // 绿
-  '#fac858', // 黄
-  '#73c0de', // 浅蓝
-  '#9a60b4', // 紫
-  '#3ba272', // 深绿
-  '#f5994e', // 橙
-  '#c23531', // 暗红
-  '#6e7074', // 灰
-  '#0066ff' // 高亮蓝
+import { chartToken } from './chartTokens'
+
+const PALETTE_TOKENS = [
+  '--chart-1',
+  '--chart-5',
+  '--chart-2',
+  '--chart-3',
+  '--chart-6',
+  '--chart-4',
+  '--chart-2',
+  '--chart-3',
+  '--art-danger',
+  '--art-gray-500',
+  '--art-primary'
 ] as const
 
+/** 取色板（每次调用都解析当前主题令牌） */
+export function diagnosticPalette(): string[] {
+  return PALETTE_TOKENS.map((token) => chartToken(token))
+}
+
 /**
- * djb2 字符串 hash → PALETTE 索引
+ * djb2 字符串 hash → 色板索引
  * - 输入：模型 key（string）
  * - 输出：稳定的色相（同一 key 永远同一颜色）
  * - 不需要加密强度；唯一目的是「不撞色」
@@ -32,5 +38,6 @@ export function djb2Color(key: string): string {
     h = (h << 5) + h + key.charCodeAt(i)
     h = h & 0x7fffffff
   }
-  return PALETTE[h % PALETTE.length]
+  const palette = diagnosticPalette()
+  return palette[h % palette.length]
 }

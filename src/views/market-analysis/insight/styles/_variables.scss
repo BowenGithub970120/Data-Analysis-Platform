@@ -16,13 +16,11 @@
   --insight-danger-soft: color-mix(in srgb, var(--el-color-danger) 18%, transparent);
   --insight-loading-overlay: color-mix(in srgb, var(--el-bg-color-page) 72%, transparent);
 
-  background: var(--el-bg-color-page, #f5f7fa);
+  background: var(--el-bg-color-page);
 
-  .art-custom-card,
-  .page-hero,
-  .page-hero__aside {
-    background: var(--el-bg-color, #fff);
-    border: 1px solid var(--el-border-color-lighter, #ebeef5);
+  .art-custom-card {
+    background: var(--el-bg-color);
+    border: 1px solid var(--el-border-color-lighter);
     border-radius: var(--radius-lg);
     box-shadow: none;
   }

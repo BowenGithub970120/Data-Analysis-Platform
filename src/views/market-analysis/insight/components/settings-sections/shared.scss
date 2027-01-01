@@ -271,7 +271,7 @@
 .model-params-panel {
   padding: 12px;
   margin-top: 8px;
-  background: var(--el-fill-color-blank, #0000);
+  background: var(--el-fill-color-blank, transparent);
   background: color-mix(in srgb, var(--el-fill-color-blank) 60%, var(--el-fill-color-lighter));
   border: 1px solid var(--el-border-color-lighter);
   border-radius: var(--radius-lg);
