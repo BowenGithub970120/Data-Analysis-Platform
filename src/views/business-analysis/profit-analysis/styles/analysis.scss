@@ -43,9 +43,17 @@
   align-items: stretch;
 }
 
-// 两栏等高：卡片撑满行高，避免左右高度参差
+// 两栏等高：卡片撑满行高，图表区吃掉剩余高度，卡片底部不留空白
 .analysis-grid > .analysis-card {
+  display: flex;
+  flex-direction: column;
   height: 100%;
+}
+
+.analysis-grid > .analysis-card > .analysis-chart {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 340px;
 }
 
 // 结论条：一行结论，ok / warn 两态
@@ -184,10 +192,10 @@
   }
 }
 
-// 图表容器：统一 340px 高，与右侧明细卡等高，避免卡片下方大片留白
+// 图表容器：默认 360px 高；两栏布局中由上面的 flex 规则撑满卡片剩余高度
 .analysis-chart {
   width: 100%;
-  height: 340px;
+  height: 360px;
 }
 
 // 脚注：一句低对比说明

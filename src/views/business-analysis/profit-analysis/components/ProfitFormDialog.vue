@@ -49,7 +49,12 @@
         <ElForm ref="formRef" :model="form" :rules="rules" label-position="top" class="profit-form">
           <!-- 步骤1: 基础信息 -->
           <div v-show="currentStep === 0" class="form-step">
-            <BasicInfoSection v-model:form="form" :countries="countries" :categories="categories" />
+            <BasicInfoSection
+              v-model:form="form"
+              :countries="countries"
+              :categories="categories"
+              :factory-codes="priceFactoryCodes"
+            />
           </div>
 
           <!-- 步骤2: 采购成本 -->
@@ -215,7 +220,6 @@
 
   const countries = ref<string[]>([])
   const categories = ref<string[]>([])
-  const products = ref<string[]>([])
   const banks = ref<string[]>([])
   const priceCategories = ref<string[]>([])
   const priceFactoryCodes = ref<string[]>([])
@@ -408,15 +412,13 @@
     loading.value = true
     try {
       const m = await import('../utils/matchingData')
-      const [c, cat, p, b] = await Promise.all([
+      const [c, cat, b] = await Promise.all([
         m.loadCountries(),
         m.loadCategories(),
-        m.loadProducts(),
         m.loadBankFees()
       ])
       countries.value = c
       categories.value = cat
-      products.value = p
       banks.value = b
       // 拉取全部 distinct 品类/厂号/产地/产品名称 给下拉选项使用（不受 pageSize 限制）
       try {

@@ -67,10 +67,10 @@
 
       <!-- 品类选择（综合价格 product_category 大类） -->
       <ElCol :xs="24" :sm="12" :md="8">
-        <ElFormItem label="品类">
+        <ElFormItem label="品类（综合价格）">
           <ElSelect
             v-model="form.sales.category"
-            placeholder="请选择品类（综合价格大类）"
+            placeholder="请选择品类"
             filterable
             clearable
             class="w-full"
@@ -84,7 +84,7 @@
 
       <!-- 厂号选择（综合价格 factory_code 下拉） -->
       <ElCol :xs="24" :sm="12" :md="8">
-        <ElFormItem label="厂号">
+        <ElFormItem label="厂号（综合价格）">
           <ElSelect
             v-model="form.sales.factoryCode"
             placeholder="请选择厂号"
@@ -95,6 +95,7 @@
           >
             <ElOption v-for="fc in factoryCodes" :key="fc" :label="fc" :value="fc" />
           </ElSelect>
+          <div class="field-tip">销售取数维度：综合价格 factory_code</div>
         </ElFormItem>
       </ElCol>
 

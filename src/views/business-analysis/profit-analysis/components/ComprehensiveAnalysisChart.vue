@@ -1,6 +1,6 @@
 <template>
   <ErrorBoundary fallback-title="综合分析图表加载失败">
-    <div class="comprehensive-analysis-chart">
+    <div ref="rootRef" class="comprehensive-analysis-chart">
       <div class="chart-header">
         <div class="header-main">
           <div class="header-title">
@@ -408,13 +408,31 @@
     getCostInstance()?.resize()
   }
 
+  /** 容器尺寸变化（Tab 切换、内容撑高、侧栏折叠）时重算画布，窗口 resize 事件覆盖不到这些场景 */
+  const rootRef = ref<HTMLElement>()
+  let resizeObserver: ResizeObserver | null = null
+  let resizeFrame = 0
+
   onMounted(() => {
     initCostChart()
     window.addEventListener('resize', handleResize)
+    if (typeof ResizeObserver !== 'undefined' && rootRef.value) {
+      resizeObserver = new ResizeObserver(() => {
+        if (resizeFrame) cancelAnimationFrame(resizeFrame)
+        resizeFrame = requestAnimationFrame(() => {
+          resizeFrame = 0
+          handleResize()
+        })
+      })
+      resizeObserver.observe(rootRef.value)
+    }
   })
 
   onUnmounted(() => {
     window.removeEventListener('resize', handleResize)
+    resizeObserver?.disconnect()
+    resizeObserver = null
+    if (resizeFrame) cancelAnimationFrame(resizeFrame)
     clearCalculationCache()
     getCostInstance()?.dispose()
     disposeFundRateChart()
@@ -570,7 +588,7 @@
     position: relative;
 
     :deep(.el-tabs__header) {
-      padding: 0 12px;
+      padding: 0 14px;
       margin: 0;
     }
 

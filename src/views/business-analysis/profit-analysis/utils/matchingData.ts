@@ -2,7 +2,6 @@
 import {
   getCountries,
   getCategories,
-  getProducts,
   getPaymentBanks,
   getCountryPaymentDays as apiGetCountryPaymentDays,
   getTaxRates as apiGetTaxRates,
@@ -29,17 +28,6 @@ export const loadCategories = async (): Promise<string[]> => {
     return data.map((r) => r.name).filter(Boolean)
   } catch (error) {
     console.error(error, '加载品类列表失败', false)
-    return []
-  }
-}
-
-// 加载产品列表（用于销售信息）
-export const loadProducts = async (): Promise<string[]> => {
-  try {
-    const data = await getProducts()
-    return data.map((r) => r.name).filter(Boolean)
-  } catch (error) {
-    console.error(error, '加载产品列表失败', false)
     return []
   }
 }

@@ -8,11 +8,25 @@
     <ElRow :gutter="16">
       <ElCol :xs="24" :sm="12" :md="8">
         <ElFormItem label="厂号" prop="goods.factoryNumber">
-          <ElInput v-model="form.goods.factoryNumber" placeholder="请输入厂号" clearable />
+          <ElSelect
+            v-model="form.goods.factoryNumber"
+            placeholder="请选择或输入厂号"
+            filterable
+            allow-create
+            default-first-option
+            clearable
+            class="w-full"
+          >
+            <ElOption v-for="fc in factoryCodes" :key="fc" :label="fc" :value="fc" />
+          </ElSelect>
+          <div class="field-help">
+            <i class="ri-information-line"></i>
+            选项来源：综合价格 factory_code 列；无匹配项时可手动输入
+          </div>
         </ElFormItem>
       </ElCol>
       <ElCol :xs="24" :sm="12" :md="8">
-        <ElFormItem label="品类" prop="goods.category">
+        <ElFormItem label="品类（基础数据）" prop="goods.category">
           <ElSelect
             v-model="form.goods.category"
             placeholder="请选择品类"
@@ -22,6 +36,10 @@
           >
             <ElOption v-for="cat in categories" :key="cat" :label="cat" :value="cat" />
           </ElSelect>
+          <div class="field-help">
+            <i class="ri-information-line"></i>
+            用于匹配关税与增值税率，来源：基础数据 categories 表
+          </div>
         </ElFormItem>
       </ElCol>
       <ElCol :xs="24" :sm="12" :md="8">
@@ -109,6 +127,7 @@
     form: ProfitFormData
     countries: string[]
     categories: string[]
+    factoryCodes: string[]
   }>()
 
   // 计算税款支付日期：到港日期 + 国别默认付款天数
