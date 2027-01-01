@@ -10,9 +10,14 @@ import { EMPTY_STATE_VARIANTS } from '@views/market-analysis/cattle-global/compo
 describe('USA B15 weekly empty state', () => {
   it('renders insufficient-data variant for zero-row table', () => {
     const w = mount(CountryEmptyState, {
-      props: { variant: 'insufficient-data', meta: { country: 'usa', section: 'midstream', field: 'production.weekly' } }
+      props: {
+        variant: 'insufficient-data',
+        meta: { country: 'usa', section: 'midstream', field: 'production.weekly' }
+      }
     })
     expect(w.find('.mac-empty__title').text()).toBe(EMPTY_STATE_VARIANTS['insufficient-data'].title)
-    expect(w.find('.mac-empty__desc').text()).toBe(EMPTY_STATE_VARIANTS['insufficient-data'].description)
+    expect(w.find('.mac-empty__desc').text()).toBe(
+      EMPTY_STATE_VARIANTS['insufficient-data'].description
+    )
   })
 })

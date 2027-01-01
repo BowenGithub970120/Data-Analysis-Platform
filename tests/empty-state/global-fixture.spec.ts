@@ -9,7 +9,12 @@ import {
 } from '@views/market-analysis/cattle-global/components/empty/empty-state-variants'
 
 describe('Empty state variant fixture', () => {
-  const variants: EmptyStateVariant[] = ['db-missing', 'source-uncovered', 'insufficient-data', 'cross-source']
+  const variants: EmptyStateVariant[] = [
+    'db-missing',
+    'source-uncovered',
+    'insufficient-data',
+    'cross-source'
+  ]
   for (const v of variants) {
     it(`variant ${v} has non-empty title & description`, () => {
       expect(EMPTY_STATE_VARIANTS[v]).toBeDefined()

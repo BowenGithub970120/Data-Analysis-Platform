@@ -109,9 +109,22 @@
     margin-bottom: 14px;
   }
 
-  .filter-card__title { margin-bottom: 2px; font-size: 0.875rem; font-weight: 600; color: var(--art-gray-900); }
-  .filter-card__desc { font-size: 0.75rem; color: var(--art-gray-600); }
-  .kg-muted { font-size: 0.75rem; color: var(--art-gray-600); }
+  .filter-card__title {
+    margin-bottom: 2px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--art-gray-900);
+  }
+
+  .filter-card__desc {
+    font-size: 0.75rem;
+    color: var(--art-gray-600);
+  }
+
+  .kg-muted {
+    font-size: 0.75rem;
+    color: var(--art-gray-600);
+  }
 
   .filter-empty {
     padding: 32px 0;
@@ -121,7 +134,11 @@
   }
 
   /* 关键词组列表 */
-  .keyword-group-list { display: flex; flex-direction: column; gap: 4px; }
+  .keyword-group-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
 
   .keyword-group-item {
     border: 1px solid transparent;
@@ -164,7 +181,9 @@
     transition: transform 160ms ease;
   }
 
-  .keyword-group-item__chevron.is-open { transform: rotate(90deg); }
+  .keyword-group-item__chevron.is-open {
+    transform: rotate(90deg);
+  }
 
   .keyword-group-item__weight {
     flex-shrink: 0;
@@ -191,9 +210,17 @@
     white-space: nowrap;
   }
 
-  .keyword-group-item__count { flex-shrink: 0; font-size: 0.6875rem; color: var(--art-gray-600); }
+  .keyword-group-item__count {
+    flex-shrink: 0;
+    font-size: 0.6875rem;
+    color: var(--art-gray-600);
+  }
 
-  .keyword-group-item__actions { display: flex; flex-shrink: 0; gap: 4px; }
+  .keyword-group-item__actions {
+    display: flex;
+    flex-shrink: 0;
+    gap: 4px;
+  }
 
   .action-btn {
     display: flex;
@@ -250,7 +277,9 @@
   }
 
   /* 通用工具类 */
-  .text-xs { font-size: 0.75rem; }
+  .text-xs {
+    font-size: 0.75rem;
+  }
 
   .btn-primary {
     padding: 6px 16px;
@@ -263,8 +292,14 @@
     transition: 160ms;
   }
 
-  .btn-primary:hover { background: var(--el-color-primary); }
-  .btn-xs { padding: 4px 12px; font-size: 0.75rem; }
+  .btn-primary:hover {
+    background: var(--el-color-primary);
+  }
+
+  .btn-xs {
+    padding: 4px 12px;
+    font-size: 0.75rem;
+  }
 
   .filter-card :focus-visible,
   .keyword-group-item__toggle:focus-visible,

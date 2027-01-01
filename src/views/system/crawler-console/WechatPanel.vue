@@ -1,7 +1,5 @@
 <template>
-  <div
-    :class="embedded ? 'wechat-panel-embedded' : 'wechat-panel h-full min-h-[560px]'"
-  >
+  <div :class="embedded ? 'wechat-panel-embedded' : 'wechat-panel h-full min-h-[560px]'">
     <!-- 标题行 -->
     <div class="flex items-center justify-between mb-4">
       <div class="flex items-center gap-2">
@@ -94,10 +92,7 @@
     </div>
 
     <!-- 未配置提示 -->
-    <div
-      v-if="!wechatStatus.configured"
-      class="wp-hint mb-4 p-3 text-xs"
-    >
+    <div v-if="!wechatStatus.configured" class="wp-hint mb-4 p-3 text-xs">
       需要微信公众平台登录凭据才能获取文章<br />
       <span class="wp-muted mt-1 inline-block">请点击下方「配置凭据」按钮填写</span>
     </div>
@@ -160,9 +155,7 @@
   >
     <div class="space-y-4">
       <div>
-        <label class="wp-label mb-1.5">
-          Token <span class="text-danger">*</span>
-        </label>
+        <label class="wp-label mb-1.5"> Token <span class="text-danger">*</span> </label>
         <el-input
           v-model="form.token"
           placeholder="从登录后的URL中提取，如 ?token=1234567890"
@@ -178,9 +171,7 @@
       </div>
 
       <div>
-        <label class="wp-label mb-1.5">
-          Cookie <span class="text-danger">*</span>
-        </label>
+        <label class="wp-label mb-1.5"> Cookie <span class="text-danger">*</span> </label>
         <el-input
           v-model="form.cookie"
           type="textarea"
@@ -219,19 +210,13 @@
   >
     <div class="space-y-4">
       <div>
-        <label class="wp-label mb-1.5">
-          公众号名称 <span class="text-danger">*</span>
-        </label>
+        <label class="wp-label mb-1.5"> 公众号名称 <span class="text-danger">*</span> </label>
         <el-input v-model="addForm.name" placeholder="如：领鲜云冻品" clearable />
       </div>
       <div>
-        <label class="wp-label mb-1.5">
-          gh_id <span class="text-danger">*</span>
-        </label>
+        <label class="wp-label mb-1.5"> gh_id <span class="text-danger">*</span> </label>
         <el-input v-model="addForm.gh_id" placeholder="如：gh_370c168b9fae" clearable />
-        <div class="text-xs wp-muted mt-1">
-          在微信公众平台搜索结果的 URL 或接口返回中可以找到
-        </div>
+        <div class="text-xs wp-muted mt-1"> 在微信公众平台搜索结果的 URL 或接口返回中可以找到 </div>
       </div>
     </div>
     <template #footer>
@@ -474,24 +459,79 @@
 
 <style scoped>
   /* 静默仪表：实底 + 细边，去玻璃拟态；语义状态一律 --state-* */
-  .wechat-panel-embedded { min-height: 0; padding: 0; }
+  .wechat-panel-embedded {
+    min-height: 0;
+    padding: 0;
+  }
+
   .wechat-panel {
     padding: 20px;
     background: var(--default-box-color);
     border: 1px solid var(--art-card-border);
     border-radius: var(--radius-md);
   }
-  .wp-muted { color: var(--art-gray-600); }
-  .wp-panel { background: var(--art-bg-panel); border-radius: var(--radius-sm); }
-  .wp-label { display: block; font-size: 12px; font-weight: 500; color: var(--art-gray-500); }
-  .wp-help { border-top: 1px solid var(--default-border); }
-  .wp-pill { border: 1px solid transparent; border-radius: 999px; }
-  .wp-pill--on { color: var(--state-success); background: color-mix(in oklch, var(--state-success) 12%, transparent); border-color: color-mix(in oklch, var(--state-success) 25%, transparent); }
-  .wp-pill--off { color: var(--state-warning); background: color-mix(in oklch, var(--state-warning) 12%, transparent); border-color: color-mix(in oklch, var(--state-warning) 25%, transparent); }
-  .wp-hint { color: var(--state-warning); background: color-mix(in oklch, var(--state-warning) 8%, transparent); border: 1px solid color-mix(in oklch, var(--state-warning) 20%, transparent); border-radius: var(--radius-sm); }
-  .wp-note { border: 1px solid transparent; border-radius: var(--radius-sm); }
-  .wp-note--pass { color: var(--state-success); background: color-mix(in oklch, var(--state-success) 8%, transparent); border-color: color-mix(in oklch, var(--state-success) 20%, transparent); }
-  .wp-note--fail { color: var(--state-error); background: color-mix(in oklch, var(--state-error) 8%, transparent); border-color: color-mix(in oklch, var(--state-error) 20%, transparent); }
+
+  .wp-muted {
+    color: var(--art-gray-600);
+  }
+
+  .wp-panel {
+    background: var(--art-bg-panel);
+    border-radius: var(--radius-sm);
+  }
+
+  .wp-label {
+    display: block;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--art-gray-500);
+  }
+
+  .wp-help {
+    border-top: 1px solid var(--default-border);
+  }
+
+  .wp-pill {
+    border: 1px solid transparent;
+    border-radius: 999px;
+  }
+
+  .wp-pill--on {
+    color: var(--state-success);
+    background: color-mix(in oklch, var(--state-success) 12%, transparent);
+    border-color: color-mix(in oklch, var(--state-success) 25%, transparent);
+  }
+
+  .wp-pill--off {
+    color: var(--state-warning);
+    background: color-mix(in oklch, var(--state-warning) 12%, transparent);
+    border-color: color-mix(in oklch, var(--state-warning) 25%, transparent);
+  }
+
+  .wp-hint {
+    color: var(--state-warning);
+    background: color-mix(in oklch, var(--state-warning) 8%, transparent);
+    border: 1px solid color-mix(in oklch, var(--state-warning) 20%, transparent);
+    border-radius: var(--radius-sm);
+  }
+
+  .wp-note {
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+  }
+
+  .wp-note--pass {
+    color: var(--state-success);
+    background: color-mix(in oklch, var(--state-success) 8%, transparent);
+    border-color: color-mix(in oklch, var(--state-success) 20%, transparent);
+  }
+
+  .wp-note--fail {
+    color: var(--state-error);
+    background: color-mix(in oklch, var(--state-error) 8%, transparent);
+    border-color: color-mix(in oklch, var(--state-error) 20%, transparent);
+  }
+
   .wp-btn {
     color: var(--el-color-primary);
     background: transparent;
@@ -499,13 +539,22 @@
     border-radius: var(--radius-sm);
     transition: 160ms;
   }
-  .wp-btn:hover:not(:disabled) { background: color-mix(in oklch, var(--el-color-primary) 10%, transparent); }
-  .wp-btn:disabled { cursor: not-allowed; opacity: 0.5; }
+
+  .wp-btn:hover:not(:disabled) {
+    background: color-mix(in oklch, var(--el-color-primary) 10%, transparent);
+  }
+
+  .wp-btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+
   .wechat-panel :focus-visible,
   .wp-btn:focus-visible {
     outline: 2px solid var(--el-color-primary);
     outline-offset: 2px;
   }
+
   @media (prefers-reduced-motion: reduce) {
     .wechat-panel *,
     .wechat-panel-embedded * {

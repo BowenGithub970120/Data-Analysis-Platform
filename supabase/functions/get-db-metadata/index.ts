@@ -23,6 +23,40 @@ const corsHeaders = (origin: string) => {
   }
 }
 
+// --- Metadata row shapes (exec_sql 返回行) --------------------------------
+
+interface RawTableRow {
+  table_schema: string
+  table_name: string
+}
+
+interface RawColumnRow {
+  table_schema: string
+  table_name: string
+  column_name: string
+  data_type: string
+  is_nullable: string
+  ordinal_position: number
+}
+
+interface RawFunctionRow {
+  routine_schema: string
+  routine_name: string
+  return_type: string
+}
+
+interface ColumnMetadata {
+  name: string
+  dataType: string
+  isNullable: boolean
+}
+
+interface TableMetadata {
+  tableSchema: string
+  tableName: string
+  columns: ColumnMetadata[]
+}
+
 // --- Main handler ---------------------------------------------------------
 
 Deno.serve(async (req) => {
@@ -87,13 +121,13 @@ Deno.serve(async (req) => {
       })
     }
 
-    const tables = (tablesRes.data || []) as any[]
-    const columns = (columnsRes.data || []) as any[]
-    const functions = (functionsRes.data || []) as any[]
+    const tables = (tablesRes.data || []) as RawTableRow[]
+    const columns = (columnsRes.data || []) as RawColumnRow[]
+    const functions = (functionsRes.data || []) as RawFunctionRow[]
 
     const schemaSet = new Set<string>()
-    const tableMap = new Map<string, any>()
-    const columnMap = new Map<string, any[]>()
+    const tableMap = new Map<string, TableMetadata>()
+    const columnMap = new Map<string, ColumnMetadata[]>()
 
     for (const col of columns) {
       const key = `${col.table_schema}.${col.table_name}`
@@ -119,7 +153,7 @@ Deno.serve(async (req) => {
     const metadata = {
       schemas: Array.from(schemaSet).sort(),
       tables: Array.from(tableMap.values()),
-      columns: columns.map((c: any) => ({
+      columns: columns.map((c) => ({
         tableSchema: c.table_schema,
         tableName: c.table_name,
         columnName: c.column_name,
@@ -127,7 +161,7 @@ Deno.serve(async (req) => {
         isNullable: c.is_nullable,
         ordinalPosition: c.ordinal_position
       })),
-      functions: functions.map((f: any) => ({
+      functions: functions.map((f) => ({
         routineSchema: f.routine_schema,
         routineName: f.routine_name,
         returnType: f.return_type

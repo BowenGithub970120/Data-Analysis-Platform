@@ -148,7 +148,12 @@
     availableYears,
     (years) => {
       // 默认显示全部年份；仅当已选年份在新数据集中不存在时回退到全部(0=全部哨兵)
-      if (years.length > 0 && selectedYear.value !== null && selectedYear.value !== 0 && !years.includes(selectedYear.value)) {
+      if (
+        years.length > 0 &&
+        selectedYear.value !== null &&
+        selectedYear.value !== 0 &&
+        !years.includes(selectedYear.value)
+      ) {
         selectedYear.value = 0
       }
     },
@@ -191,7 +196,12 @@
   watch(
     fasAvailableYears,
     (years) => {
-      if (years.length > 0 && fasSelectedYear.value !== null && fasSelectedYear.value !== 0 && !years.includes(fasSelectedYear.value)) {
+      if (
+        years.length > 0 &&
+        fasSelectedYear.value !== null &&
+        fasSelectedYear.value !== 0 &&
+        !years.includes(fasSelectedYear.value)
+      ) {
         fasSelectedYear.value = 0
       }
     },

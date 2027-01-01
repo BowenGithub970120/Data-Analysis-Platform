@@ -12,7 +12,10 @@ import { EMPTY_STATE_VARIANTS } from '@views/market-analysis/cattle-global/compo
 describe('Canada slaughter empty state', () => {
   it('renders db-missing variant with "指标待补" title', () => {
     const w = mount(CountryEmptyState, {
-      props: { variant: 'db-missing', meta: { country: 'canada', section: 'midstream', field: 'slaughter' } }
+      props: {
+        variant: 'db-missing',
+        meta: { country: 'canada', section: 'midstream', field: 'slaughter' }
+      }
     })
     expect(w.find('.mac-empty__title').text()).toBe(EMPTY_STATE_VARIANTS['db-missing'].title)
     expect(w.find('.mac-empty__desc').text()).toBe(EMPTY_STATE_VARIANTS['db-missing'].description)

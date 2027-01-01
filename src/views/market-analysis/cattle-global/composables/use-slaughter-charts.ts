@@ -7,10 +7,7 @@
 import { computed, ref, type ComputedRef, type Ref } from 'vue'
 import type { EChartsCoreOption } from 'echarts/core'
 import type { CountryAggregatedData, CountryId } from '@/types/cattle-global'
-import {
-  buildMultiLineChart,
-  buildStackedBarChart
-} from '@/utils/cattle-global/echarts-builder'
+import { buildMultiLineChart, buildStackedBarChart } from '@/utils/cattle-global/echarts-builder'
 import {
   cssVar,
   formatAxisValue,

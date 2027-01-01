@@ -10,7 +10,10 @@ import { EMPTY_STATE_VARIANTS } from '@views/market-analysis/cattle-global/compo
 describe('Europe prices empty state', () => {
   it('renders db-missing variant for prices', () => {
     const w = mount(CountryEmptyState, {
-      props: { variant: 'db-missing', meta: { country: 'europe', section: 'downstream', field: 'prices' } }
+      props: {
+        variant: 'db-missing',
+        meta: { country: 'europe', section: 'downstream', field: 'prices' }
+      }
     })
     expect(w.find('.mac-empty__title').text()).toBe(EMPTY_STATE_VARIANTS['db-missing'].title)
   })

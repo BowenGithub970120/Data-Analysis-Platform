@@ -120,8 +120,17 @@
     margin-bottom: 14px;
   }
 
-  .filter-card__title { margin-bottom: 2px; font-size: 0.875rem; font-weight: 600; color: var(--art-gray-900); }
-  .filter-card__desc { font-size: 0.75rem; color: var(--art-gray-600); }
+  .filter-card__title {
+    margin-bottom: 2px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--art-gray-900);
+  }
+
+  .filter-card__desc {
+    font-size: 0.75rem;
+    color: var(--art-gray-600);
+  }
 
   .filter-empty {
     padding: 32px 0;
@@ -130,10 +139,17 @@
     text-align: center;
   }
 
-  .sfc-muted { font-size: 0.75rem; color: var(--art-gray-600); }
+  .sfc-muted {
+    font-size: 0.75rem;
+    color: var(--art-gray-600);
+  }
 
   /* 数据源配置列表 */
-  .spider-config-list { display: flex; flex-direction: column; gap: 12px; }
+  .spider-config-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
 
   .spider-row {
     padding: 12px;
@@ -143,7 +159,9 @@
     transition: 160ms;
   }
 
-  .spider-row--disabled { opacity: 0.5; }
+  .spider-row--disabled {
+    opacity: 0.5;
+  }
 
   .spider-row__top {
     display: flex;
@@ -152,10 +170,29 @@
     justify-content: space-between;
   }
 
-  .spider-row__info { display: flex; gap: 10px; align-items: center; min-width: 0; }
-  .spider-row__title { font-size: 0.8125rem; font-weight: 500; color: var(--art-gray-900); }
-  .spider-row__slug { font-size: 0.6875rem; color: var(--art-gray-600); }
-  .spider-row__threshold { display: flex; gap: 6px; align-items: center; }
+  .spider-row__info {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    min-width: 0;
+  }
+
+  .spider-row__title {
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--art-gray-900);
+  }
+
+  .spider-row__slug {
+    font-size: 0.6875rem;
+    color: var(--art-gray-600);
+  }
+
+  .spider-row__threshold {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
 
   .select-sm {
     padding: 4px 8px;
@@ -219,11 +256,18 @@
     border-radius: 50%;
   }
 
-  .spider-group-chip__dot.dot-primary { background: var(--el-color-primary); }
-  .spider-group-chip__dot.dot-danger { background: var(--state-error); }
+  .spider-group-chip__dot.dot-primary {
+    background: var(--el-color-primary);
+  }
+
+  .spider-group-chip__dot.dot-danger {
+    background: var(--state-error);
+  }
 
   /* 通用工具类 */
-  .text-xs { font-size: 0.75rem; }
+  .text-xs {
+    font-size: 0.75rem;
+  }
 
   .btn-ghost {
     padding: 4px 10px;
@@ -241,7 +285,10 @@
     border-color: var(--art-gray-500);
   }
 
-  .btn-xs { padding: 4px 10px; font-size: 0.75rem; }
+  .btn-xs {
+    padding: 4px 8px;
+    font-size: 0.75rem;
+  }
 
   .filter-card :focus-visible,
   .select-sm:focus-visible,

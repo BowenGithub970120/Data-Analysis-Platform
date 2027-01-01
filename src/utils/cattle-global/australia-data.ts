@@ -163,7 +163,9 @@ function extractMlaSlaughterProd(raw: MlaTableRow[]): {
     if (!date) continue
 
     // report_type 兼容中英文（库里实际存 'Slaughter' / 'Production'）
-    const reportType = String(row.report_type || '').trim().toLowerCase()
+    const reportType = String(row.report_type || '')
+      .trim()
+      .toLowerCase()
     const isSlaughter = reportType === 'slaughter' || reportType === '屠宰'
     const isProduction = reportType === 'production' || reportType === '产量'
     if (!isSlaughter && !isProduction) continue
