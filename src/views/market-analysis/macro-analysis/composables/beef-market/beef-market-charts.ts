@@ -9,7 +9,7 @@ import type { EChartsCoreOption } from 'echarts'
 import { CHART_COLORS, CHART_GROUPS } from './chart-groups'
 import { createBaseOption, cssVar } from './chart-base'
 import { alignSeries } from './series-utils'
-import { buildBeefPorkComparison } from './beef-pork-chart'
+import { buildBeefPorkComparison, buildImportedBeefPorkComparison } from './beef-pork-chart'
 import type { MacroTimeSeries } from './types'
 
 export interface BeefMarketChartsContext {
@@ -425,6 +425,10 @@ export function useBeefMarketCharts(ctx: BeefMarketChartsContext) {
     brazilExportOption,
     beefPorkComparisonOption: computed<EChartsCoreOption>(() =>
       buildBeefPorkComparison(dates.value, allData.value)
+    ),
+    /** 进口牛肉（八件套中位数）vs 猪肉 批发价格对比：与牛肉vs猪肉对比图同构，放在其左侧 */
+    importedBeefPorkComparisonOption: computed<EChartsCoreOption>(() =>
+      buildImportedBeefPorkComparison(dates.value, allData.value, importedBeef8pc.value)
     )
   }
 }

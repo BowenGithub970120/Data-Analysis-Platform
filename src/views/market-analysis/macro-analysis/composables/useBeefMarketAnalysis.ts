@@ -80,6 +80,7 @@ export function useBeefMarketAnalysis() {
     shippingIndexOption: charts.shippingIndexOption,
     brazilExportOption: charts.brazilExportOption,
     beefPorkComparisonOption: charts.beefPorkComparisonOption,
+    importedBeefPorkComparisonOption: charts.importedBeefPorkComparisonOption,
     init,
     fetchAllData: data.fetchAllData,
     exportToExcel

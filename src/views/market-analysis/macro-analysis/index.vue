@@ -51,14 +51,28 @@
               @import="onMinervaImport"
             />
           </div>
+          <!-- 进口牛肉 vs 猪肉（左） + 牛肉 vs 猪肉（右）并列 -->
           <div class="domestic-compare-section">
-            <ElCard shadow="never" class="chart-card">
-              <ChartTableCard
-                v-if="cpiTabMounted"
-                :option="beefPorkComparisonOption"
-                :height="360"
-              />
-            </ElCard>
+            <div class="domestic-compare-row">
+              <div class="domestic-compare-cell">
+                <ElCard shadow="never" class="chart-card">
+                  <ChartTableCard
+                    v-if="cpiTabMounted"
+                    :option="importedBeefPorkComparisonOption"
+                    :height="360"
+                  />
+                </ElCard>
+              </div>
+              <div class="domestic-compare-cell">
+                <ElCard shadow="never" class="chart-card">
+                  <ChartTableCard
+                    v-if="cpiTabMounted"
+                    :option="beefPorkComparisonOption"
+                    :height="360"
+                  />
+                </ElCard>
+              </div>
+            </div>
           </div>
         </template>
         <div v-else class="macro-skeleton">
@@ -171,6 +185,7 @@
   // 模板用的 computed 代理（避免模板中 null 检查）
   const wholesalePriceOption = ref<EChartsCoreOption>({})
   const beefPorkComparisonOption = ref<EChartsCoreOption>({})
+  const importedBeefPorkComparisonOption = ref<EChartsCoreOption>({})
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 泛型 any（动态响应/引用，运行时结构未知）
   const minervaOption = ref<any>(null)
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 泛型 any（动态响应/引用，运行时结构未知）
@@ -303,6 +318,13 @@
         () => bm.beefPorkComparisonOption.value,
         (v) => {
           beefPorkComparisonOption.value = v
+        },
+        { immediate: true }
+      )
+      watch(
+        () => bm.importedBeefPorkComparisonOption.value,
+        (v) => {
+          importedBeefPorkComparisonOption.value = v
         },
         { immediate: true }
       )
@@ -532,6 +554,22 @@
 
   .domestic-compare-section {
     margin-top: 16px;
+  }
+
+  // ── 两张对比图并列（左：进口牛肉，右：牛肉） ──
+  .domestic-compare-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    align-items: stretch;
+
+    @media (width <= 900px) {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .domestic-compare-cell {
+    min-width: 0;
   }
 
   // ── 外层卡片包裹（与 SyncedChartRow 视觉统一） ──
