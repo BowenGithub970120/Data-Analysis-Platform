@@ -52,7 +52,7 @@
             <BasicInfoSection
               v-model:form="form"
               :countries="countries"
-              :categories="categories"
+              :categories="priceCategories"
               :factory-codes="priceFactoryCodes"
             />
           </div>
@@ -219,7 +219,6 @@
   const currentStep = ref(0)
 
   const countries = ref<string[]>([])
-  const categories = ref<string[]>([])
   const banks = ref<string[]>([])
   const priceCategories = ref<string[]>([])
   const priceFactoryCodes = ref<string[]>([])
@@ -412,13 +411,8 @@
     loading.value = true
     try {
       const m = await import('../utils/matchingData')
-      const [c, cat, b] = await Promise.all([
-        m.loadCountries(),
-        m.loadCategories(),
-        m.loadBankFees()
-      ])
+      const [c, b] = await Promise.all([m.loadCountries(), m.loadBankFees()])
       countries.value = c
-      categories.value = cat
       banks.value = b
       // 拉取全部 distinct 品类/厂号/产地/产品名称 给下拉选项使用（不受 pageSize 限制）
       try {

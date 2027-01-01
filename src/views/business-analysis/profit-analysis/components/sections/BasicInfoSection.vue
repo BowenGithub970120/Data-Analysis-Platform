@@ -26,7 +26,7 @@
         </ElFormItem>
       </ElCol>
       <ElCol :xs="24" :sm="12" :md="8">
-        <ElFormItem label="品类（基础数据）" prop="goods.category">
+        <ElFormItem label="品类" prop="goods.category">
           <ElSelect
             v-model="form.goods.category"
             placeholder="请选择品类"
@@ -38,7 +38,7 @@
           </ElSelect>
           <div class="field-help">
             <i class="ri-information-line"></i>
-            用于匹配关税与增值税率，来源：基础数据 categories 表
+            与销售信息品类同源（综合价格 product_category），同时用于匹配关税与增值税率
           </div>
         </ElFormItem>
       </ElCol>
