@@ -19,7 +19,15 @@
 
       <!-- 自营业务：产地选择 + 销售单价自动取数 -->
       <ElCol v-if="form.sales.businessMode === 'self'" :xs="24" :sm="12" :md="8">
-        <ElFormItem label="产地" prop="sales.origin">
+        <ElFormItem prop="sales.origin">
+          <template #label>
+            <span class="form-label">
+              产地
+              <ElTooltip content="销售取数维度：综合价格 origin" placement="top">
+                <i class="ri-information-line form-label__hint"></i>
+              </ElTooltip>
+            </span>
+          </template>
           <ElSelect
             v-model="form.sales.origin"
             placeholder="请选择产地"
@@ -51,7 +59,15 @@
 
       <!-- 代理业务显示客户服务费率 -->
       <ElCol v-if="form.sales.businessMode === 'agent'" :xs="24" :sm="12" :md="8">
-        <ElFormItem label="客户服务费率（年化%）" prop="sales.clientServiceFeeRate">
+        <ElFormItem prop="sales.clientServiceFeeRate">
+          <template #label>
+            <span class="form-label">
+              客户服务费率（年化%）
+              <ElTooltip content="用于计算代理业务的服务费收益" placement="top">
+                <i class="ri-information-line form-label__hint"></i>
+              </ElTooltip>
+            </span>
+          </template>
           <ElInputNumber
             v-model="form.sales.clientServiceFeeRate"
             :precision="2"
@@ -61,13 +77,20 @@
             class="w-full"
             placeholder="请输入"
           />
-          <div class="field-tip"> 用于计算代理业务的服务费收益 </div>
         </ElFormItem>
       </ElCol>
 
       <!-- 品类选择（综合价格 product_category 大类） -->
       <ElCol :xs="24" :sm="12" :md="8">
-        <ElFormItem label="品类（综合价格）">
+        <ElFormItem>
+          <template #label>
+            <span class="form-label">
+              品类（综合价格）
+              <ElTooltip content="销售取数维度：综合价格 product_category" placement="top">
+                <i class="ri-information-line form-label__hint"></i>
+              </ElTooltip>
+            </span>
+          </template>
           <ElSelect
             v-model="form.sales.category"
             placeholder="请选择品类"
@@ -78,13 +101,20 @@
           >
             <ElOption v-for="cat in categories" :key="cat" :label="cat" :value="cat" />
           </ElSelect>
-          <div class="field-tip">销售取数维度：综合价格 product_category</div>
         </ElFormItem>
       </ElCol>
 
       <!-- 厂号选择（综合价格 factory_code 下拉） -->
       <ElCol :xs="24" :sm="12" :md="8">
-        <ElFormItem label="厂号（综合价格）">
+        <ElFormItem>
+          <template #label>
+            <span class="form-label">
+              厂号（综合价格）
+              <ElTooltip content="销售取数维度：综合价格 factory_code" placement="top">
+                <i class="ri-information-line form-label__hint"></i>
+              </ElTooltip>
+            </span>
+          </template>
           <ElSelect
             v-model="form.sales.factoryCode"
             placeholder="请选择厂号"
@@ -95,13 +125,20 @@
           >
             <ElOption v-for="fc in factoryCodes" :key="fc" :label="fc" :value="fc" />
           </ElSelect>
-          <div class="field-tip">销售取数维度：综合价格 factory_code</div>
         </ElFormItem>
       </ElCol>
 
       <!-- 产品名称选择（综合价格 product_name 下拉，第4级级联） -->
       <ElCol :xs="24" :sm="12" :md="8">
-        <ElFormItem label="产品名称">
+        <ElFormItem>
+          <template #label>
+            <span class="form-label">
+              产品名称
+              <ElTooltip content="销售取数维度：综合价格 product_name" placement="top">
+                <i class="ri-information-line form-label__hint"></i>
+              </ElTooltip>
+            </span>
+          </template>
           <ElSelect
             v-model="form.sales.productName"
             placeholder="请选择产品名称"
@@ -112,7 +149,6 @@
           >
             <ElOption v-for="pn in productNames" :key="pn" :label="pn" :value="pn" />
           </ElSelect>
-          <div class="field-tip">销售取数维度：综合价格 product_name（第4级级联）</div>
         </ElFormItem>
       </ElCol>
     </ElRow>
@@ -155,7 +191,15 @@
       <div class="config-content">
         <ElRow :gutter="16">
           <ElCol :xs="24" :sm="12" :md="8">
-            <ElFormItem label="其他费用（元）">
+            <ElFormItem>
+              <template #label>
+                <span class="form-label">
+                  其他费用（元）
+                  <ElTooltip content="用于抵减银行费用和清关费用" placement="top">
+                    <i class="ri-information-line form-label__hint"></i>
+                  </ElTooltip>
+                </span>
+              </template>
               <ElInputNumber
                 v-model="form.sales.clientOtherFees"
                 :precision="2"
@@ -164,11 +208,18 @@
                 class="w-full"
                 placeholder="请输入"
               />
-              <div class="field-tip"> 用于抵减银行费用和清关费用 </div>
             </ElFormItem>
           </ElCol>
           <ElCol :xs="24" :sm="12" :md="8">
-            <ElFormItem label="仓储单价（元/吨/天）">
+            <ElFormItem>
+              <template #label>
+                <span class="form-label">
+                  仓储单价（元/吨/天）
+                  <ElTooltip content="默认等于仓储成本中的仓储单价" placement="top">
+                    <i class="ri-information-line form-label__hint"></i>
+                  </ElTooltip>
+                </span>
+              </template>
               <ElInputNumber
                 v-model="form.sales.clientWarehouseUnitPrice"
                 :precision="2"
@@ -177,11 +228,18 @@
                 class="w-full"
                 :placeholder="`默认：${form.warehouse?.unitPrice || 0}`"
               />
-              <div class="field-tip"> 默认等于仓储成本中的仓储单价 </div>
             </ElFormItem>
           </ElCol>
           <ElCol :xs="24" :sm="12" :md="8">
-            <ElFormItem label="出入库费（元/吨）">
+            <ElFormItem>
+              <template #label>
+                <span class="form-label">
+                  出入库费（元/吨）
+                  <ElTooltip content="默认等于仓储成本中的出入库费" placement="top">
+                    <i class="ri-information-line form-label__hint"></i>
+                  </ElTooltip>
+                </span>
+              </template>
               <ElInputNumber
                 v-model="form.sales.clientInOutFee"
                 :precision="2"
@@ -190,7 +248,6 @@
                 class="w-full"
                 :placeholder="`默认：${form.warehouse?.inOutFee || 0}`"
               />
-              <div class="field-tip"> 默认等于仓储成本中的出入库费 </div>
             </ElFormItem>
           </ElCol>
         </ElRow>
@@ -464,6 +521,23 @@
 
 <style scoped lang="scss">
   @use '../../styles/common.scss' as *;
+
+  .form-label {
+    display: inline-flex;
+    gap: 4px;
+    align-items: center;
+
+    &__hint {
+      font-size: 14px;
+      color: var(--art-gray-500);
+      cursor: help;
+      transition: color 0.15s ease;
+
+      &:hover {
+        color: var(--art-primary);
+      }
+    }
+  }
 
   .receipts-container {
     padding: 16px;

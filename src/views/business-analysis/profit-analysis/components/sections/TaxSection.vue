@@ -47,7 +47,15 @@
 
     <ElRow :gutter="16">
       <ElCol :xs="24" :sm="12" :md="8">
-        <ElFormItem label="清关费（元）">
+        <ElFormItem>
+          <template #label>
+            <span class="form-label">
+              清关费（元）
+              <ElTooltip content="清关代理费、报关费等" placement="top">
+                <i class="ri-information-line form-label__hint"></i>
+              </ElTooltip>
+            </span>
+          </template>
           <ElInputNumber
             v-model="form.customs.clearanceFee"
             :precision="2"
@@ -56,11 +64,18 @@
             class="w-full"
             placeholder="请输入清关费"
           />
-          <div class="field-tip">清关代理费、报关费等</div>
         </ElFormItem>
       </ElCol>
       <ElCol :xs="24" :sm="12" :md="8">
-        <ElFormItem label="滞纳金（元）">
+        <ElFormItem>
+          <template #label>
+            <span class="form-label">
+              滞纳金（元）
+              <ElTooltip content="税款延迟缴纳产生的滞纳金" placement="top">
+                <i class="ri-information-line form-label__hint"></i>
+              </ElTooltip>
+            </span>
+          </template>
           <ElInputNumber
             v-model="form.customs.lateFee"
             :precision="2"
@@ -69,7 +84,6 @@
             class="w-full"
             placeholder="请输入滞纳金"
           />
-          <div class="field-tip">税款延迟缴纳产生的滞纳金</div>
         </ElFormItem>
       </ElCol>
     </ElRow>
@@ -109,6 +123,23 @@
 
 <style scoped lang="scss">
   @use '../../styles/common.scss' as *;
+
+  .form-label {
+    display: inline-flex;
+    gap: 4px;
+    align-items: center;
+
+    &__hint {
+      font-size: 14px;
+      color: var(--art-gray-500);
+      cursor: help;
+      transition: color 0.15s ease;
+
+      &:hover {
+        color: var(--art-primary);
+      }
+    }
+  }
 
   .tax-rates-display {
     margin-bottom: 20px;

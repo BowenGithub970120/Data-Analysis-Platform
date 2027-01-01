@@ -7,7 +7,18 @@
     </div>
     <ElRow :gutter="16">
       <ElCol :xs="24" :sm="12" :md="8">
-        <ElFormItem label="厂号" prop="goods.factoryNumber">
+        <ElFormItem prop="goods.factoryNumber">
+          <template #label>
+            <span class="form-label">
+              厂号
+              <ElTooltip
+                content="选项来源：综合价格 factory_code 列；无匹配项时可手动输入"
+                placement="top"
+              >
+                <i class="ri-information-line form-label__hint"></i>
+              </ElTooltip>
+            </span>
+          </template>
           <ElSelect
             v-model="form.goods.factoryNumber"
             placeholder="请选择或输入厂号"
@@ -19,14 +30,21 @@
           >
             <ElOption v-for="fc in factoryCodes" :key="fc" :label="fc" :value="fc" />
           </ElSelect>
-          <div class="field-help">
-            <i class="ri-information-line"></i>
-            选项来源：综合价格 factory_code 列；无匹配项时可手动输入
-          </div>
         </ElFormItem>
       </ElCol>
       <ElCol :xs="24" :sm="12" :md="8">
-        <ElFormItem label="品类" prop="goods.category">
+        <ElFormItem prop="goods.category">
+          <template #label>
+            <span class="form-label">
+              品类
+              <ElTooltip
+                content="与销售信息品类同源（综合价格 product_category），同时用于匹配关税与增值税率"
+                placement="top"
+              >
+                <i class="ri-information-line form-label__hint"></i>
+              </ElTooltip>
+            </span>
+          </template>
           <ElSelect
             v-model="form.goods.category"
             placeholder="请选择品类"
@@ -36,10 +54,6 @@
           >
             <ElOption v-for="cat in categories" :key="cat" :label="cat" :value="cat" />
           </ElSelect>
-          <div class="field-help">
-            <i class="ri-information-line"></i>
-            与销售信息品类同源（综合价格 product_category），同时用于匹配关税与增值税率
-          </div>
         </ElFormItem>
       </ElCol>
       <ElCol :xs="24" :sm="12" :md="8">
@@ -97,7 +111,15 @@
         </ElFormItem>
       </ElCol>
       <ElCol :xs="24" :sm="12" :md="8">
-        <ElFormItem label="资金考核费率（年化%）" prop="settlement.fundAssessmentRate">
+        <ElFormItem prop="settlement.fundAssessmentRate">
+          <template #label>
+            <span class="form-label">
+              资金考核费率（年化%）
+              <ElTooltip content="用于计算所有资金成本和收益" placement="top">
+                <i class="ri-information-line form-label__hint"></i>
+              </ElTooltip>
+            </span>
+          </template>
           <ElInputNumber
             v-model="form.settlement.fundAssessmentRate"
             :precision="2"
@@ -107,10 +129,6 @@
             class="w-full"
             placeholder="请输入"
           />
-          <div class="field-help">
-            <i class="ri-information-line"></i>
-            用于计算所有资金成本和收益
-          </div>
         </ElFormItem>
       </ElCol>
     </ElRow>
@@ -167,4 +185,21 @@
 
 <style scoped lang="scss">
   @use '../../styles/common.scss' as *;
+
+  .form-label {
+    display: inline-flex;
+    gap: 4px;
+    align-items: center;
+
+    &__hint {
+      font-size: 14px;
+      color: var(--art-gray-500);
+      cursor: help;
+      transition: color 0.15s ease;
+
+      &:hover {
+        color: var(--art-primary);
+      }
+    }
+  }
 </style>

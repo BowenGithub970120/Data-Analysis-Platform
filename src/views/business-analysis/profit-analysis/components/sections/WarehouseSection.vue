@@ -7,7 +7,15 @@
     </div>
     <ElRow :gutter="16">
       <ElCol :xs="24" :sm="12" :md="8">
-        <ElFormItem label="入库日期" prop="goods.warehouseDate">
+        <ElFormItem prop="goods.warehouseDate">
+          <template #label>
+            <span class="form-label">
+              入库日期
+              <ElTooltip content="用于计算仓储天数和货龄" placement="top">
+                <i class="ri-information-line form-label__hint"></i>
+              </ElTooltip>
+            </span>
+          </template>
           <ElDatePicker
             v-model="form.goods.warehouseDate"
             type="date"
@@ -16,14 +24,18 @@
             format="YYYY/MM/DD"
             @change="handleWarehouseDateChange"
           />
-          <div class="field-help">
-            <i class="ri-information-line"></i>
-            用于计算仓储天数和货龄
-          </div>
         </ElFormItem>
       </ElCol>
       <ElCol :xs="24" :sm="12" :md="8">
-        <ElFormItem label="仓储费支付日期" prop="warehouse.paymentDate">
+        <ElFormItem prop="warehouse.paymentDate">
+          <template #label>
+            <span class="form-label">
+              仓储费支付日期
+              <ElTooltip content="默认为 min(今天, 结算日期)" placement="top">
+                <i class="ri-information-line form-label__hint"></i>
+              </ElTooltip>
+            </span>
+          </template>
           <ElDatePicker
             v-model="form.warehouse.paymentDate"
             type="date"
@@ -31,10 +43,6 @@
             class="w-full"
             format="YYYY/MM/DD"
           />
-          <div class="field-help">
-            <i class="ri-information-line"></i>
-            默认为 min(今天, 结算日期)
-          </div>
         </ElFormItem>
       </ElCol>
       <ElCol :xs="24" :sm="12" :md="8">
@@ -97,4 +105,21 @@
 
 <style scoped lang="scss">
   @use '../../styles/common.scss' as *;
+
+  .form-label {
+    display: inline-flex;
+    gap: 4px;
+    align-items: center;
+
+    &__hint {
+      font-size: 14px;
+      color: var(--art-gray-500);
+      cursor: help;
+      transition: color 0.15s ease;
+
+      &:hover {
+        color: var(--art-primary);
+      }
+    }
+  }
 </style>
